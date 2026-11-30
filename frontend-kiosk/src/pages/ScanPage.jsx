@@ -116,14 +116,21 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Penanganan kasus basement penuh
-        if (resData.status === 'BASEMENT_PENUH') {
-          setErrorMsg("Maaf, seluruh slot parkir sedang penuh.");
+        // Penanganan kasus kendaraan dengan plat yang sama masih berada di dalam basement
+        if (resData.status === 'KENDARAAN_SUDAH_DI_DALAM') {
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || "Akses ditolak: Kendaraan dengan plat nomor ini masih berada di dalam basement dan belum keluar/lunas.");
           setIsScanning(false);
           return;
         }
 
-        setErrorMsg(resData.pesan || resData.pesanKeterangan || `Gagal memproses kedatangan: ${resData.status}`);
+        // Penanganan kasus basement penuh
+        if (resData.status === 'BASEMENT_PENUH') {
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || "Maaf, seluruh slot parkir sedang penuh.");
+          setIsScanning(false);
+          return;
+        }
+
+        setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || resData.pesanKeterangan || `Gagal memproses kedatangan: ${resData.status}`);
         setIsScanning(false);
 
       } catch (err) {
@@ -145,12 +152,16 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         method: 'POST',
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
+      // Mengurai payload JSON respons backend secara aman
+      const data = await response.json().catch(() => null);
       console.log("Response dari Backend:", data);
+
+      // Jika respons HTTP gagal atau status operasi tidak bernilai SUKSES, tampilkan pesan penolakan server
+      if (!response.ok || (data && data.status && data.status !== 'SUKSES')) {
+        setErrorMsg(data?.pesanKeterangan || data?.pesan || `Akses ditolak oleh server (HTTP ${response.status}).`);
+        setIsScanning(false);
+        return;
+      }
       
       navigate('/allocating', { 
         state: { 
