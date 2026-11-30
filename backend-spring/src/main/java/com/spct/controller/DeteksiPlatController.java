@@ -124,6 +124,16 @@ public class DeteksiPlatController
         {
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(hasil);
         }
+        // Evaluasi kondisi konflik masuk (plat sudah berada di dalam basement atau basement penuh) (HTTP 409)
+        if ("KENDARAAN_SUDAH_DI_DALAM".equals(status) || "BASEMENT_PENUH".equals(status))
+        {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(hasil);
+        }
+        // Evaluasi confidence OCR rendah (HTTP 422)
+        if ("CONFIDENCE_RENDAH".equals(status))
+        {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(hasil);
+        }
         // Evaluasi saldo kurang (HTTP 402)
         if ("SALDO_KURANG".equals(status))
         {
@@ -190,8 +200,8 @@ public class DeteksiPlatController
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(hasil);
         }
 
-        // Jika kapasitas seluruh slot parkir penuh, maka:
-        if ("BASEMENT_PENUH".equals(hasil.getStatus()))
+        // Jika kendaraan dengan plat sama masih berada di dalam basement atau kapasitas penuh, maka:
+        if ("KENDARAAN_SUDAH_DI_DALAM".equals(hasil.getStatus()) || "BASEMENT_PENUH".equals(hasil.getStatus()))
         {
             // Kembalikan status HTTP 409 Conflict
             return ResponseEntity.status(HttpStatus.CONFLICT).body(hasil);
@@ -214,8 +224,8 @@ public class DeteksiPlatController
         // Menjalankan alur alokasi dengan tingkat keyakinan penuh 1.0 karena telah dikoreksi manusia
         HasilDeteksiMasukDto hasil = deteksiPlatService.prosesKendaraanMasuk(platNomor, jenisKendaraan, 1.0);
 
-        // Jika basement penuh, kembalikan HTTP 409 Conflict
-        if ("BASEMENT_PENUH".equals(hasil.getStatus()))
+        // Jika kendaraan sudah di dalam basement atau basement penuh, kembalikan HTTP 409 Conflict
+        if ("KENDARAAN_SUDAH_DI_DALAM".equals(hasil.getStatus()) || "BASEMENT_PENUH".equals(hasil.getStatus()))
         {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(hasil);
         }

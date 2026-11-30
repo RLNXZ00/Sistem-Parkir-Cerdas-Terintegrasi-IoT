@@ -42,8 +42,8 @@ public class AlokasiRuteController
         // Memanggil method prosesAlokasiDanRute pada service untuk menjalankan alur penentuan slot dan pencarian rute A*
         HasilAlokasiRuteDto hasilAlokasi = alokasiRuteService.prosesAlokasiDanRute(platNomor, jenisKendaraan);
 
-        // Jika status pesan menunjukkan kondisi basement telah penuh, maka:
-        if ("BASEMENT_PENUH".equals(hasilAlokasi.getPesanStatus()))
+        // Jika status pesan menunjukkan basement penuh atau kendaraan masih berada di dalam basement, maka:
+        if ("BASEMENT_PENUH".equals(hasilAlokasi.getPesanStatus()) || "KENDARAAN_SUDAH_DI_DALAM".equals(hasilAlokasi.getPesanStatus()))
         {
             // Kembalikan respons entitas HTTP dengan status 409 CONFLICT beserta data DTO hasil
             return ResponseEntity.status(HttpStatus.CONFLICT).body(hasilAlokasi);
