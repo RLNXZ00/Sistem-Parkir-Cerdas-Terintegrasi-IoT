@@ -37,6 +37,15 @@ public interface TransaksiParkirRepository extends JpaRepository<TransaksiParkir
     Optional<TransaksiParkir> findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(
         String platNomor, StatusPembayaran statusPembayaran); // Mengembalikan objek Optional pembungkus TransaksiParkir
 
+    // Method findTransaksiAktifByPlatNormalized untuk mendeteksi transaksi aktif kendaraan di basement (mengabaikan spasi dan kapitalisasi)
+    @Query("SELECT t FROM TransaksiParkir t " +
+           "WHERE UPPER(REPLACE(t.kendaraan.platNomor, ' ', '')) = UPPER(REPLACE(:platNomor, ' ', '')) " +
+           "AND t.statusPembayaran NOT IN (:statusSelesai) " +
+           "ORDER BY t.waktuMasuk DESC")
+    List<TransaksiParkir> findTransaksiAktifByPlatNormalized(
+        @Param("platNomor") String platNomor, // Parameter nomor plat kendaraan yang diperiksa
+        @Param("statusSelesai") List<StatusPembayaran> statusSelesai); // Daftar status transaksi yang sudah selesai/keluar
+
     // Method findFirstByStatusPembayaranOrderByWaktuMasukAsc untuk mengambil transaksi terlama antrean FIFO umum
     Optional<TransaksiParkir> findFirstByStatusPembayaranOrderByWaktuMasukAsc(
         StatusPembayaran statusPembayaran); // Mengembalikan objek Optional pembungkus transaksi FIFO pertama

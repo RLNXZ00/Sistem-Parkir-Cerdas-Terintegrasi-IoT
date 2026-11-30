@@ -150,6 +150,42 @@ public class DeteksiPlatService
             );
         }
 
+        // Validasi duplikasi masuk: tolak kendaraan jika plat sama masih berada di dalam basement (belum keluar dan belum lunas)
+        List<TransaksiParkir> transaksiAktifList = transaksiParkirRepository.findTransaksiAktifByPlatNormalized(
+            platNomor,
+            List.of(StatusPembayaran.LUNAS, StatusPembayaran.GRACE_PERIOD_FREE)
+        );
+        // Jika ditemukan transaksi aktif yang belum selesai di database, maka:
+        if (!transaksiAktifList.isEmpty())
+        {
+            // Ambil transaksi aktif terbaru dari daftar hasil pencarian
+            TransaksiParkir transaksiAktif = transaksiAktifList.get(0);
+            // Ambil objek slot parkir yang terikat pada transaksi aktif
+            SlotParkir slotAktifObj = transaksiAktif.getSlotDipilih();
+            // Ambil kode ID slot jika tersedia, atau gunakan tanda hubung '-'
+            String slotAktif = (slotAktifObj != null) ? slotAktifObj.getIdSlot() : "-";
+            // Ambil nomor lantai slot jika objek slot tersedia
+            Integer lantaiAktif = (slotAktifObj != null) ? slotAktifObj.getLantai() : null;
+            // Susun keterangan posisi kendaraan berdasarkan status slot (TERISI atau baru DIPESAN)
+            String keteranganPosisi = (slotAktifObj != null && slotAktifObj.getStatusSlot() == StatusSlot.TERISI)
+                ? "sudah menempati slot " + slotAktif
+                : "sedang dialokasikan ke slot " + slotAktif + " (belum menempati slot)";
+
+            // Kembalikan DTO penolakan dengan status KENDARAAN_SUDAH_DI_DALAM tanpa mengalokasikan slot baru
+            return new HasilDeteksiMasukDto(
+                "KENDARAAN_SUDAH_DI_DALAM", // Status penolakan duplikasi plat
+                transaksiAktif.getKendaraan().getPlatNomor(), // Nomor plat kendaraan yang masih aktif
+                transaksiAktif.getWaktuMasuk(), // Waktu masuk dari transaksi aktif
+                transaksiAktif.getIdTransaksi(), // ID transaksi aktif yang belum selesai
+                slotAktif, // Kode slot yang sedang ditempati atau dipesan
+                lantaiAktif, // Nomor lantai slot aktif
+                null, // Rute tidak dibuat karena akses masuk ditolak
+                "Akses ditolak: Kendaraan dengan plat " + transaksiAktif.getKendaraan().getPlatNomor()
+                    + " masih berada di dalam basement (" + keteranganPosisi
+                    + ", status pembayaran " + transaksiAktif.getStatusPembayaran() + ")." // Pesan penolakan detail
+            );
+        }
+
         // Mencari data master kendaraan atau meregistrasikan baru jika belum terdaftar
         DataKendaraan kendaraan = cariAtauDaftarkanKendaraan(platNomor, jenisKendaraan);
 
@@ -502,7 +538,13 @@ public class DeteksiPlatService
                     else // Jika pemindaian di gerbang MASUK:
                     {
                         HasilDeteksiMasukDto hasilMasuk = prosesKendaraanMasuk(platNomor, jenisKendaraan, conf);
-                        return Map.of("status", hasilMasuk.getStatus(), "gerbang", "MASUK", "data", hasilMasuk, "alpr", alprRes);
+                        return Map.of(
+                            "status", hasilMasuk.getStatus(),
+                            "gerbang", "MASUK",
+                            "pesan", hasilMasuk.getPesanKeterangan() != null ? hasilMasuk.getPesanKeterangan() : "",
+                            "data", hasilMasuk,
+                            "alpr", alprRes
+                        );
                     }
                 }
                 else

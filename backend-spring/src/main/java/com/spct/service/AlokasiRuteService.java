@@ -12,14 +12,20 @@ import com.spct.model.JenisKendaraan;
 import com.spct.model.SlotParkir;
 // Import entitas SensorIoT dari package model
 import com.spct.model.SensorIoT;
+// Import enum StatusPembayaran dari package model
+import com.spct.model.StatusPembayaran;
 // Import enum StatusSlot dari package model
 import com.spct.model.StatusSlot;
+// Import entitas TransaksiParkir dari package model
+import com.spct.model.TransaksiParkir;
 // Import repositori DataKendaraanRepository dari package repository
 import com.spct.repository.DataKendaraanRepository;
 // Import repositori SlotParkirRepository dari package repository
 import com.spct.repository.SlotParkirRepository;
 // Import repositori SensorIoTRepository dari package repository
 import com.spct.repository.SensorIoTRepository;
+// Import repositori TransaksiParkirRepository dari package repository
+import com.spct.repository.TransaksiParkirRepository;
 // Import anotasi Autowired dari Spring Framework
 import org.springframework.beans.factory.annotation.Autowired;
 // Import anotasi Service dari Spring Framework
@@ -47,6 +53,10 @@ public class AlokasiRuteService
     // Injeksi otomatis dependensi SensorIoTRepository untuk verifikasi keaktifan sensor fisik slot
     @Autowired
     private SensorIoTRepository sensorIoTRepository; // Deklarasi atribut sensorIoTRepository
+
+    // Injeksi otomatis dependensi TransaksiParkirRepository untuk validasi kendaraan aktif di basement
+    @Autowired
+    private TransaksiParkirRepository transaksiParkirRepository; // Deklarasi atribut transaksiParkirRepository
 
     // Kelas inner GraphNodeData untuk menyimpan data koordinat simpul graf peta
     private static class GraphNodeData 
@@ -135,6 +145,18 @@ public class AlokasiRuteService
     @Transactional
     public HasilAlokasiRuteDto prosesAlokasiDanRute(String platNomor, JenisKendaraan jenisKendaraan)
     {
+        // Validasi duplikasi: tolak alokasi baru jika plat sama masih aktif di basement (belum keluar/lunas)
+        List<TransaksiParkir> transaksiAktif = transaksiParkirRepository.findTransaksiAktifByPlatNormalized(
+            platNomor, // Nomor plat yang sedang diproses
+            List.of(StatusPembayaran.LUNAS, StatusPembayaran.GRACE_PERIOD_FREE) // Status selesai yang diperbolehkan masuk ulang
+        );
+        // Jika masih terdapat transaksi aktif untuk plat tersebut, maka:
+        if (!transaksiAktif.isEmpty())
+        {
+            // Kembalikan DTO penolakan KENDARAAN_SUDAH_DI_DALAM tanpa mengunci slot baru
+            return new HasilAlokasiRuteDto(null, null, null, null, null, null, "KENDARAAN_SUDAH_DI_DALAM");
+        }
+
         // Langkah 1: Mencari data master kendaraan atau mendaftarkannya jika baru pertama kali datang
         DataKendaraan kendaraan = cariAtauDaftarkanKendaraan(platNomor, jenisKendaraan);
 
