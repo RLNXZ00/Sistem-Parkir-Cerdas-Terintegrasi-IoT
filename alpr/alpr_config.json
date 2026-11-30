@@ -7,7 +7,7 @@
   "auto_off_delay_sec": 3.0,
   "yolo_conf_threshold": 0.45,
   "yolo_imgsz": 384,
-  "default_flip_mode": 0,
+  "default_flip_mode": null,
   "show_opencv_window": true
 }
 
