@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     "auto_off_delay_sec": 3.0,
     "yolo_conf_threshold": 0.45,
     "yolo_imgsz": 384,
-    "default_flip_mode": 0,
+    "default_flip_mode": None,
     "show_opencv_window": True
 }
 
@@ -487,7 +487,7 @@ class AlprHttpHandler(BaseHTTPRequestHandler):
 def opencv_camera_worker():
     """Worker background untuk mengelola loop penangkapan frame kamera dan visualisasi HUD."""
     cam_index = APP_CONFIG.get("camera_index", 0)
-    flip_mode = APP_CONFIG.get("default_flip_mode", 0)
+    flip_mode = APP_CONFIG.get("default_flip_mode", None)
     show_window = APP_CONFIG.get("show_opencv_window", True)
     conf_thresh = APP_CONFIG.get("yolo_conf_threshold", 0.25)
     imgsz = APP_CONFIG.get("yolo_imgsz", 384)
