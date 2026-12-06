@@ -25,8 +25,8 @@ export default function Sidebar() {
   // Mendefinisikan daftar item menu navigasi secara dinamis berbasis Role-Based Access Control (RBAC)
   const navItems = isManager 
     ? [
-        // Menu untuk peran Manajemen RS: Dashboard Manajemen dan Laporan Analitik
-        { to: '/dashboard-management', icon: 'dashboard', label: t('nav.managementDashboard', 'Dashboard Manajemen') },
+        // Menu untuk peran Manajemen RS: Dashboard Manajemen (2 baris agar tidak melewati batas sidebar) dan Laporan Analitik
+        { to: '/dashboard-management', icon: 'dashboard', label: t('nav.managementDashboard', 'Dashboard Manajemen').replace(' ', '\n') },
         { to: '/reports', icon: 'bar_chart', label: t('nav.reports', 'Laporan Analitik') }
       ]
     : [
@@ -72,9 +72,9 @@ export default function Sidebar() {
               }
             >
               {/* Ikon menu Material Symbols */}
-              <span className="material-symbols-outlined transition-colors duration-200">{icon}</span>
-              {/* Label nama menu navigasi */}
-              <span className="hidden lg:block whitespace-nowrap">{label}</span>
+              <span className="material-symbols-outlined shrink-0 transition-colors duration-200">{icon}</span>
+              {/* Label nama menu navigasi dengan dukungan multi-baris agar tidak melewati batas bar */}
+              <span className="hidden lg:block whitespace-pre-line leading-snug">{label}</span>
             </NavLink>
           </li>
         ))}

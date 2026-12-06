@@ -52,6 +52,7 @@ html.light-theme .bg-surface-container-low { background-color: #ffffff !importan
 html.light-theme .bg-surface-container { background-color: #f1f5f9 !important; }
 html.light-theme .bg-surface-container-high { background-color: #e2e8f0 !important; }
 html.light-theme .bg-surface-container-highest { background-color: #cbd5e1 !important; }
+html.light-theme .bg-surface-container-highest\/60 { background-color: #f1f5f9 !important; }
 
 html.light-theme .text-on-surface { color: #0f172a !important; }
 html.light-theme .text-on-surface-variant { color: #334155 !important; }

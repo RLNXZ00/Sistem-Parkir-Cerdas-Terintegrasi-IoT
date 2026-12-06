@@ -66,6 +66,8 @@ export default function DashboardManagementPage() {
   const [anomaliFilter, setAnomaliFilter] = useState('ALL');
   // Inisialisasi state nodeMapCategory bertipe string ('MOBIL' | 'MOTOR') untuk tab denah visual peta node sensor
   const [nodeMapCategory, setNodeMapCategory] = useState('MOBIL');
+  // Inisialisasi state nodeMapFloor bertipe number dengan nilai awal 1 untuk lantai aktif pada modal denah node sensor
+  const [nodeMapFloor, setNodeMapFloor] = useState(1);
 
   // Inisialisasi state revenuePeriod bertipe string ('BULANAN' | 'TAHUNAN' | 'SEMUA') untuk filter periode kartu pendapatan
   const [revenuePeriod, setRevenuePeriod] = useState('BULANAN');
@@ -320,7 +322,7 @@ export default function DashboardManagementPage() {
 
       // Simpan pemetaan anomali slot ke dalam state nodeAnomaliMap
       setNodeAnomaliMap(anomaliGroup);
-      // Jika ditemukan slot dengan anomali, jadikan slot tersebut terpilih secara otomatis
+      // Jika ditemukan slot dengan anomali, jadikan slot tersebut terpilih secara otomatis beserta kategori & lantainya
       if (firstErrorSlot) {
         setSelectedSlotNode(firstErrorSlot);
         // Sesuaikan kategori denah dengan slot anomali pertama jika diawali M
@@ -329,9 +331,15 @@ export default function DashboardManagementPage() {
         } else {
           setNodeMapCategory('MOBIL');
         }
+        // Sesuaikan lantai aktif berdasarkan data slot atau kode nomor lantai pada ID slot
+        const matchedSlotObj = slots.find(s => s.idSlot === firstErrorSlot);
+        const floorMatch = firstErrorSlot.match(/^[A-Za-z]+(\d+)-/);
+        const targetFloor = matchedSlotObj?.lantai || (floorMatch ? Number(floorMatch[1]) : 1);
+        setNodeMapFloor(targetFloor);
       } else {
-        // Jika tidak ada anomali, pilih slot standar pertama sesuai tab aktif
-        setSelectedSlotNode(nodeMapCategory === 'MOTOR' ? 'M1-01' : 'B1-01');
+        // Jika tidak ada anomali, pilih slot standar pertama sesuai tab dan lantai aktif
+        const prefix = nodeMapCategory === 'MOTOR' ? `M${nodeMapFloor}-01` : `B${nodeMapFloor}-01`;
+        setSelectedSlotNode(prefix);
       }
     } catch (e) {
       // Cetak pesan kesalahan ke konsol jika pemuatan data denah spasial gagal
@@ -740,12 +748,37 @@ export default function DashboardManagementPage() {
   // Menghitung persentase keaktifan kamera ANPR secara aman
   const kameraPct = totalKamera > 0 ? Math.round((kameraAktif / totalKamera) * 100) : 0;
 
-  // Menentukan daftar slot denah aktif berdasarkan tab kategori kendaraan yang dipilih
-  const activeGridSlots = nodeMapCategory === 'MOTOR' ? DEFAULT_MOTOR_SLOTS : DEFAULT_MOBIL_SLOTS;
-  // Membagi slot denah aktif menjadi 2 baris (Baris 1: 8 slot pertama)
-  const row1Slots = activeGridSlots.slice(0, 8);
-  // Baris 2 denah (8 slot berikutnya)
-  const row2Slots = activeGridSlots.slice(8, 16);
+  // Menentukan daftar lantai yang tersedia secara dinamis dari data slot server (fallback [1])
+  const availableNodeFloors = (() => {
+    const floors = [...new Set(slotsList.map(s => s.lantai || 1))].sort((a, b) => a - b);
+    return floors.length > 0 ? floors : [1];
+  })();
+  // Memastikan lantai terpilih selalu valid terhadap daftar lantai tersedia
+  const activeNodeFloor = availableNodeFloors.includes(nodeMapFloor) ? nodeMapFloor : availableNodeFloors[0];
+
+  // Fungsi pembantu untuk mengambil daftar ID slot berdasarkan lantai dan kategori kendaraan
+  const getSlotsForFloorAndCategory = (floorNum, category) => {
+    const matched = slotsList
+      .filter(s => {
+        const slotFloor = s.lantai || 1;
+        const slotCat = (s.jenisKendaraan || (s.idSlot?.startsWith('M') ? 'MOTOR' : 'MOBIL')).toUpperCase();
+        return slotFloor === floorNum && slotCat === category;
+      })
+      .map(s => s.idSlot)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+    if (matched.length > 0) return matched;
+    const prefix = category === 'MOTOR' ? `M${floorNum}-` : `B${floorNum}-`;
+    return Array.from({ length: 16 }, (_, idx) => `${prefix}${String(idx + 1).padStart(2, '0')}`);
+  };
+
+  // Menentukan daftar slot denah aktif berdasarkan lantai dan tab kategori kendaraan yang dipilih
+  const activeGridSlots = getSlotsForFloorAndCategory(activeNodeFloor, nodeMapCategory);
+  // Membagi slot denah aktif menjadi 2 baris secara proporsional (Baris 1: 8 slot pertama)
+  const halfSlotCount = Math.ceil(activeGridSlots.length / 2);
+  const row1Slots = activeGridSlots.slice(0, halfSlotCount);
+  // Baris 2 denah (slot berikutnya)
+  const row2Slots = activeGridSlots.slice(halfSlotCount);
 
   // Mengembalikan elemen antarmuka JSX halaman pengawasan manajemen eksekutif
   return (
@@ -818,14 +851,14 @@ export default function DashboardManagementPage() {
                 </div>
 
                 {/* Kontrol Tombol Pil Filter Periode: Bulanan | Tahunan | Semua */}
-                <div className="flex items-center gap-1 bg-surface-container-highest/60 p-1 rounded-lg border border-outline-variant/30">
+                <div className="flex items-center gap-1 bg-surface-container p-1 rounded-lg border border-outline-variant/30">
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('BULANAN')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
                       revenuePeriod === 'BULANAN'
-                        ? 'bg-eco-success text-bg-base shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                        ? 'bg-eco-success text-white shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
                     {t('mgmt.filterMonthly', 'Bulanan')}
@@ -833,10 +866,10 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('TAHUNAN')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
                       revenuePeriod === 'TAHUNAN'
-                        ? 'bg-eco-success text-bg-base shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                        ? 'bg-eco-success text-white shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
                     {t('mgmt.filterYearly', 'Tahunan')}
@@ -844,10 +877,10 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('SEMUA')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
                       revenuePeriod === 'SEMUA'
-                        ? 'bg-eco-success text-bg-base shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                        ? 'bg-eco-success text-white shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
                     {t('mgmt.filterAll', 'Semua')}
@@ -1034,10 +1067,9 @@ export default function DashboardManagementPage() {
                   <span className="font-mono text-sm text-on-surface-variant">{t('mgmt.networkStatus', 'Network Status')}</span>
                 </div>
                 <div className="flex items-center gap-3 mt-2">
-                  {/* Animasi spinner lingkaran status latensi jaringan */}
+                  {/* Wadah lingkaran statis ikon status latensi jaringan */}
                   <div className="relative w-10 h-10 flex items-center justify-center flex-shrink-0">
                     <div className="absolute inset-0 rounded-full border-2 border-system-info/30"></div>
-                    <div className="absolute inset-0 rounded-full border-t-2 border-system-info animate-spin"></div>
                     <span className="material-symbols-outlined text-system-info text-[20px]">router</span>
                   </div>
                   <div>
@@ -1246,11 +1278,11 @@ export default function DashboardManagementPage() {
                                   <span className={`font-mono font-bold text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
                                     {slotId ? `Slot ${slotId.replace(/^M(\d+)/, 'B$1')}` : 'Hardware Node'}
                                   </span>
-                                  {/* Lencana kategori zona kendaraan */}
+                                  {/* Lencana kategori zona kendaraan (warna seragam untuk zona mobil dan motor) */}
                                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold flex items-center gap-1 ${
-                                    vehicleType === 'MOTOR'
-                                      ? (isLight ? 'bg-purple-100 text-purple-700 border border-purple-300' : 'bg-purple-950/60 text-purple-300 border border-purple-700/50')
-                                      : (isLight ? 'bg-sky-100 text-sky-700 border border-sky-300' : 'bg-sky-950/60 text-sky-300 border border-sky-700/50')
+                                    isLight
+                                      ? 'bg-sky-100 text-sky-700 border border-sky-300'
+                                      : 'bg-sky-950/60 text-sky-300 border border-sky-700/50'
                                   }`}>
                                     <span className="material-symbols-outlined text-[13px]">
                                       {vehicleType === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
@@ -1328,9 +1360,6 @@ export default function DashboardManagementPage() {
                     <h2 className={`text-xl font-bold font-['Space_Grotesk'] flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
                       {t('mgmt.modalSpatialTitle', 'Peta Denah Spasial Node Sensor & Kesalahan Parkir')}
                     </h2>
-                    <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                      {t('mgmt.modalSpatialSubtitle', 'Visualisasi indikasi slot yang teridentifikasi mengalami anomali atau salah parkir dari 10 log IoT terbaru.')}
-                    </p>
                   </div>
                 </div>
 
@@ -1341,7 +1370,8 @@ export default function DashboardManagementPage() {
                       type="button"
                       onClick={() => {
                         setNodeMapCategory('MOBIL');
-                        setSelectedSlotNode('B1-01');
+                        const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOBIL');
+                        setSelectedSlotNode(nextSlots[0] || `B${activeNodeFloor}-01`);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOBIL'
@@ -1356,7 +1386,8 @@ export default function DashboardManagementPage() {
                       type="button"
                       onClick={() => {
                         setNodeMapCategory('MOTOR');
-                        setSelectedSlotNode('M1-01');
+                        const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOTOR');
+                        setSelectedSlotNode(nextSlots[0] || `M${activeNodeFloor}-01`);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOTOR'
@@ -1407,16 +1438,49 @@ export default function DashboardManagementPage() {
                       {/* Latar belakang grid aksen blueprint */}
                       <div className={`absolute inset-0 pointer-events-none opacity-40 bg-[size:24px_24px] ${isLight ? 'bg-[linear-gradient(rgba(0,0,0,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.04)_1px,transparent_1px)]' : 'bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)]'}`}></div>
 
-                      {/* Header teks denah: LANTAI 1 dan Kategori Zona */}
-                      <div className={`text-xs font-mono text-center border-y py-1.5 mb-6 uppercase tracking-widest relative z-10 font-semibold flex items-center justify-center gap-2 ${isLight ? 'text-slate-700 border-slate-300 bg-slate-200/50' : 'text-slate-300 border-slate-800 bg-slate-900/60'}`}>
-                        <span className="material-symbols-outlined text-[16px] text-sky-500">
-                          {nodeMapCategory === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
-                        </span>
-                        <span>
-                          {lang === 'en'
-                            ? `BASEMENT FLOOR 1 — ${nodeMapCategory === 'MOTOR' ? 'MOTORCYCLE PARKING ZONE (16 SLOTS)' : 'CAR PARKING ZONE (16 SLOTS)'}`
-                            : `BASEMENT LANTAI 1 — ${nodeMapCategory === 'MOTOR' ? 'ZONA PARKIR MOTOR (16 SLOT)' : 'ZONA PARKIR MOBIL (16 SLOT)'}`}
-                        </span>
+                      {/* Baris Header Denah & Tombol Ganti Lantai */}
+                      <div className={`border-y py-2 px-3 mb-6 relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 ${isLight ? 'text-slate-700 border-slate-300 bg-slate-200/50' : 'text-slate-300 border-slate-800 bg-slate-900/60'}`}>
+                        {/* Judul Lantai & Kategori Zona Aktif */}
+                        <div className="text-xs font-mono uppercase tracking-widest font-semibold flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[16px] text-sky-500">
+                            {nodeMapCategory === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
+                          </span>
+                          <span>
+                            {lang === 'en'
+                              ? `BASEMENT FLOOR ${activeNodeFloor} — ${nodeMapCategory === 'MOTOR' ? 'MOTORCYCLE PARKING ZONE' : 'CAR PARKING ZONE'} (${activeGridSlots.length} SLOTS)`
+                              : `BASEMENT LANTAI ${activeNodeFloor} — ${nodeMapCategory === 'MOTOR' ? 'ZONA PARKIR MOTOR' : 'ZONA PARKIR MOBIL'} (${activeGridSlots.length} SLOT)`}
+                          </span>
+                        </div>
+
+                        {/* Tombol Pemilih Lantai (Ganti Lantai Basement) */}
+                        <div className={`flex items-center gap-1 p-1 rounded-lg border ${isLight ? 'bg-white border-slate-300' : 'bg-[#050B14] border-slate-700'}`}>
+                          <span className={`material-symbols-outlined text-[15px] px-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>layers</span>
+                          {availableNodeFloors.map(floorNum => {
+                            const isFloorActive = floorNum === activeNodeFloor;
+                            const floorSlots = getSlotsForFloorAndCategory(floorNum, nodeMapCategory);
+                            const floorHasAnomaly = floorSlots.some(id => !!nodeAnomaliMap[id]);
+                            return (
+                              <button
+                                key={floorNum}
+                                type="button"
+                                onClick={() => {
+                                  setNodeMapFloor(floorNum);
+                                  setSelectedSlotNode(floorSlots[0] || (nodeMapCategory === 'MOTOR' ? `M${floorNum}-01` : `B${floorNum}-01`));
+                                }}
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                                  isFloorActive
+                                    ? (isLight ? 'bg-sky-600 text-white shadow-sm' : 'bg-primary text-on-primary shadow-sm')
+                                    : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-800')
+                                }`}
+                              >
+                                <span>{t('dash.floor', 'Lantai')} {floorNum}</span>
+                                {floorHasAnomaly && (
+                                  <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isFloorActive ? 'bg-amber-300' : 'bg-red-500'}`}></span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* Baris 1: 8 Slot Parkir (B1-01 sampai B1-08) */}
