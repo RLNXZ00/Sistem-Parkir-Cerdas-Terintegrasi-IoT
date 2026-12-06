@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
 
           {/* Tampilan pesan kesalahan jika validasi gagal */}
           {error && (
-            <div className="mb-4 rounded-lg p-3 px-4 flex items-center gap-2 bg-red-950/40 border border-red-700/50 text-red-400 text-xs font-mono">
+            <div className="mb-4 rounded-lg p-3 px-4 flex items-center gap-2 bg-red-950/40 border border-red-700/50 auth-error-banner text-red-400 text-xs font-mono">
               <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
               <span>{error}</span>
             </div>

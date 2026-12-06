@@ -103,7 +103,7 @@ export default function LoginPage() {
 
             {/* Tampilan spanduk pesan galat jika login gagal */}
             {error && (
-              <div className="flex items-center gap-2 bg-red-950/40 border border-red-700/50 rounded-lg px-4 py-3 text-sm text-red-400 font-mono">
+              <div className="flex items-center gap-2 bg-red-950/40 border border-red-700/50 auth-error-banner rounded-lg px-4 py-3 text-sm text-red-400 font-mono">
                 <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
                 {error}
               </div>

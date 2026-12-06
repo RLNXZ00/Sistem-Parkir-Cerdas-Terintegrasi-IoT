@@ -207,6 +207,20 @@ html.light-theme .auth-verified-badge {
   color: #059669 !important;
 }
 
+/* Banner Pesan Galat (Error) pada Halaman Autentikasi Tema Cerah */
+html.light-theme .auth-error-banner {
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+/* Banner Pesan Sukses pada Halaman Autentikasi Tema Cerah */
+html.light-theme .auth-success-banner {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+
 /* Badge Metadata & Node Ping */
 html.light-theme .auth-meta-badge {
   background-color: #f8fafc !important;
