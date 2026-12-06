@@ -171,7 +171,7 @@ export default function RegistrasiPage() {
 
           {/* Banner notifikasi kesalahan jika validasi atau koneksi gagal */}
           {error && (
-            <div className="flex items-center gap-2 bg-red-950/40 border border-red-700/50 rounded-lg px-4 py-3 text-sm text-red-400 font-mono mb-4">
+            <div className="flex items-center gap-2 bg-red-950/40 border border-red-700/50 auth-error-banner rounded-lg px-4 py-3 text-sm text-red-400 font-mono mb-4">
               <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
               <span>{error}</span>
             </div>
@@ -204,7 +204,7 @@ export default function RegistrasiPage() {
                   <span className="material-symbols-outlined text-[16px] text-[#38bdf8]">id_card</span>
                   Nomor Induk Pegawai (NIP)
                 </label>
-                <span className="font-mono text-[10px] text-[#7ad0ff]">Wajib 8 Digit Angka</span>
+                <span className="font-mono text-[10px] text-[#7ad0ff]">8 Digit Angka</span>
               </div>
               <div className="relative flex items-center">
                 <input
@@ -285,8 +285,8 @@ export default function RegistrasiPage() {
                     required
                     className="w-full bg-[#0f1419] border border-[#2c3743] hover:border-[#3d4c5c] focus:border-[#7ad0ff] auth-input text-white font-mono text-sm pl-3 pr-9 py-2.5 rounded-lg focus:outline-none placeholder:text-[#5d6f80] transition-colors"
                   />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2 text-[#7d90a1] auth-icon-btn hover:text-white p-1 focus:outline-none cursor-pointer">
-                    <span className="material-symbols-outlined text-[16px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-2 flex items-center justify-center text-[#7d90a1] auth-icon-btn hover:text-white p-1 focus:outline-none cursor-pointer">
+                    <span className="material-symbols-outlined text-[16px] leading-none">{showPassword ? 'visibility_off' : 'visibility'}</span>
                   </button>
                 </div>
               </div>
@@ -314,8 +314,8 @@ export default function RegistrasiPage() {
                     required
                     className="w-full bg-[#0f1419] border border-[#2c3743] hover:border-[#3d4c5c] focus:border-[#7ad0ff] auth-input text-white font-mono text-sm pl-3 pr-9 py-2.5 rounded-lg focus:outline-none placeholder:text-[#5d6f80] transition-colors"
                   />
-                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-2 text-[#7d90a1] auth-icon-btn hover:text-white p-1 focus:outline-none cursor-pointer">
-                    <span className="material-symbols-outlined text-[16px]">{showConfirm ? 'visibility_off' : 'visibility'}</span>
+                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute inset-y-0 right-2 flex items-center justify-center text-[#7d90a1] auth-icon-btn hover:text-white p-1 focus:outline-none cursor-pointer">
+                    <span className="material-symbols-outlined text-[16px] leading-none">{showConfirm ? 'visibility_off' : 'visibility'}</span>
                   </button>
                 </div>
               </div>
@@ -375,7 +375,7 @@ export default function RegistrasiPage() {
 
             {/* Kotak notifikasi sukses registrasi */}
             {success && (
-              <div className="rounded-lg bg-[#122820] border border-[#23583c] p-3 text-[#7ed99e] flex items-center gap-2.5">
+              <div className="rounded-lg bg-[#122820] border border-[#23583c] auth-success-banner p-3 text-[#7ed99e] flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-[20px]">check_circle</span>
                 <span className="font-mono text-xs">Registrasi berhasil diajukan! Mengalihkan ke portal login...</span>
               </div>

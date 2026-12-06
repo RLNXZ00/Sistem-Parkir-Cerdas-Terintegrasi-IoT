@@ -2,6 +2,8 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi label navigasi
 import { useLanguage } from '../context/LanguageContext';
+// Import gambar logo resmi Smart Parking dari direktori aset lokal
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik Sidebar untuk panel bilah samping navigasi utama aplikasi
 export default function Sidebar() {
@@ -38,12 +40,14 @@ export default function Sidebar() {
   return (
     // Wadah navigasi tetap (fixed) di sisi kiri layar dengan lebar responsif
     <nav className="bg-surface w-20 lg:w-64 h-screen fixed left-0 top-0 border-r border-surface-container-low flex flex-col py-6 z-20">
-      {/* Bagian identitas brand dan ikon panel kontrol di puncak sidebar */}
-      <div className="px-4 lg:px-6 mb-8 flex items-center gap-4">
-        {/* Lingkaran pembungkus ikon administrator */}
-        <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-primary">admin_panel_settings</span>
-        </div>
+      {/* Bagian identitas brand dan logo resmi Smart Parking di puncak sidebar */}
+      <div className="px-4 lg:px-6 mb-8 flex items-center gap-3">
+        {/* Gambar logo resmi Smart Parking */}
+        <img
+          src={logoSmartParking}
+          alt="Logo Smart Parking"
+          className="w-10 h-10 object-contain shrink-0 drop-shadow-[0_0_5px_rgba(255,255,255,0.18)]"
+        />
         {/* Teks nama aplikasi yang hanya tampak pada layar desktop besar (lg) */}
         <div className="hidden lg:block overflow-hidden">
           <p className="font-semibold text-[16px] leading-tight text-primary truncate">Smart Parking</p>
