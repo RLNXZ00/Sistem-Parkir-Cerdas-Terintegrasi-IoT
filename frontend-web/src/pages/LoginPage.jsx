@@ -86,8 +86,8 @@ export default function LoginPage() {
 
       {/* Area tengah pembungkus kartu login */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
-        {/* Komponen logo dan header merek SPCT Green-IoT */}
-        <AuthBrand />
+        {/* Komponen logo dan header merek SPCT tanpa lencana GREEN-IOT INTEGRATED */}
+        <AuthBrand showBadge={false} />
 
         {/* Kontainer utama kartu otentikasi */}
         <main className="w-full max-w-[450px]">
