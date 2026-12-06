@@ -14,9 +14,15 @@ import org.springframework.data.domain.Sort; // Mengimpor kelas Sort untuk pengu
 import org.springframework.http.ResponseEntity; // Mengimpor ResponseEntity untuk pembungkus respons HTTP
 import org.springframework.web.bind.annotation.*; // Mengimpor anotasi REST Controller Spring Web
 
+import java.io.BufferedReader; // Mengimpor BufferedReader untuk membaca keluaran perintah jaringan OS
+import java.io.InputStreamReader; // Mengimpor InputStreamReader untuk konversi aliran byte ke karakter
+import java.net.NetworkInterface; // Mengimpor NetworkInterface untuk deteksi antarmuka jaringan aktif cadangan
+import java.util.Enumeration; // Mengimpor Enumeration untuk iterasi antarmuka jaringan
+import java.util.LinkedHashMap; // Mengimpor LinkedHashMap untuk menyusun payload JSON secara terurut
 import java.util.List; // Mengimpor interface List
 import java.util.Map; // Mengimpor interface Map untuk payload JSON
 import java.util.Optional; // Mengimpor kelas Optional untuk penanganan objek null-safe
+import java.util.concurrent.TimeUnit; // Mengimpor TimeUnit untuk batas waktu pembacaan proses jaringan
 
 // Anotasi RestController: mendeklarasikan kelas sebagai controller REST API
 @RestController
@@ -205,5 +211,131 @@ public class HardwareStatusController
             "idSlot", (sensor.getSlotDipantau() != null ? sensor.getSlotDipantau().getIdSlot() : "-"),
             "statusSensor", sensor.getStatusSensor()
         ));
+    }
+
+
+    // =====================================================================
+    // Method GET: Membaca Nama Jaringan (SSID Wi-Fi / LAN) yang Terhubung
+    // =====================================================================
+    @GetMapping("/network-info")
+    public ResponseEntity<Map<String, Object>> getNetworkInfo()
+    {
+        // Menyiapkan map respons JSON terurut untuk informasi jaringan aktif
+        Map<String, Object> result = new LinkedHashMap<>();
+        String ssid = null;
+        String signal = null;
+        String band = null;
+        String interfaceName = null;
+        String state = null;
+        String type = "Wi-Fi";
+
+        try
+        {
+            // Mengecek jenis sistem operasi host server
+            String osName = System.getProperty("os.name", "").toLowerCase();
+
+            // Jika berjalan di Windows, baca antarmuka Wi-Fi aktif melalui perintah netsh
+            if (osName.contains("win"))
+            {
+                Process process = new ProcessBuilder("netsh", "wlan", "show", "interfaces")
+                    .redirectErrorStream(true)
+                    .start();
+
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream())))
+                {
+                    String line;
+                    while ((line = reader.readLine()) != null)
+                    {
+                        String trimmed = line.trim();
+                        int colonIdx = trimmed.indexOf(':');
+                        if (colonIdx <= 0) continue;
+
+                        String key = trimmed.substring(0, colonIdx).trim();
+                        String val = trimmed.substring(colonIdx + 1).trim();
+
+                        if (key.equalsIgnoreCase("SSID") && !val.isEmpty())
+                        {
+                            ssid = val;
+                        }
+                        else if (key.equalsIgnoreCase("Signal") && !val.isEmpty())
+                        {
+                            signal = val;
+                        }
+                        else if (key.equalsIgnoreCase("Band") && !val.isEmpty())
+                        {
+                            band = val;
+                        }
+                        else if (key.equalsIgnoreCase("Name") && !val.isEmpty())
+                        {
+                            interfaceName = val;
+                        }
+                        else if (key.equalsIgnoreCase("State") && !val.isEmpty())
+                        {
+                            state = val;
+                        }
+                    }
+                }
+                process.waitFor(2, TimeUnit.SECONDS);
+            }
+            // Jika berjalan di Linux, coba baca SSID melalui utilitas iwgetid
+            else if (osName.contains("nux") || osName.contains("nix"))
+            {
+                Process process = new ProcessBuilder("iwgetid", "-r")
+                    .redirectErrorStream(true)
+                    .start();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream())))
+                {
+                    String line = reader.readLine();
+                    if (line != null && !line.trim().isEmpty())
+                    {
+                        ssid = line.trim();
+                        state = "connected";
+                        interfaceName = "Wi-Fi";
+                    }
+                }
+                process.waitFor(2, TimeUnit.SECONDS);
+            }
+        }
+        catch (Exception ignored)
+        {
+            // Fallback ke deteksi antarmuka jaringan standar Java di bawah
+        }
+
+        // Jika SSID Wi-Fi tidak terdeteksi (misalnya koneksi kabel LAN / Ethernet), cari antarmuka aktif standar
+        if (ssid == null || ssid.isBlank())
+        {
+            try
+            {
+                Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+                while (ifaces != null && ifaces.hasMoreElements())
+                {
+                    NetworkInterface iface = ifaces.nextElement();
+                    if (iface.isUp() && !iface.isLoopback() && !iface.isVirtual() && iface.getInetAddresses().hasMoreElements())
+                    {
+                        ssid = iface.getDisplayName();
+                        interfaceName = iface.getName();
+                        type = "LAN / Ethernet";
+                        state = "connected";
+                        break;
+                    }
+                }
+            }
+            catch (Exception ignored)
+            {
+                // Abaikan jika enumerasi antarmuka gagal
+            }
+        }
+
+        boolean isConnected = (ssid != null && !ssid.isBlank())
+            && (state == null || state.toLowerCase().contains("connect") || state.toLowerCase().contains("terhubung"));
+
+        result.put("connected", isConnected);
+        result.put("ssid", isConnected ? ssid : "Tidak Terhubung");
+        result.put("signal", signal != null ? signal : "-");
+        result.put("band", band != null ? band : "-");
+        result.put("interfaceName", interfaceName != null ? interfaceName : "-");
+        result.put("type", type);
+
+        return ResponseEntity.ok(result);
     }
 }
