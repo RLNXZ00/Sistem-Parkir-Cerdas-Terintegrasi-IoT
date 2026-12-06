@@ -155,32 +155,11 @@ export default function RegistrasiPage() {
 
       {/* Area tengah pembungkus kartu registrasi */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
-        {/* Komponen identitas visual merek SPCT */}
-        <AuthBrand />
+        {/* Komponen identitas visual merek SPCT tanpa lencana GREEN-IOT INTEGRATED */}
+        <AuthBrand showBadge={false} />
 
         {/* Kontainer kartu pendaftaran pengguna */}
         <main className="w-full max-w-[480px] bg-[#161c22] border border-[#2b3540] auth-card rounded-2xl shadow-2xl p-6 sm:p-8 transition-colors duration-200">
-
-          {/* Bagian header kartu dengan lencana SSL */}
-          <div className="flex items-center justify-between pb-5 border-b border-[#242e38] auth-card-header mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#1e2730] border border-[#323f4d] auth-header-icon flex items-center justify-center text-[#7ed99e]">
-                <span className="material-symbols-outlined text-[22px]">person_add</span>
-              </div>
-              <div>
-                <div className="text-[11px] font-mono tracking-wider uppercase text-[#7ad0ff] font-semibold flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00bfff]"></span>
-                  AUTH-GATEWAY // REG
-                </div>
-                <div className="text-[10px] text-[#8fa0b0] auth-subtitle font-mono tracking-wide">GATE NODE: PG-000B</div>
-              </div>
-            </div>
-            {/* Lencana keamanan koneksi SSL */}
-            <span className="px-2.5 py-1 rounded-full bg-[#122820] border border-[#23583c] auth-ssl-badge text-[#7ed99e] font-mono text-[11px] font-medium flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2e8b57] auth-ssl-dot"></span>
-              <span className="auth-ssl-text">SSL ENCRYPTED</span>
-            </span>
-          </div>
 
           {/* Judul formulir registrasi */}
           <div className="flex flex-col gap-1.5 mb-6">
@@ -431,18 +410,11 @@ export default function RegistrasiPage() {
                 <span className="material-symbols-outlined text-[14px]">login</span>
               </button>
             </div>
-            {/* Indikator status simpul online dan latensi */}
-            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-[#10151a] border border-[#252f3a] auth-meta-badge text-[11px] font-mono text-[#8fa0b0]">
-              <span className="w-2 h-2 rounded-full bg-[#2e8b57] animate-pulse"></span>
-              <span className="text-[#7ed99e] font-semibold">● System Online</span>
-              <span className="text-[#384654]">|</span>
-              <span>Node Ping: 14ms</span>
-            </div>
           </div>
         </main>
       </div>
-      {/* Catatan kaki halaman autentikasi */}
-      <AuthFooter />
+      {/* Catatan kaki halaman autentikasi tanpa status node */}
+      <AuthFooter showNodeStatus={false} />
     </div>
   );
 }
