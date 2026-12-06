@@ -413,8 +413,8 @@ export default function RegistrasiPage() {
           </div>
         </main>
       </div>
-      {/* Catatan kaki halaman autentikasi tanpa status node */}
-      <AuthFooter showNodeStatus={false} />
+      {/* Catatan kaki bersama halaman autentikasi */}
+      <AuthFooter />
     </div>
   );
 }
