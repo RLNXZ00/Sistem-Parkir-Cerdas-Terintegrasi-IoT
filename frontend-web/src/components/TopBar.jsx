@@ -1,5 +1,5 @@
-// Import hook useState, useEffect, dan useRef dari react untuk state dan referensi DOM elemen popover
-import { useState, useEffect, useRef } from 'react';
+// Import hook useState, useEffect, useRef, dan useCallback dari react untuk state, polling, dan referensi DOM elemen popover
+import { useState, useEffect, useRef, useCallback } from 'react';
 // Import hook useLocation dari react-router-dom untuk mendeteksi rute halaman aktif
 import { useLocation } from 'react-router-dom';
 // Import hook useLanguage dari konteks bahasa untuk alih bahasa antarmuka
@@ -116,10 +116,11 @@ export default function TopBar({ breadcrumb, status }) {
 
   // Menentukan teks status koneksi yang ditampilkan (dari prop status atau fallback teks terjemahan)
   const displayStatus = status || t('topbar.systemHealthy', 'IoT Connected');
-
   // Deklarasi fungsi fetchWifiInfo untuk membaca nama jaringan (SSID) aktif dari backend server
-  const fetchWifiInfo = async () => {
-    setWifiInfo((prev) => ({ ...prev, loading: true }));
+  const fetchWifiInfo = useCallback(async (silent = false) => {
+    if (!silent) {
+      setWifiInfo((prev) => ({ ...prev, loading: true }));
+    }
     const startedAt = performance.now();
     try {
       const res = await fetch('http://localhost:8081/api/hardware/network-info', { cache: 'no-store' });
@@ -155,14 +156,23 @@ export default function TopBar({ breadcrumb, status }) {
       type: connType,
       pingMs: null,
     });
-  };
+  }, [lang]);
+
+  // Hook useEffect untuk melakukan polling pembaruan informasi jaringan Wi-Fi otomatis (2 detik saat popover terbuka, 5 detik saat tertutup)
+  useEffect(() => {
+    fetchWifiInfo(true);
+    const interval = setInterval(() => {
+      fetchWifiInfo(true);
+    }, isWifiOpen ? 2000 : 5000);
+    return () => clearInterval(interval);
+  }, [isWifiOpen, fetchWifiInfo]);
 
   // Deklarasi fungsi handleToggleWifi untuk membuka/menutup popover info jaringan Wi-Fi
   const handleToggleWifi = () => {
     setIsNotificationOpen(false);
     setIsWifiOpen((prev) => {
       const next = !prev;
-      if (next) fetchWifiInfo();
+      if (next) fetchWifiInfo(!wifiInfo.ssid ? false : true);
       return next;
     });
   };
@@ -258,7 +268,6 @@ export default function TopBar({ breadcrumb, status }) {
             </div>
           </>
         )}
-
         {/* Kelompok tombol ikon interaktif */}
         <div className="flex items-center gap-2">
           {/* Wadah pembungkus tombol lonceng dan popover notifikasi */}
@@ -314,21 +323,12 @@ export default function TopBar({ breadcrumb, status }) {
             {isWifiOpen && (
               <div className="notification-popover animate-fadeIn absolute right-0 mt-2 w-72 rounded-2xl border border-surface-container-high bg-surface shadow-2xl overflow-hidden z-50">
                 {/* Header popover status jaringan */}
-                <div className="notification-popover-header px-4 py-3 border-b border-surface-container flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className={`material-symbols-outlined text-[18px] ${wifiInfo.connected ? 'text-eco-success' : 'text-alert-anomaly'}`}>
-                      {wifiInfo.connected ? 'wifi' : 'wifi_off'}
-                    </span>
-                    <span className="notification-title font-semibold text-sm text-on-surface">
-                      {lang === 'en' ? 'Connected Network' : 'Jaringan Terhubung'}
-                    </span>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                    wifiInfo.connected
-                      ? 'bg-eco-success/15 text-eco-success border border-eco-success/30'
-                      : 'bg-alert-anomaly/15 text-alert-anomaly border border-alert-anomaly/30'
-                  }`}>
-                    {wifiInfo.connected ? (lang === 'en' ? 'ONLINE' : 'TERHUBUNG') : (lang === 'en' ? 'OFFLINE' : 'TERPUTUS')}
+                <div className="notification-popover-header px-4 py-3 border-b border-surface-container flex items-center gap-2">
+                  <span className={`material-symbols-outlined text-[18px] ${wifiInfo.connected ? 'text-eco-success' : 'text-alert-anomaly'}`}>
+                    {wifiInfo.connected ? 'wifi' : 'wifi_off'}
+                  </span>
+                  <span className="notification-title font-semibold text-sm text-on-surface">
+                    {lang === 'en' ? 'Connected Network' : 'Jaringan Terhubung'}
                   </span>
                 </div>
 
@@ -343,12 +343,9 @@ export default function TopBar({ breadcrumb, status }) {
                         {lang === 'en' ? 'Detecting network...' : 'Mendeteksi jaringan...'}
                       </span>
                     ) : (
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-eco-success shrink-0"></span>
-                        <span className="font-mono font-bold text-sm text-on-surface break-all">
-                          {wifiInfo.ssid || '-'}
-                        </span>
-                      </div>
+                      <span className="font-mono font-bold text-sm text-on-surface break-all">
+                        {wifiInfo.ssid || '-'}
+                      </span>
                     )}
                   </div>
 
@@ -371,19 +368,6 @@ export default function TopBar({ breadcrumb, status }) {
                       <span className="text-on-surface font-semibold">{wifiInfo.pingMs != null ? `${wifiInfo.pingMs} ms` : '-'}</span>
                     </div>
                   </div>
-                </div>
-
-                {/* Footer tombol muat ulang status jaringan */}
-                <div className="notification-popover-footer px-4 py-2 border-t border-surface-container flex justify-end">
-                  <button
-                    type="button"
-                    onClick={fetchWifiInfo}
-                    disabled={wifiInfo.loading}
-                    className="text-[11px] font-mono font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <span className={`material-symbols-outlined text-[14px] ${wifiInfo.loading ? 'animate-spin' : ''}`}>refresh</span>
-                    {lang === 'en' ? 'Refresh' : 'Muat Ulang'}
-                  </button>
                 </div>
               </div>
             )}
