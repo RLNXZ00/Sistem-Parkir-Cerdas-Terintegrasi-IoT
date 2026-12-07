@@ -214,45 +214,50 @@ export default function TopBar({ breadcrumb, status }) {
 
       {/* Bagian kontrol aksi di sisi kanan bilah atas */}
       <div className="flex items-center gap-4 md:gap-6">
-        {/* Tombol kapsul pengalih bahasa (ID / EN) cepat */}
-        <button
-          onClick={toggleLanguage}
-          title={lang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[15px] text-primary">translate</span>
-          <span className={lang === 'id' ? 'text-primary font-extrabold' : 'text-text-muted'}>ID</span>
-          <span className="text-text-muted opacity-40">|</span>
-          <span className={lang === 'en' ? 'text-primary font-extrabold' : 'text-text-muted'}>EN</span>
-        </button>
+        {/* Tombol bahasa, pengalih tema, dan lencana status sistem disembunyikan untuk peran Manajer karena pengaturan tersedia di menu Settings */}
+        {!isManager && (
+          <>
+            {/* Tombol kapsul pengalih bahasa (ID / EN) cepat */}
+            <button
+              onClick={toggleLanguage}
+              title={lang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px] text-primary">translate</span>
+              <span className={lang === 'id' ? 'text-primary font-extrabold' : 'text-text-muted'}>ID</span>
+              <span className="text-text-muted opacity-40">|</span>
+              <span className={lang === 'en' ? 'text-primary font-extrabold' : 'text-text-muted'}>EN</span>
+            </button>
 
-        {/* Tombol kapsul pengalih mode gelap/terang cepat untuk seluruh peran (Manajer & Petugas) */}
-        <button
-          id="btn-topbar-theme"
-          type="button"
-          onClick={toggleTheme}
-          title={
-            theme === 'light'
-              ? t('topbar.switchToDark', 'Beralih ke Mode Gelap')
-              : t('topbar.switchToLight', 'Beralih ke Mode Terang')
-          }
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
-        >
-          {/* Ikon matahari (mode terang) atau bulan (mode gelap) sesuai tema aktif */}
-          <span className={`material-symbols-outlined text-[15px] ${theme === 'light' ? 'text-amber-500' : 'text-primary'}`}>
-            {theme === 'light' ? 'light_mode' : 'dark_mode'}
-          </span>
-          {/* Label teks status mode tampilan aktif sesuai bahasa antarmuka */}
-          <span className="text-on-surface">
-            {theme === 'light' ? t('topbar.themeLight', 'Terang') : t('topbar.themeDark', 'Gelap')}
-          </span>
-        </button>
+            {/* Tombol kapsul pengalih mode gelap/terang cepat untuk Dashboard Petugas */}
+            <button
+              id="btn-topbar-theme"
+              type="button"
+              onClick={toggleTheme}
+              title={
+                theme === 'light'
+                  ? t('topbar.switchToDark', 'Beralih ke Mode Gelap')
+                  : t('topbar.switchToLight', 'Beralih ke Mode Terang')
+              }
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
+            >
+              {/* Ikon matahari (mode terang) atau bulan (mode gelap) sesuai tema aktif */}
+              <span className={`material-symbols-outlined text-[15px] ${theme === 'light' ? 'text-amber-500' : 'text-primary'}`}>
+                {theme === 'light' ? 'light_mode' : 'dark_mode'}
+              </span>
+              {/* Label teks status mode tampilan aktif sesuai bahasa antarmuka */}
+              <span className="text-on-surface">
+                {theme === 'light' ? t('topbar.themeLight', 'Terang') : t('topbar.themeDark', 'Gelap')}
+              </span>
+            </button>
 
-        {/* Lencana status kesehatan IoT dengan lampu indikator hijau berdenyut */}
-        <div className="hidden md:flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-full border border-outline-variant">
-          <div className="w-2.5 h-2.5 rounded-full bg-eco-success shadow-[0_0_8px_rgba(46,139,87,0.8)] animate-pulse"></div>
-          <span className="font-mono text-[12px] text-on-surface">{displayStatus}</span>
-        </div>
+            {/* Lencana status kesehatan IoT dengan lampu indikator hijau berdenyut */}
+            <div className="hidden md:flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-full border border-outline-variant">
+              <div className="w-2.5 h-2.5 rounded-full bg-eco-success shadow-[0_0_8px_rgba(46,139,87,0.8)] animate-pulse"></div>
+              <span className="font-mono text-[12px] text-on-surface">{displayStatus}</span>
+            </div>
+          </>
+        )}
 
         {/* Kelompok tombol ikon interaktif */}
         <div className="flex items-center gap-2">
