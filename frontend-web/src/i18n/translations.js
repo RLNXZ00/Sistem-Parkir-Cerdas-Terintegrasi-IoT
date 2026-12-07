@@ -32,6 +32,10 @@ export const translations = {
     'topbar.notifTooltip': 'Notifikasi Sistem', // Tooltip tombol lonceng notifikasi
     'topbar.wifiTooltip': 'Status Jaringan IoT', // Tooltip tombol status jaringan
     'topbar.ecoTooltip': 'Indikator Efisiensi Eco', // Tooltip tombol indikator ramah lingkungan
+    'topbar.themeLight': 'Terang', // Label tombol pengalih tema saat mode terang aktif
+    'topbar.themeDark': 'Gelap', // Label tombol pengalih tema saat mode gelap aktif
+    'topbar.switchToDark': 'Beralih ke Mode Gelap', // Tooltip tombol untuk berpindah ke mode gelap
+    'topbar.switchToLight': 'Beralih ke Mode Terang', // Tooltip tombol untuk berpindah ke mode terang
 
     // Frasa panel popover notifikasi
     'notification.title': 'Notifikasi Sistem', // Judul popover notifikasi
@@ -342,6 +346,10 @@ export const translations = {
     'topbar.notifTooltip': 'System Notifications', // Notification bell button tooltip
     'topbar.wifiTooltip': 'IoT Network Status', // Network status button tooltip
     'topbar.ecoTooltip': 'Eco Efficiency Indicator', // Eco efficiency button tooltip
+    'topbar.themeLight': 'Light', // Theme switcher button label when light mode is active
+    'topbar.themeDark': 'Dark', // Theme switcher button label when dark mode is active
+    'topbar.switchToDark': 'Switch to Dark Mode', // Tooltip to switch to dark mode
+    'topbar.switchToLight': 'Switch to Light Mode', // Tooltip to switch to light mode
 
     // Notification Popover labels
     'notification.title': 'System Notifications', // Notification title
