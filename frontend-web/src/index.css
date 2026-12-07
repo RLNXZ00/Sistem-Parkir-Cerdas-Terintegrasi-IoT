@@ -67,6 +67,7 @@ html.light-theme .border-outline { border-color: #94a3b8 !important; }
 
 /* Status Hover & Varian Permukaan Tema Cerah */
 html.light-theme .bg-surface-variant { background-color: #f1f5f9 !important; }
+html.light-theme .bg-surface-variant\/40 { background-color: #f1f5f9 !important; }
 html.light-theme .hover\:bg-surface-variant:hover { background-color: #f1f5f9 !important; }
 html.light-theme .hover\:bg-surface-container:hover { background-color: #e2e8f0 !important; }
 html.light-theme .hover\:bg-surface-container-low:hover { background-color: #f8fafc !important; }

@@ -10,11 +10,11 @@ import { useNotification } from '../context/NotificationContext';
 import NotificationPopover from './NotificationPopover';
 
 // Deklarasi fungsi komponen publik TopBar untuk bilah navigasi bagian atas halaman aplikasi web
-export default function TopBar({ breadcrumb, status }) {
+export default function TopBar({ breadcrumb }) {
   // Mengambil instance lokasi rute URL yang sedang aktif
   const location = useLocation();
-  // Destrukturisasi bahasa aktif, fungsi alih bahasa, dan helper terjemahan t dari LanguageContext
-  const { lang, setLanguage, t } = useLanguage();
+  // Destrukturisasi bahasa aktif dan helper terjemahan t dari LanguageContext
+  const { lang, t } = useLanguage();
   // Destrukturisasi state notifikasi petugas, manajer, jumlah belum dibaca, dan aksi baca dari NotificationContext
   const {
     notifications,
@@ -38,15 +38,6 @@ export default function TopBar({ breadcrumb, status }) {
     type: 'Wi-Fi',
     pingMs: null,
   });
-  // Inisialisasi state theme dari preferensi localStorage 'spct_theme' atau kelas CSS root HTML (default 'dark')
-  const [theme, setTheme] = useState(() => {
-    // Membaca preferensi tema tersimpan pada penyimpanan lokal peramban
-    const saved = localStorage.getItem('spct_theme');
-    // Jika nilai tersimpan valid ('light' atau 'dark'), gunakan nilai tersebut
-    if (saved === 'light' || saved === 'dark') return saved;
-    // Fallback berdasarkan keberadaan kelas 'light-theme' pada elemen root HTML
-    return document.documentElement.classList.contains('light-theme') ? 'light' : 'dark';
-  });
   // Inisialisasi referensi notificationRef untuk mendeteksi klik di luar wadah popover
   const notificationRef = useRef(null);
   // Inisialisasi referensi wifiRef untuk mendeteksi klik di luar wadah popover Wi-Fi
@@ -63,59 +54,33 @@ export default function TopBar({ breadcrumb, status }) {
   const activeNotifications = isManager ? managerNotifications : notifications;
   const activeUnreadCount = isManager ? managerUnreadCount : unreadCount;
 
-  // Deklarasi fungsi toggleLanguage untuk beralih antara Bahasa Indonesia dan Bahasa Inggris
-  const toggleLanguage = () => {
-    setLanguage(lang === 'id' ? 'en' : 'id');
-  };
-
-  // Deklarasi fungsi toggleTheme untuk beralih cepat antara mode gelap dan terang bagi seluruh peran pengguna
-  const toggleTheme = () => {
-    // Menentukan nilai tema berikutnya dengan membalik tema aktif saat ini
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    // Memperbarui state lokal theme pada TopBar
-    setTheme(nextTheme);
-    // Menyimpan preferensi tema baru ke localStorage agar persisten lintas halaman dan sesi
-    localStorage.setItem('spct_theme', nextTheme);
-    // Menambahkan atau menghapus kelas CSS 'light-theme' pada elemen root HTML
-    if (nextTheme === 'light') {
-      document.documentElement.classList.add('light-theme');
-    } else {
-      document.documentElement.classList.remove('light-theme');
-    }
-    // Memancarkan custom event agar komponen lain (seperti SettingsPage) langsung tersinkronisasi
-    window.dispatchEvent(new Event('spct_theme_change'));
-  };
-
-  // Hook useEffect untuk menyelaraskan kelas root HTML serta mendengarkan perubahan tema dari komponen atau tab lain
+  // Hook useEffect untuk menyelaraskan kelas root HTML dengan preferensi tema dari localStorage atau tab lain
   useEffect(() => {
-    // Fungsi pembantu untuk menyinkronkan state theme dengan nilai terbaru di localStorage
-    const syncTheme = () => {
+    // Fungsi pembantu untuk menerapkan kelas CSS tema pada elemen root HTML
+    const applyTheme = () => {
       const current = localStorage.getItem('spct_theme') || 'dark';
-      setTheme(current);
+      if (current === 'light') {
+        document.documentElement.classList.add('light-theme');
+      } else {
+        document.documentElement.classList.remove('light-theme');
+      }
     };
-    // Memastikan kelas CSS root HTML sesuai dengan preferensi tema tersimpan saat TopBar dimuat
-    const initialTheme = localStorage.getItem('spct_theme') || 'dark';
-    if (initialTheme === 'light') {
-      document.documentElement.classList.add('light-theme');
-    } else {
-      document.documentElement.classList.remove('light-theme');
-    }
+    // Menerapkan preferensi tema tersimpan saat TopBar dimuat
+    applyTheme();
     // Fungsi listener untuk event storage lintas tab pada kunci 'spct_theme'
     const handleStorage = (event) => {
-      if (event.key === 'spct_theme') syncTheme();
+      if (event.key === 'spct_theme') applyTheme();
     };
     // Mendaftarkan listener perubahan tema lintas tab dan lintas komponen
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('spct_theme_change', syncTheme);
+    window.addEventListener('spct_theme_change', applyTheme);
     // Membersihkan event listener saat komponen TopBar dilepas (unmount)
     return () => {
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('spct_theme_change', syncTheme);
+      window.removeEventListener('spct_theme_change', applyTheme);
     };
   }, []);
 
-  // Menentukan teks status koneksi yang ditampilkan (dari prop status atau fallback teks terjemahan)
-  const displayStatus = status || t('topbar.systemHealthy', 'IoT Connected');
   // Deklarasi fungsi fetchWifiInfo untuk membaca nama jaringan (SSID) aktif dari backend server
   const fetchWifiInfo = useCallback(async (silent = false) => {
     if (!silent) {
@@ -224,50 +189,6 @@ export default function TopBar({ breadcrumb, status }) {
 
       {/* Bagian kontrol aksi di sisi kanan bilah atas */}
       <div className="flex items-center gap-4 md:gap-6">
-        {/* Tombol bahasa, pengalih tema, dan lencana status sistem disembunyikan untuk peran Manajer karena pengaturan tersedia di menu Settings */}
-        {!isManager && (
-          <>
-            {/* Tombol kapsul pengalih bahasa (ID / EN) cepat */}
-            <button
-              onClick={toggleLanguage}
-              title={lang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[15px] text-primary">translate</span>
-              <span className={lang === 'id' ? 'text-primary font-extrabold' : 'text-text-muted'}>ID</span>
-              <span className="text-text-muted opacity-40">|</span>
-              <span className={lang === 'en' ? 'text-primary font-extrabold' : 'text-text-muted'}>EN</span>
-            </button>
-
-            {/* Tombol kapsul pengalih mode gelap/terang cepat untuk Dashboard Petugas */}
-            <button
-              id="btn-topbar-theme"
-              type="button"
-              onClick={toggleTheme}
-              title={
-                theme === 'light'
-                  ? t('topbar.switchToDark', 'Beralih ke Mode Gelap')
-                  : t('topbar.switchToLight', 'Beralih ke Mode Terang')
-              }
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
-            >
-              {/* Ikon matahari (mode terang) atau bulan (mode gelap) sesuai tema aktif */}
-              <span className={`material-symbols-outlined text-[15px] ${theme === 'light' ? 'text-amber-500' : 'text-primary'}`}>
-                {theme === 'light' ? 'light_mode' : 'dark_mode'}
-              </span>
-              {/* Label teks status mode tampilan aktif sesuai bahasa antarmuka */}
-              <span className="text-on-surface">
-                {theme === 'light' ? t('topbar.themeLight', 'Terang') : t('topbar.themeDark', 'Gelap')}
-              </span>
-            </button>
-
-            {/* Lencana status kesehatan IoT dengan lampu indikator hijau berdenyut */}
-            <div className="hidden md:flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-full border border-outline-variant">
-              <div className="w-2.5 h-2.5 rounded-full bg-eco-success shadow-[0_0_8px_rgba(46,139,87,0.8)] animate-pulse"></div>
-              <span className="font-mono text-[12px] text-on-surface">{displayStatus}</span>
-            </div>
-          </>
-        )}
         {/* Kelompok tombol ikon interaktif */}
         <div className="flex items-center gap-2">
           {/* Wadah pembungkus tombol lonceng dan popover notifikasi */}
