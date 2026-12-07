@@ -66,6 +66,8 @@ export default function SettingsPage() {
       // Jika tema gelap, hapus kelas 'light-theme' dari elemen root HTML
       document.documentElement.classList.remove('light-theme');
     }
+    // Memancarkan custom event agar tombol pengalih tema pada TopBar langsung tersinkronisasi
+    window.dispatchEvent(new Event('spct_theme_change'));
     // Tampilkan notifikasi toast umpan balik perubahan tema dalam bahasa yang sesuai
     showToast(
       lang === 'id'
@@ -73,6 +75,26 @@ export default function SettingsPage() {
         : `Theme successfully changed to ${newTheme === 'light' ? 'Light Mode' : 'Dark Mode'}`
     );
   };
+
+  // Hook useEffect untuk menyinkronkan state theme saat tema diubah dari tombol cepat TopBar atau tab lain
+  useEffect(() => {
+    // Fungsi pembantu untuk membaca tema terbaru dari localStorage
+    const syncTheme = () => {
+      setTheme(localStorage.getItem('spct_theme') || 'dark');
+    };
+    // Fungsi listener untuk event storage lintas tab pada kunci 'spct_theme'
+    const handleStorage = (event) => {
+      if (event.key === 'spct_theme') syncTheme();
+    };
+    // Mendaftarkan listener perubahan tema lintas komponen dan lintas tab
+    window.addEventListener('spct_theme_change', syncTheme);
+    window.addEventListener('storage', handleStorage);
+    // Membersihkan event listener saat komponen SettingsPage dilepas (unmount)
+    return () => {
+      window.removeEventListener('spct_theme_change', syncTheme);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
   // Deklarasi fungsi handleLanguageChange untuk memperbarui bahasa operasional sistem
   const handleLanguageChange = (newLang) => {

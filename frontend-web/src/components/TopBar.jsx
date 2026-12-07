@@ -38,8 +38,15 @@ export default function TopBar({ breadcrumb, status }) {
     type: 'Wi-Fi',
     pingMs: null,
   });
-  // Inisialisasi state theme (sementara untuk tombol cepat akun manajer) dari localStorage 'spct_theme'
-  const [theme, setTheme] = useState(() => localStorage.getItem('spct_theme') || 'dark');
+  // Inisialisasi state theme dari preferensi localStorage 'spct_theme' atau kelas CSS root HTML (default 'dark')
+  const [theme, setTheme] = useState(() => {
+    // Membaca preferensi tema tersimpan pada penyimpanan lokal peramban
+    const saved = localStorage.getItem('spct_theme');
+    // Jika nilai tersimpan valid ('light' atau 'dark'), gunakan nilai tersebut
+    if (saved === 'light' || saved === 'dark') return saved;
+    // Fallback berdasarkan keberadaan kelas 'light-theme' pada elemen root HTML
+    return document.documentElement.classList.contains('light-theme') ? 'light' : 'dark';
+  });
   // Inisialisasi referensi notificationRef untuk mendeteksi klik di luar wadah popover
   const notificationRef = useRef(null);
   // Inisialisasi referensi wifiRef untuk mendeteksi klik di luar wadah popover Wi-Fi
@@ -61,17 +68,51 @@ export default function TopBar({ breadcrumb, status }) {
     setLanguage(lang === 'id' ? 'en' : 'id');
   };
 
-  // Deklarasi fungsi toggleTheme sementara untuk beralih cepat antara mode gelap dan terang pada akun manajer
+  // Deklarasi fungsi toggleTheme untuk beralih cepat antara mode gelap dan terang bagi seluruh peran pengguna
   const toggleTheme = () => {
+    // Menentukan nilai tema berikutnya dengan membalik tema aktif saat ini
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    // Memperbarui state lokal theme pada TopBar
     setTheme(nextTheme);
+    // Menyimpan preferensi tema baru ke localStorage agar persisten lintas halaman dan sesi
     localStorage.setItem('spct_theme', nextTheme);
+    // Menambahkan atau menghapus kelas CSS 'light-theme' pada elemen root HTML
     if (nextTheme === 'light') {
       document.documentElement.classList.add('light-theme');
     } else {
       document.documentElement.classList.remove('light-theme');
     }
+    // Memancarkan custom event agar komponen lain (seperti SettingsPage) langsung tersinkronisasi
+    window.dispatchEvent(new Event('spct_theme_change'));
   };
+
+  // Hook useEffect untuk menyelaraskan kelas root HTML serta mendengarkan perubahan tema dari komponen atau tab lain
+  useEffect(() => {
+    // Fungsi pembantu untuk menyinkronkan state theme dengan nilai terbaru di localStorage
+    const syncTheme = () => {
+      const current = localStorage.getItem('spct_theme') || 'dark';
+      setTheme(current);
+    };
+    // Memastikan kelas CSS root HTML sesuai dengan preferensi tema tersimpan saat TopBar dimuat
+    const initialTheme = localStorage.getItem('spct_theme') || 'dark';
+    if (initialTheme === 'light') {
+      document.documentElement.classList.add('light-theme');
+    } else {
+      document.documentElement.classList.remove('light-theme');
+    }
+    // Fungsi listener untuk event storage lintas tab pada kunci 'spct_theme'
+    const handleStorage = (event) => {
+      if (event.key === 'spct_theme') syncTheme();
+    };
+    // Mendaftarkan listener perubahan tema lintas tab dan lintas komponen
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('spct_theme_change', syncTheme);
+    // Membersihkan event listener saat komponen TopBar dilepas (unmount)
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('spct_theme_change', syncTheme);
+    };
+  }, []);
 
   // Menentukan teks status koneksi yang ditampilkan (dari prop status atau fallback teks terjemahan)
   const displayStatus = status || t('topbar.systemHealthy', 'IoT Connected');
@@ -185,22 +226,27 @@ export default function TopBar({ breadcrumb, status }) {
           <span className={lang === 'en' ? 'text-primary font-extrabold' : 'text-text-muted'}>EN</span>
         </button>
 
-        {/* Tombol sementara pengalih mode gelap/terang khusus akun manajer */}
-        {isManager && (
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
-          >
-            <span className={`material-symbols-outlined text-[15px] ${theme === 'light' ? 'text-amber-500' : 'text-primary'}`}>
-              {theme === 'light' ? 'light_mode' : 'dark_mode'}
-            </span>
-            <span className="text-on-surface">
-              {theme === 'light' ? (lang === 'en' ? 'Light' : 'Terang') : (lang === 'en' ? 'Dark' : 'Gelap')}
-            </span>
-          </button>
-        )}
+        {/* Tombol kapsul pengalih mode gelap/terang cepat untuk seluruh peran (Manajer & Petugas) */}
+        <button
+          id="btn-topbar-theme"
+          type="button"
+          onClick={toggleTheme}
+          title={
+            theme === 'light'
+              ? t('topbar.switchToDark', 'Beralih ke Mode Gelap')
+              : t('topbar.switchToLight', 'Beralih ke Mode Terang')
+          }
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-surface-container-high bg-surface-container hover:bg-surface-container-highest transition-all text-xs font-mono font-bold cursor-pointer"
+        >
+          {/* Ikon matahari (mode terang) atau bulan (mode gelap) sesuai tema aktif */}
+          <span className={`material-symbols-outlined text-[15px] ${theme === 'light' ? 'text-amber-500' : 'text-primary'}`}>
+            {theme === 'light' ? 'light_mode' : 'dark_mode'}
+          </span>
+          {/* Label teks status mode tampilan aktif sesuai bahasa antarmuka */}
+          <span className="text-on-surface">
+            {theme === 'light' ? t('topbar.themeLight', 'Terang') : t('topbar.themeDark', 'Gelap')}
+          </span>
+        </button>
 
         {/* Lencana status kesehatan IoT dengan lampu indikator hijau berdenyut */}
         <div className="hidden md:flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-full border border-outline-variant">
