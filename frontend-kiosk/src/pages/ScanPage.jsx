@@ -12,7 +12,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   // Evaluasi kondisi boolean apakah jenis kendaraan yang dipilih adalah motor
   const isMotor = jenis === 'MOTOR';
   // Penentuan label kamera siaran langsung berdasarkan tipe gerbang masuk
-  const labelKamera = isMotor ? 'GATE_IN_02_LIVE' : 'GATE_IN_01_LIVE';
+  const labelKamera = isMotor ? 'GATE_IN_02' : 'GATE_IN_01';
   
   // Inisialisasi state isScanning bertipe boolean untuk status proses pemindaian aktif
   const [isScanning, setIsScanning] = useState(false);
@@ -48,7 +48,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   // Fungsi untuk menyimpan pengaturan alamat IP laptop
   const simpanPengaturanLaptop = (e) => {
     e.preventDefault();
-    localStorage.setItem('spct_laptop_url', laptopUrl.trim());
+    let cleanUrl = laptopUrl.trim();
+    if (cleanUrl && !cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+      cleanUrl = 'http://' + cleanUrl;
+    }
+    setLaptopUrl(cleanUrl);
+    localStorage.setItem('spct_laptop_url', cleanUrl);
     setShowConfigModal(false);
   };
 
@@ -65,13 +70,18 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
       setScanStatusText("KAMERA LAPTOP DIAKTIFKAN... SILAKAN HADAPKAN PLAT");
 
       try {
+        let normalizedLaptopUrl = laptopUrl.trim();
+        if (normalizedLaptopUrl && !normalizedLaptopUrl.startsWith('http://') && !normalizedLaptopUrl.startsWith('https://')) {
+          normalizedLaptopUrl = 'http://' + normalizedLaptopUrl;
+        }
+
         const response = await fetch('/api/gate/trigger-scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             gerbang: 'MASUK',
             jenisKendaraan: jenis,
-            laptopUrl: laptopUrl.trim() || undefined
+            laptopUrl: normalizedLaptopUrl || undefined
           })
         });
 
@@ -187,13 +197,8 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
     <div className="bg-[#050B14] min-h-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100">
       {/* Header bagian atas berisi status operasional sistem IoT dan kontrol navigasi */}
       <header className="absolute top-0 left-0 w-full px-container-margin py-gutter flex justify-between items-start z-10 mt-4 px-8">
-        {/* Indikator status kesiapan sistem dengan animasi denyut cahaya biru */}
+        {/* Kontrol mode pemindaian dan konfigurasi kamera laptop */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-[#0B1526]/80 backdrop-blur-md px-4 py-2 rounded-full border border-slate-700/50">
-            <span className="w-3 h-3 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.6)] animate-pulse"></span>
-            <span className="font-['Space_Grotesk'] text-sky-400 uppercase text-[14px] font-semibold">System Ready</span>
-          </div>
-
           {/* Toggle Pilihan Mode: Kamera ALPR Laptop vs Simulasi Virtual */}
           <div className="flex items-center bg-slate-900/80 p-1 rounded-full border border-slate-700/60 backdrop-blur-md text-xs font-['Space_Grotesk']">
             <button
@@ -395,13 +400,6 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           </div>
         </div>
       )}
-
-      {/* Bagian catatan kaki dengan identitas tim SPCT */}
-      <footer className="absolute bottom-0 left-0 w-full pb-8 px-container-margin flex justify-center items-center z-10">
-        <div className="flex items-center gap-4 border-t border-slate-700/50 pt-4 w-full max-w-md justify-center">
-          <span className="font-['Space_Grotesk'] text-slate-500 text-[12px] uppercase tracking-widest">Powered by SPCT IoT Team</span>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   // Evaluasi boolean apakah jenis kendaraan yang aktif adalah motor
   const isMotor = jenis === 'MOTOR';
   // Penentuan identitas label kamera gerbang keluar berdasarkan tipe kendaraan
-  const labelKamera = isMotor ? 'PG_EXIT_02' : 'PG_EXIT_01';
+  const labelKamera = isMotor ? 'GATE_EXIT_02' : 'GATE_EXIT_01';
   
   // Inisialisasi state isScanning bertipe boolean dengan nilai awal false
   const [isScanning, setIsScanning] = useState(false);
@@ -63,7 +63,12 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   // Fungsi menyimpan konfigurasi alamat IP laptop
   const simpanPengaturanLaptop = (e) => {
     e.preventDefault();
-    localStorage.setItem('spct_laptop_url', laptopUrl.trim());
+    let cleanUrl = laptopUrl.trim();
+    if (cleanUrl && !cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+      cleanUrl = 'http://' + cleanUrl;
+    }
+    setLaptopUrl(cleanUrl);
+    localStorage.setItem('spct_laptop_url', cleanUrl);
     setShowConfigModal(false);
   };
 
@@ -104,6 +109,11 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       setScanStatusText("KAMERA LAPTOP DIAKTIFKAN... MEMINDAI PLAT KELUAR");
 
       try {
+        let normalizedLaptopUrl = laptopUrl.trim();
+        if (normalizedLaptopUrl && !normalizedLaptopUrl.startsWith('http://') && !normalizedLaptopUrl.startsWith('https://')) {
+          normalizedLaptopUrl = 'http://' + normalizedLaptopUrl;
+        }
+
         const response = await fetch('/api/gate/trigger-scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -112,7 +122,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             jenisKendaraan: jenis,
             saldoEwallet: Number(saldo),
             durasiMenit: Number(durasiSimulasi),
-            laptopUrl: laptopUrl.trim() || undefined
+            laptopUrl: normalizedLaptopUrl || undefined
           })
         });
 
@@ -237,12 +247,6 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       {/* Header bar informasi status sistem IoT dan navigasi antar gerbang */}
       <header className="absolute top-0 left-0 w-full px-container-margin py-gutter flex justify-between items-start z-10 mt-4 px-8">
         <div className="flex items-center gap-3">
-          {/* Indikator status gerbang keluar siap beroperasi */}
-          <div className="flex items-center gap-2 bg-[#0B1526]/80 backdrop-blur-md px-4 py-2 rounded-full border border-slate-700/50">
-            <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(34,197,94,0.6)] animate-pulse"></span>
-            <span className="font-['Space_Grotesk'] text-emerald-400 uppercase text-[14px] font-semibold tracking-wider">System Ready (EXIT)</span>
-          </div>
-
           {/* Toggle Pilihan Mode Keluar: Kamera ALPR Laptop vs Antrean FIFO Virtual */}
           <div className="flex items-center bg-slate-900/80 p-1 rounded-full border border-slate-700/60 backdrop-blur-md text-xs font-['Space_Grotesk']">
             <button
@@ -292,13 +296,13 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           {/* Tombol navigasi untuk berpindah ke kiosk gerbang masuk */}
           <button 
             onClick={() => navigate(isMotor ? '/motor' : '/')}
-            className="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 px-4 py-1.5 rounded-full border border-slate-600 transition-colors cursor-pointer text-sm font-['Space_Grotesk'] tracking-wider"
+            className="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 px-4 py-1.5 rounded-full border border-slate-600 transition-colors cursor-pointer text-sm font-['Space_Grotesk']"
           >
             <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
             Switch to Entrance
           </button>
           {/* Label penanda feed video kamera gerbang keluar aktif */}
-          <div className="flex items-center gap-2 text-slate-400 font-['Space_Grotesk'] text-[14px] bg-[#0B1526]/50 px-3 py-1 rounded-full border border-slate-800 tracking-wider">
+          <div className="flex items-center gap-2 text-slate-400 font-['Space_Grotesk'] text-[14px] bg-[#0B1526]/50 px-3 py-1 rounded-full border border-slate-800">
             <span className="material-symbols-outlined text-[18px]">videocam</span>
             <span>{labelKamera}</span>
           </div>
@@ -397,16 +401,16 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           <button 
             onClick={simulateExitArrival}
             disabled={isScanning || (scanMode === 'VIRTUAL' && !kendaraanTerdepan && antrean.length === 0)}
-            className={`px-8 py-4 rounded-xl mt-4 w-full max-w-sm mx-auto flex items-center justify-center gap-3 transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.5)] ${
+            className={`px-8 py-4 rounded-xl w-full flex items-center justify-center gap-3 transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.5)] ${
               (scanMode === 'VIRTUAL' && !kendaraanTerdepan && antrean.length === 0)
                 ? 'bg-slate-800/40 border border-slate-700/40 text-slate-500 cursor-not-allowed'
                 : 'bg-[#180a0a] hover:bg-[#281010] border border-red-500/50 text-red-400 cursor-pointer active:scale-95 shadow-[0_0_20px_rgba(239,68,68,0.3)] hover:shadow-[0_0_30px_rgba(239,68,68,0.5)]'
             }`}
           >
-            <span className={`material-symbols-outlined font-light ${isScanning ? 'animate-spin' : ''}`}>
+            <span className={`material-symbols-outlined ${isScanning ? 'animate-spin' : ''}`}>
               {scanMode === 'ALPR' ? 'photo_camera' : 'qr_code_scanner'}
             </span>
-            <span className="font-semibold tracking-wide text-sm font-['Space_Grotesk']">
+            <span className="font-['Space_Grotesk'] font-bold text-base tracking-wide uppercase">
               {isScanning 
                 ? "Memvalidasi Kendaraan..." 
                 : (scanMode === 'ALPR'
@@ -472,13 +476,6 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           </div>
         </div>
       )}
-
-      {/* Footer merek dagang sistem parkir terintegrasi */}
-      <footer className="absolute bottom-0 left-0 w-full pb-8 px-container-margin flex justify-center items-center z-10">
-        <div className="flex items-center gap-4 border-t border-slate-700/50 pt-4 w-full max-w-md justify-center">
-          <span className="font-['Space_Grotesk'] text-slate-500 text-[12px] uppercase tracking-widest font-semibold">Powered by PARK-TECH</span>
-        </div>
-      </footer>
     </div>
   );
 }
