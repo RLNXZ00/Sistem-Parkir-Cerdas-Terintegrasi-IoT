@@ -6,8 +6,6 @@ import { useNavigate } from 'react-router-dom';
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki antarmuka autentikasi
 import AuthFooter from '../components/AuthFooter';
-// Import komponen AuthThemeToggle untuk tombol penyesuai tema gelap dan terang
-import AuthThemeToggle from '../components/AuthThemeToggle';
 
 // Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
 const API_BASE = 'http://localhost:8081';
@@ -42,8 +40,8 @@ export default function ResetPasswordPage() {
 
   // Deklarasi fungsi matchStatus untuk membandingkan kecocokan antara kata sandi dan konfirmasi
   const matchStatus = () => {
-    // Jika kolom konfirmasi masih kosong, kembalikan teks panduan netral
-    if (!confirmPassword) return { text: 'Ketik ulang kata sandi', cls: 'text-[#9bb0c1]' };
+    // Jika kolom konfirmasi masih kosong, tidak menampilkan teks tambahan
+    if (!confirmPassword) return { text: '', cls: '' };
     // Jika kata sandi cocok, kembalikan indikator hijau
     if (newPassword === confirmPassword) return { text: '✓ Cocok', cls: 'text-[#7ed99e]' };
     // Jika belum cocok, kembalikan indikator merah oranye
@@ -145,9 +143,6 @@ export default function ResetPasswordPage() {
   return (
     // Wadah utama layar penuh bertema gelap dengan penataan vertikal responsif
     <div className="min-h-screen bg-[#0c1014] text-[#dee3e8] auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative">
-      {/* Tombol pengalih tema tampilan */}
-      <AuthThemeToggle />
-
       {/* Bagian tengah kartu reset kata sandi */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
         {/* Identitas merek logo SPCT */}
@@ -155,17 +150,6 @@ export default function ResetPasswordPage() {
 
         {/* Kontainer kartu formulir reset password */}
         <main className="w-full max-w-md bg-[#182026] border border-[#2c3742] auth-card rounded-xl shadow-lg p-6 sm:p-8 transition-colors duration-200">
-
-          {/* Baris header kartu berisikan ikon kunci gembok dan lencana enkripsi SSL */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-12 h-12 rounded-lg bg-[#11171d] border border-[#2c3742] auth-header-icon flex items-center justify-center">
-              <span className="material-symbols-outlined text-[#38bdf8] text-[26px]">lock_reset</span>
-            </div>
-            <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#11171d] border border-[#273540] auth-ssl-badge">
-              <span className="w-2 h-2 rounded-full bg-[#34d399] auth-ssl-dot"></span>
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#34d399] auth-ssl-text">SSL ENCRYPTED</span>
-            </div>
-          </div>
 
           {/* Judul dan penjelasan instruksi reset kata sandi */}
           <div className="mb-6">
@@ -212,7 +196,6 @@ export default function ResetPasswordPage() {
             <div className="flex flex-col gap-1.5">
               <label className="font-mono text-xs font-medium text-slate-200 auth-label uppercase tracking-wider flex items-center justify-between" htmlFor="new-password">
                 <span>Kata Sandi Baru</span>
-                <span className="font-mono text-[11px] font-semibold text-amber-400">Minimal 8 karakter</span>
               </label>
               <div className="relative flex items-center">
                 <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">lock</span>
@@ -243,7 +226,7 @@ export default function ResetPasswordPage() {
             <div className="flex flex-col gap-1.5">
               <label className="font-mono text-xs font-medium text-slate-200 auth-label uppercase tracking-wider flex items-center justify-between" htmlFor="confirm-password">
                 <span>Konfirmasi Kata Sandi</span>
-                <span className={`font-mono text-[11px] ${match.cls}`}>{match.text}</span>
+                {match.text && <span className={`font-mono text-[11px] ${match.cls}`}>{match.text}</span>}
               </label>
               <div className="relative flex items-center">
                 <span className="material-symbols-outlined absolute left-4 text-slate-400 auth-subtitle text-[20px] pointer-events-none">lock_clock</span>
@@ -295,18 +278,6 @@ export default function ResetPasswordPage() {
               </button>
             </div>
           </form>
-
-          {/* Lencana keamanan enkripsi AES-256 GCM */}
-          <div className="mt-6 flex items-center justify-between bg-[#11171d] border border-[#26313b] auth-meta-badge px-4 py-2 rounded-lg">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#34d399]"></span>
-              <span className="font-mono text-[11px] font-medium text-slate-300 auth-subcard-text">Node Security active</span>
-            </div>
-            <div className="flex items-center gap-1 font-mono text-[11px] font-medium text-slate-300 auth-subcard-text">
-              <span className="material-symbols-outlined text-[15px] text-[#34d399]">shield</span>
-              <span>AES-256 GCM</span>
-            </div>
-          </div>
         </main>
       </div>
       {/* Catatan kaki autentikasi */}

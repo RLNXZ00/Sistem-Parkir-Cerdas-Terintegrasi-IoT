@@ -6,8 +6,6 @@ import { useNavigate } from 'react-router-dom';
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki halaman registrasi
 import AuthFooter from '../components/AuthFooter';
-// Import komponen AuthThemeToggle untuk tombol pengubah tema gelap dan terang
-import AuthThemeToggle from '../components/AuthThemeToggle';
 
 // Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
 const API_BASE = 'http://localhost:8081';
@@ -150,13 +148,10 @@ export default function RegistrasiPage() {
   return (
     // Wadah layar utama bertema gelap responsif
     <div className="min-h-screen bg-[#0b0f13] text-[#dee3e8] auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative">
-      {/* Komponen pemilih tema tampilan gelap dan terang */}
-      <AuthThemeToggle />
-
       {/* Area tengah pembungkus kartu registrasi */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
-        {/* Komponen identitas visual merek SPCT tanpa lencana GREEN-IOT INTEGRATED */}
-        <AuthBrand showBadge={false} />
+        {/* Komponen identitas visual merek bersama SPCT */}
+        <AuthBrand />
 
         {/* Kontainer kartu pendaftaran pengguna */}
         <main className="w-full max-w-[480px] bg-[#161c22] border border-[#2b3540] auth-card rounded-2xl shadow-2xl p-6 sm:p-8 transition-colors duration-200">

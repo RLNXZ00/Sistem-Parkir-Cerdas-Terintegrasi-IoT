@@ -6,8 +6,6 @@ import { useNavigate } from 'react-router-dom';
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki halaman autentikasi
 import AuthFooter from '../components/AuthFooter';
-// Import komponen AuthThemeToggle untuk tombol pengalih tema terang dan gelap
-import AuthThemeToggle from '../components/AuthThemeToggle';
 
 // Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
 const API_BASE = 'http://localhost:8081';
@@ -81,13 +79,10 @@ export default function LoginPage() {
   return (
     // Wadah utama layar penuh dengan tata letak vertikal responsif
     <div className="min-h-screen bg-[#0b0f13] text-[#dee3e8] auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative">
-      {/* Tombol pengalih tema tampilan mode gelap dan terang */}
-      <AuthThemeToggle />
-
       {/* Area tengah pembungkus kartu login */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
-        {/* Komponen logo dan header merek SPCT tanpa lencana GREEN-IOT INTEGRATED */}
-        <AuthBrand showBadge={false} />
+        {/* Komponen logo dan header merek bersama SPCT */}
+        <AuthBrand />
 
         {/* Kontainer utama kartu otentikasi */}
         <main className="w-full max-w-[450px]">
@@ -119,13 +114,13 @@ export default function LoginPage() {
                     <span className="material-symbols-outlined text-[16px] text-[#7ad0ff]">badge</span>
                     Username / NIP
                   </label>
-                  <span className="text-[11px] font-mono text-[#7ad0ff]">Username atau 8 digit NIP</span>
+                  <span className="text-[11px] font-mono text-[#7ad0ff]">Username atau NIP</span>
                 </div>
                 <div className="relative">
                   <input
                     id="username"
                     type="text"
-                    placeholder="Masukkan Username atau 8 digit NIP"
+                    placeholder="Masukkan Username atau NIP"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
