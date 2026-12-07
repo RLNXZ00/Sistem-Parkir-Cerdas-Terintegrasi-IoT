@@ -494,12 +494,12 @@ export default function DashboardPage() {
 
               {/* Status Kamera ANPR (Dapat diklik untuk simulasi toggle Online/Offline) */}
               <div className="bg-bg-primary rounded-xl border border-surface-variant p-4">
-                <div className="flex justify-between items-center mb-3 border-b border-surface-variant pb-2">
+                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
                     <span className="material-symbols-outlined text-[#7ad0ff] text-[18px]">videocam</span>
                     {t('dash.anprStatus', 'Status Kamera ANPR')} (4 {t('dash.unitSuffix', 'Unit')})
                   </h3>
-                  <span className="text-[10px] text-text-muted font-mono uppercase bg-surface-variant/40 px-2 py-0.5 rounded">
+                  <span className="inline-flex items-center text-[10px] text-primary font-mono font-semibold uppercase tracking-wide bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-full shrink-0">
                     {t('dash.clickCardSim', 'Klik kartu untuk uji simulasi')}
                   </span>
                 </div>
@@ -538,12 +538,12 @@ export default function DashboardPage() {
 
               {/* Status Sensor IoT (Grid rapi 8 kolom sejajar, klik langsung mengubah warna hijau <-> merah di kartu yang sama) */}
               <div className="bg-bg-primary rounded-xl border border-surface-variant p-4">
-                <div className="flex justify-between items-center mb-3 border-b border-surface-variant pb-2">
+                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
                     <span className="material-symbols-outlined text-[#ffd700] text-[18px]">sensors</span>
                     {t('dash.sensorIotStatus', 'Status Sensor IoT')} — {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}
                   </h3>
-                  <span className="text-[10px] text-text-muted font-mono uppercase bg-surface-variant/40 px-2 py-0.5 rounded">
+                  <span className="inline-flex items-center text-[10px] text-primary font-mono font-semibold uppercase tracking-wide bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-full shrink-0">
                     {t('dash.clickNodeSim', 'Klik node untuk uji simulasi')}
                   </span>
                 </div>
