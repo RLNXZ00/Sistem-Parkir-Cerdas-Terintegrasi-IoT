@@ -522,6 +522,10 @@ public class IotDioramaService
             return;
         }
 
+        // Terbitkan status SCANNING seketika agar Kiosk Masuk langsung membekukan frame kamera & menampilkan indikator pemindaian
+        simpanLastEntryEvent(gate, "SCANNING", null, jenis.name(), null, null, null,
+            "Memotret dan memindai plat nomor dari tombol fisik gerbang masuk...");
+
         // Panggil Edge ALPR Microservice melalui DeteksiPlatService untuk memindai plat nomor masuk
         Map<String, Object> scanResult = deteksiPlatService.triggerAlprScan("MASUK", jenis, null, null, null);
         String status = String.valueOf(scanResult.getOrDefault("status", "ERROR"));
@@ -585,6 +589,9 @@ public class IotDioramaService
     // Method tanganiTombolKeluar untuk memvalidasi plat keluar & menyiapkan sesi pembayaran Kiosk Keluar tanpa memotong saldo langsung
     private void tanganiTombolKeluar(int gate, JenisKendaraan jenis)
     {
+        // Terbitkan status scanning keluar seketika agar Kiosk Keluar langsung membekukan frame kamera saat tombol fisik ditekan
+        simpanStatusScanKeluar(gate, jenis.name(), true, null);
+
         // Pindai plat nomor kendaraan melalui ALPR tanpa langsung menagih saldo (kecuali jika lolos grace period)
         Map<String, Object> scanResult = deteksiPlatService.scanPlatAlprSaja("KELUAR", jenis, null);
         String scanStatus = String.valueOf(scanResult.getOrDefault("status", "ERROR"));
@@ -592,7 +599,12 @@ public class IotDioramaService
         if (!"SUKSES".equalsIgnoreCase(scanStatus))
         {
             String line1 = "KAMERA_OFFLINE".equalsIgnoreCase(scanStatus) ? "KAMERA OFFLINE" : "SCAN GAGAL";
+            String pesanGagal = String.valueOf(scanResult.getOrDefault("pesan",
+                "KAMERA_OFFLINE".equalsIgnoreCase(scanStatus)
+                    ? "Kamera ALPR gerbang keluar sedang non-aktif."
+                    : "Gagal membaca plat nomor pada gerbang keluar (" + scanStatus + "). Silakan coba lagi."));
             kirimOledSementara(gate, line1, "GERBANG KELUAR", "COBA LAGI / KIOSK", 5000);
+            simpanStatusScanKeluar(gate, jenis.name(), false, pesanGagal);
             return;
         }
 
@@ -603,7 +615,10 @@ public class IotDioramaService
         {
             String statusCek = String.valueOf(cekDb.getOrDefault("status", "KENDARAAN_TIDAK_DITEMUKAN"));
             String line1 = "JENIS_KENDARAAN_MISMATCH".equalsIgnoreCase(statusCek) ? "GERBANG SALAH" : "PLAT TIDAK COCOK";
+            String pesanTolak = String.valueOf(cekDb.getOrDefault("pesan",
+                "Plat " + platNomor + " tidak ditemukan pada daftar parkir aktif."));
             kirimOledSementara(gate, line1, platNomor, "TIDAK DITEMUKAN", 5000);
+            simpanStatusScanKeluar(gate, jenis.name(), false, pesanTolak);
             return;
         }
 
@@ -619,6 +634,8 @@ public class IotDioramaService
         if (transaksi == null)
         {
             kirimOledSementara(gate, "TIDAK DITEMUKAN", platResmi, "BELUM ADA TIKET", 5000);
+            simpanStatusScanKeluar(gate, jenis.name(), false,
+                "Transaksi aktif untuk plat " + platResmi + " tidak ditemukan.");
             return;
         }
 
@@ -643,6 +660,10 @@ public class IotDioramaService
                 sinkronkanLedDanOledKeEsp32();
                 sinkronkanStatusStabilDariDb();
             }
+            else
+            {
+                simpanStatusScanKeluar(gate, jenis.name(), false, hasilGratis.getPesanKeterangan());
+            }
             return;
         }
 
@@ -651,6 +672,11 @@ public class IotDioramaService
         Map<String, Object> session = new LinkedHashMap<>();
         session.put("sessionId", sessionId);
         session.put("active", true);
+        session.put("scanning", false);
+        session.put("scanningGate", null);
+        session.put("scanningJenis", null);
+        session.put("scanError", null);
+        session.put("scanEventId", null);
         session.put("gate", gate);
         session.put("platNomor", platResmi);
         session.put("jenisKendaraan", jenis.name());
@@ -1386,11 +1412,28 @@ public class IotDioramaService
         return empty;
     }
 
+    // Method simpanStatusScanKeluar untuk memperbarui status scanning atau error sementara pada endpoint pending-exit
+    private void simpanStatusScanKeluar(int gate, String jenisKendaraan, boolean scanning, String scanError)
+    {
+        Map<String, Object> state = buatEmptyPendingExit();
+        state.put("scanning", scanning);
+        state.put("scanningGate", gate);
+        state.put("scanningJenis", jenisKendaraan);
+        state.put("scanError", scanError);
+        state.put("scanEventId", UUID.randomUUID().toString());
+        this.pendingExitSession = state;
+    }
+
     private Map<String, Object> buatEmptyPendingExit()
     {
         Map<String, Object> empty = new LinkedHashMap<>();
         empty.put("sessionId", null);
         empty.put("active", false);
+        empty.put("scanning", false);
+        empty.put("scanningGate", null);
+        empty.put("scanningJenis", null);
+        empty.put("scanError", null);
+        empty.put("scanEventId", null);
         empty.put("gate", null);
         empty.put("platNomor", null);
         empty.put("jenisKendaraan", null);
