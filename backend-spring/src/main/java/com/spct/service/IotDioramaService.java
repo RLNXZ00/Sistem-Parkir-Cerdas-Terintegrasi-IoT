@@ -1,0 +1,1445 @@
+package com.spct.service; // Nama package modul layanan logika bisnis sistem SPCT IoT
+
+// Import Jackson ObjectMapper dan TypeReference untuk parsing serta serialisasi JSON MQTT
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+// Import DTO hasil alokasi dan transaksi gerbang masuk/keluar
+import com.spct.dto.HasilDeteksiKeluarDto;
+import com.spct.dto.HasilDeteksiMasukDto;
+import com.spct.dto.TitikRuteDto;
+// Import entitas model dan enum sistem
+import com.spct.model.JenisKendaraan;
+import com.spct.model.LogOperasionalIoT;
+import com.spct.model.MetodePembayaran;
+import com.spct.model.SensorIoT;
+import com.spct.model.SlotParkir;
+import com.spct.model.StatusPembayaran;
+import com.spct.model.StatusResolusi;
+import com.spct.model.StatusSlot;
+import com.spct.model.TransaksiParkir;
+// Import repositori JPA yang dibutuhkan untuk sinkronisasi slot, sensor, transaksi, dan log
+import com.spct.repository.LogOperasionalIoTRepository;
+import com.spct.repository.SensorIoTRepository;
+import com.spct.repository.SlotParkirRepository;
+import com.spct.repository.TransaksiParkirRepository;
+// Import anotasi siklus hidup bean PostConstruct dan PreDestroy
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+// Import pustaka Eclipse Paho MQTT Client v3
+import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
+import org.eclipse.paho.client.mqttv3.MqttClient;
+import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
+import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
+// Import anotasi dan helper Spring Framework
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+// Import utilitas Java standar untuk waktu, pemetaan, dan concurrency asinkron
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+// Kelas layanan publik IotDioramaService sebagai jembatan MQTT ESP32, pengelola mode FULL_APP <-> IOT_DIORAMA, dan logika Auto-Full
+@Service // Menandai kelas ini sebagai komponen Spring Service
+public class IotDioramaService
+{
+    // =====================================================================
+    // Konstanta Kontrak Pemetaan Diorama 4 Slot & 4 Gerbang Fisik
+    // =====================================================================
+
+    // Daftar urutan 4 slot fisik diorama yang terhubung ke sensor ultrasonik us1..us4 dan LED MKH 1..4
+    public static final String[] DIORAMA_SLOTS = { "B1-01", "B1-02", "M1-01", "M1-02" };
+    // Daftar urutan 4 gerbang fisik diorama yang terhubung ke Push Button, Servo, dan OLED kanal 0..3
+    public static final String[] DIORAMA_GATES = { "PG-IN-MOB", "PG-IN-MOT", "PG-OUT-MOB", "PG-OUT-MOT" };
+
+    // Konstanta mode simulasi sistem utama dan mode diorama hardware
+    public static final String MODE_FULL_APP = "FULL_APP";
+    public static final String MODE_IOT_DIORAMA = "IOT_DIORAMA";
+
+    // Konstanta kode warna string LED MKH sesuai kontrak protokol tim
+    public static final String LED_OFF = "OFF";
+    public static final String LED_KUNING = "KUNING";
+    public static final String LED_HIJAU = "HIJAU";
+    public static final String LED_MERAH_KEDIP = "MERAH_KEDIP";
+
+    // Jumlah siklus telemetri berturut-turut (~1 detik pada interval 500ms) untuk debounce sensor fisik
+    private static final int DEBOUNCE_CYCLES = 2;
+
+    // =====================================================================
+    // Injeksi Repository, Service Utama, & Konfigurasi Properti
+    // =====================================================================
+
+    @Autowired
+    private SlotParkirRepository slotParkirRepository; // Akses tabel slot_parkir
+
+    @Autowired
+    private LogOperasionalIoTRepository logOperasionalIoTRepository; // Akses tabel log_operasional_iot
+
+    @Autowired
+    private SensorIoTRepository sensorIoTRepository; // Akses tabel sensor_iot
+
+    @Autowired
+    private TransaksiParkirRepository transaksiParkirRepository; // Akses tabel transaksi_parkir
+
+    @Lazy // Mencegah circular dependency antara IotDioramaService dan MonitoringFisikService
+    @Autowired
+    private MonitoringFisikService monitoringFisikService; // Pemroses telemetri & siaran WebSocket denah
+
+    @Lazy // Mencegah circular dependency antara IotDioramaService dan DeteksiPlatService
+    @Autowired
+    private DeteksiPlatService deteksiPlatService; // Orkestrator ALPR & transaksi masuk/keluar
+
+    @Lazy // Mencegah circular dependency antara IotDioramaService dan TransaksiPembayaranService
+    @Autowired
+    private TransaksiPembayaranService transaksiPembayaranService; // Kalkulator tarif resmi & pembebasan slot
+
+    @Autowired(required = false)
+    private SimpMessagingTemplate messagingTemplate; // Pengirim broadcast WebSocket ke Dashboard Web
+
+    // Konfigurasi properti awal dari application.properties
+    @Value("${spct.iot.mode:FULL_APP}")
+    private String configuredMode;
+
+    @Value("${spct.iot.mqtt.enabled:true}")
+    private boolean mqttEnabled;
+
+    @Value("${spct.iot.mqtt.broker:tcp://192.168.100.17:1883}")
+    private String mqttBrokerUrl;
+
+    @Value("${spct.iot.mqtt.base-topic:esp32/parkir/proyek4}")
+    private String mqttBaseTopic;
+
+    @Value("${spct.iot.ultrasonic-threshold-cm:12.0}")
+    private double ultrasonicThresholdCm;
+
+    @Value("${spct.iot.servo-autoclose-ms:5000}")
+    private int servoAutoCloseMs;
+
+    // =====================================================================
+    // State Runtime Thread-Safe (Telemetri, MQTT, Debounce, Event Kiosk)
+    // =====================================================================
+
+    // Objek Jackson ObjectMapper untuk membaca dan menulis payload JSON MQTT
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    // Executor thread tunggal untuk memproses event tombol & HTTP ALPR agar tidak memblokir callback thread Paho MQTT
+    private final ExecutorService eventExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "spct-iot-event-worker");
+        t.setDaemon(true);
+        return t;
+    });
+    // Lock sinkronisasi agar proses pembaruan mode, auto-full, dan debounce tetap aman antar-thread
+    private final Object stateLock = new Object();
+
+    // Klien MQTT Eclipse Paho
+    private volatile MqttClient mqttClient;
+    // Penanda agar pesan kegagalan koneksi broker MQTT tidak memenuhi log konsol saat broker mati
+    private volatile boolean offlineLoggedOnce = false;
+
+    // Mode simulasi aktif saat ini ('FULL_APP' atau 'IOT_DIORAMA')
+    private volatile String modeAktif = MODE_FULL_APP;
+    // Flag status penuh untuk masing-masing kategori kendaraan pada mode IOT_DIORAMA
+    private volatile boolean fullMobil = false;
+    private volatile boolean fullMotor = false;
+
+    // Array data telemetri langsung dari topik telemetry ESP32 (4 sensor ultrasonik, LED, servo, OLED)
+    private final double[] jarakSensorCm = new double[] { 0.0, 0.0, 0.0, 0.0 };
+    private final String[] statusSensorUs = new String[] { "WAIT", "WAIT", "WAIT", "WAIT" };
+    private final String[] statusLedTerakhir = new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF };
+    private final int[] sudutServoDeg = new int[] { 90, 90, 90, 90 };
+    private final boolean[] servoTerbuka = new boolean[] { false, false, false, false };
+    private final String[] oledTextTerakhir = new String[] { "STANDBY", "STANDBY", "STANDBY", "STANDBY" };
+    private final String[] lastOledSignature = new String[] { "", "", "", "" };
+    private final long[] oledCustomUntilMs = new long[] { 0L, 0L, 0L, 0L };
+
+    // Pelacak debounce 2 siklus berturut-turut per sensor fisik (indeks 0..3)
+    private final boolean[] prevRawTerdeteksi = new boolean[] { false, false, false, false };
+    private final int[] streakSama = new int[] { 0, 0, 0, 0 };
+    private final String[] statusStabilTerkirim = new String[] { "KOSONG", "KOSONG", "KOSONG", "KOSONG" };
+
+    // Stempel waktu diterimanya telemetri MQTT terakhir dari ESP32
+    private volatile LocalDateTime lastTelemetryAt = null;
+    // Cache event gerbang masuk terakhir untuk dibaca Kiosk Masuk (GET /api/iot/last-entry)
+    private volatile Map<String, Object> lastEntryEvent = buatEmptyEntryEvent();
+    // Cache sesi pembayaran keluar aktif untuk dibaca Kiosk Keluar (GET /api/iot/pending-exit)
+    private volatile Map<String, Object> pendingExitSession = buatEmptyPendingExit();
+    // Cache daftar status LED terakhir yang dikirim untuk mencegah duplikasi publikasi MQTT berlebihan
+    private String lastPublishedLedsSignature = "";
+
+    // =====================================================================
+    // Lifecycle Inisialisasi & Penutupan Koneksi MQTT (Boot-Safe)
+    // =====================================================================
+
+    // Method init dijalankan otomatis setelah Spring selesai merakit dependensi IotDioramaService
+    @PostConstruct
+    public void init()
+    {
+        // Tetapkan mode awal dari konfigurasi properties dengan fallback aman ke FULL_APP
+        this.modeAktif = MODE_IOT_DIORAMA.equalsIgnoreCase(configuredMode) ? MODE_IOT_DIORAMA : MODE_FULL_APP;
+
+        // Jika layanan MQTT diaktifkan, jalankan percobaan koneksi di background thread agar tidak menghambat startup Spring Boot
+        if (mqttEnabled)
+        {
+            eventExecutor.submit(this::hubungkanMqttAman);
+        }
+        else
+        {
+            System.out.println("[IOT-MQTT] Layanan MQTT dinonaktifkan melalui konfigurasi (spct.iot.mqtt.enabled=false).");
+        }
+    }
+
+    // Scheduler berkala setiap 5 detik untuk menjaga dan menyambungkan ulang koneksi broker MQTT secara otomatis
+    @Scheduled(fixedDelay = 5000, initialDelay = 5000)
+    public void jagaKoneksiMqtt()
+    {
+        // Abaikan penjadwalan bila integrasi MQTT tidak diaktifkan
+        if (!mqttEnabled)
+        {
+            return;
+        }
+        // Periksa apakah client belum dibuat atau sedang terputus dari broker MQTT
+        if (mqttClient == null || !mqttClient.isConnected())
+        {
+            hubungkanMqttAman();
+        }
+    }
+
+    // Scheduler berkala setiap 2 detik saat mode IOT_DIORAMA aktif untuk memastikan LED MKH & OLED pulih seketika pasca resolusi anomali
+    @Scheduled(fixedDelay = 2000, initialDelay = 5000)
+    public void sinkronkanPeriodikDiorama()
+    {
+        if (MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            sinkronkanLedDanOledKeEsp32();
+        }
+    }
+
+    // Method destroy untuk memutus koneksi MQTT dan menghentikan worker thread secara bersih saat aplikasi dimatikan
+    @PreDestroy
+    public void destroy()
+    {
+        // Hentikan eksekutor event background
+        eventExecutor.shutdownNow();
+        // Tutup koneksi client MQTT bila masih aktif
+        if (mqttClient != null)
+        {
+            try
+            {
+                if (mqttClient.isConnected())
+                {
+                    mqttClient.disconnect();
+                }
+                mqttClient.close();
+            }
+            catch (Exception ignored)
+            {
+                // Abaikan galat saat proses shutdown server
+            }
+        }
+    }
+
+    // Method hubungkanMqttAman untuk melakukan koneksi ke broker MQTT tanpa melemparkan exception keluar
+    private synchronized void hubungkanMqttAman()
+    {
+        // Jika klien sudah terhubung, tidak perlu menginisiasi koneksi ulang
+        if (mqttClient != null && mqttClient.isConnected())
+        {
+            return;
+        }
+
+        try
+        {
+            // Buat client ID unik dengan MemoryPersistence agar tidak membuat file lock paho di folder kerja
+            String clientId = "spct-backend-" + UUID.randomUUID().toString().substring(0, 8);
+            MqttClient client = new MqttClient(mqttBrokerUrl, clientId, new MemoryPersistence());
+
+            // Atur opsi koneksi MQTT dengan timeout pendek 3 detik agar aman saat broker offline
+            MqttConnectOptions options = new MqttConnectOptions();
+            options.setCleanSession(true);
+            options.setAutomaticReconnect(true);
+            options.setConnectionTimeout(3);
+            options.setKeepAliveInterval(20);
+
+            // Pasang callback penerima pesan dan status koneksi MQTT
+            client.setCallback(new MqttCallbackExtended()
+            {
+                @Override
+                public void connectComplete(boolean reconnect, String serverURI)
+                {
+                    offlineLoggedOnce = false;
+                    System.out.println("[IOT-MQTT] " + (reconnect ? "Tersambung kembali" : "Terhubung") + " ke broker MQTT: " + serverURI);
+                    // Subscribe topik telemetry dan event dari ESP32
+                    subscribeTopikEsp32(client);
+                    // Segera sinkronkan LED & OLED ke ESP32 jika mode diorama aktif
+                    if (MODE_IOT_DIORAMA.equals(modeAktif))
+                    {
+                        eventExecutor.submit(() -> sinkronkanLedDanOledKeEsp32());
+                    }
+                }
+
+                @Override
+                public void connectionLost(Throwable cause)
+                {
+                    if (!offlineLoggedOnce)
+                    {
+                        System.out.println("[IOT-MQTT] Koneksi ke broker MQTT terputus (" + (cause != null ? cause.getMessage() : "unknown") + "). Mencoba reconnect otomatis...");
+                        offlineLoggedOnce = true;
+                    }
+                }
+
+                @Override
+                public void messageArrived(String topic, MqttMessage message)
+                {
+                    // Konversi payload biner MQTT menjadi string UTF-8 lalu proses sesuai nama topik
+                    String payload = new String(message.getPayload(), StandardCharsets.UTF_8);
+                    tanganiPesanMqttMasuk(topic, payload);
+                }
+
+                @Override
+                public void deliveryComplete(IMqttDeliveryToken token)
+                {
+                    // Tidak diperlukan aksi khusus setelah pengiriman pesan MQTT selesai
+                }
+            });
+
+            // Eksekusi koneksi ke broker MQTT lokal
+            client.connect(options);
+            this.mqttClient = client;
+        }
+        catch (Exception ex)
+        {
+            // Catat peringatan hanya sekali agar konsol Spring Boot tetap bersih saat broker mati
+            if (!offlineLoggedOnce)
+            {
+                System.out.println("[IOT-MQTT] Broker MQTT (" + mqttBrokerUrl + ") belum aktif (" + ex.getMessage() + "). Sistem utama tetap berjalan normal di mode " + modeAktif + ".");
+                offlineLoggedOnce = true;
+            }
+        }
+    }
+
+    // Method pembantu subscribeTopikEsp32 untuk berlangganan topik telemetry dan event dari ESP32
+    private void subscribeTopikEsp32(MqttClient client)
+    {
+        try
+        {
+            String base = normalisasiBaseTopic();
+            client.subscribe(base + "/telemetry", 0);
+            client.subscribe(base + "/event", 1);
+            System.out.println("[IOT-MQTT] Subscribe aktif pada " + base + "/telemetry & " + base + "/event");
+        }
+        catch (Exception ex)
+        {
+            System.err.println("[IOT-MQTT] Gagal subscribe topik ESP32: " + ex.getMessage());
+        }
+    }
+
+    // =====================================================================
+    // Pemrosesan Pesan MQTT Masuk (/telemetry & /event)
+    // =====================================================================
+
+    // Method tanganiPesanMqttMasuk untuk mengarahkan pesan JSON berdasarkan topik MQTT
+    private void tanganiPesanMqttMasuk(String topic, String payload)
+    {
+        try
+        {
+            Map<String, Object> json = objectMapper.readValue(payload, new TypeReference<Map<String, Object>>() {});
+            String base = normalisasiBaseTopic();
+
+            // Jika pesan berasal dari topik telemetry interval 500 ms
+            if (topic.equals(base + "/telemetry"))
+            {
+                prosesTelemetryMqtt(json);
+            }
+            // Jika pesan berasal dari topik event instan (tekan tombol fisik gerbang)
+            else if (topic.equals(base + "/event"))
+            {
+                // Jalankan pemrosesan tombol fisik secara asinkron di worker thread agar MQTT thread bebas hambatan
+                eventExecutor.submit(() -> prosesEventTombolFisik(json));
+            }
+        }
+        catch (Exception ex)
+        {
+            System.err.println("[IOT-MQTT] Gagal mengurai payload JSON dari topik " + topic + ": " + ex.getMessage());
+        }
+    }
+
+    // Method prosesTelemetryMqtt untuk memperbarui cache telemetri 4 HC-SR04 dan mengeksekusi debounce sensor
+    private void prosesTelemetryMqtt(Map<String, Object> json)
+    {
+        this.lastTelemetryAt = LocalDateTime.now();
+
+        boolean perluSinkronDiorama = false;
+
+        synchronized (stateLock)
+        {
+            // Ekstrak pembacaan 4 sensor ultrasonik, status LED, dan sudut servo dari JSON telemetri ESP32
+            for (int i = 0; i < 4; i++)
+            {
+                int idx = i + 1;
+                Object jarakObj = json.get("us" + idx + "_cm");
+                if (jarakObj instanceof Number num)
+                {
+                    jarakSensorCm[i] = Math.round(num.doubleValue() * 10.0) / 10.0;
+                }
+
+                Object statusObj = json.get("us" + idx + "_status");
+                if (statusObj != null)
+                {
+                    statusSensorUs[i] = String.valueOf(statusObj).toUpperCase();
+                }
+
+                Object ledObj = json.get("led" + idx);
+                if (ledObj != null)
+                {
+                    statusLedTerakhir[i] = String.valueOf(ledObj).toUpperCase();
+                }
+
+                Object servoObj = json.get("s" + idx + "_deg");
+                if (servoObj instanceof Number numDeg)
+                {
+                    int deg = numDeg.intValue();
+                    sudutServoDeg[i] = deg;
+                    // Untuk gate masuk (1 & 2) terbuka >120°, sedangkan gate keluar (3 & 4) terbuka <60°
+                    servoTerbuka[i] = (i < 2) ? (deg > 120) : (deg < 60);
+                }
+
+                // Evaluasi perubahan status keterisian fisik hanya ketika mode IOT_DIORAMA sedang aktif
+                if (MODE_IOT_DIORAMA.equals(modeAktif))
+                {
+                    String statusUs = statusSensorUs[i];
+                    double jarak = jarakSensorCm[i];
+
+                    if ("OK".equalsIgnoreCase(statusUs) && jarak > 0)
+                    {
+                        boolean terdeteksi = jarak <= ultrasonicThresholdCm;
+                        // Hitung jumlah pembacaan identik beruntun untuk debounce anti-noise
+                        if (terdeteksi == prevRawTerdeteksi[i])
+                        {
+                            streakSama[i]++;
+                        }
+                        else
+                        {
+                            prevRawTerdeteksi[i] = terdeteksi;
+                            streakSama[i] = 1;
+                        }
+
+                        // Jika sudah stabil minimal 2 siklus (~1 detik), cek apakah berbeda dengan status terakhir
+                        if (streakSama[i] >= DEBOUNCE_CYCLES)
+                        {
+                            String statusBaru = terdeteksi ? "TERISI" : "KOSONG";
+                            if (!statusBaru.equals(statusStabilTerkirim[i]))
+                            {
+                                statusStabilTerkirim[i] = statusBaru;
+                                final String idSlotTarget = DIORAMA_SLOTS[i];
+                                perluSinkronDiorama = true;
+                                // Kirim sinyal telemetri ke service utama MonitoringFisikService di worker thread
+                                eventExecutor.submit(() -> {
+                                    monitoringFisikService.prosesTelemetriSensor(idSlotTarget, statusBaru);
+                                    sinkronkanAutoFullDiorama();
+                                    sinkronkanLedDanOledKeEsp32();
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Log ringan hanya saat ada transisi stabil terdeteksi
+        if (perluSinkronDiorama)
+        {
+            System.out.println("[IOT-DIORAMA] Transisi stabil sensor HC-SR04 terdeteksi pada mode IOT_DIORAMA.");
+        }
+    }
+
+    // =====================================================================
+    // Handler Event Push Button Fisik Gerbang 1..4
+    // =====================================================================
+
+    // Method prosesEventTombolFisik untuk menangani penekanan tombol fisik gerbang Masuk (1,2) & Keluar (3,4)
+    private void prosesEventTombolFisik(Map<String, Object> json)
+    {
+        String eventName = String.valueOf(json.getOrDefault("event", ""));
+        if (!"BTN_PRESS".equalsIgnoreCase(eventName))
+        {
+            return;
+        }
+
+        Object gateObj = json.get("gate");
+        int gate = (gateObj instanceof Number num) ? num.intValue() : -1;
+        if (gate < 1 || gate > 4)
+        {
+            return;
+        }
+
+        // Event tombol gerbang fisik hanya memicu alur database/ALPR otomatis saat berada di mode IOT_DIORAMA
+        if (!MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            System.out.println("[IOT-EVENT] Tombol Gate " + gate + " ditekan, tetapi sistem sedang pada mode FULL_APP (diabaikan).");
+            return;
+        }
+
+        // Gate 1 = Masuk Mobil, Gate 2 = Masuk Motor, Gate 3 = Keluar Mobil, Gate 4 = Keluar Motor
+        if (gate == 1 || gate == 2)
+        {
+            tanganiTombolMasuk(gate, gate == 2 ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL);
+        }
+        else
+        {
+            tanganiTombolKeluar(gate, gate == 4 ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL);
+        }
+    }
+
+    // Method tanganiTombolMasuk untuk memproses permintaan masuk dari Push Button Gate 1 (Mobil) atau Gate 2 (Motor)
+    private void tanganiTombolMasuk(int gate, JenisKendaraan jenis)
+    {
+        // Perbarui status auto-full terbaru sebelum memeriksa slot fisik tersedia
+        sinkronkanAutoFullDiorama();
+
+        // Pastikan masih ada minimal satu dari 2 slot fisik diorama kategori terkait yang berstatus KOSONG
+        if (!apakahAdaSlotFisikKosong(jenis))
+        {
+            String labelJenis = jenis == JenisKendaraan.MOTOR ? "MOTOR: 0/2" : "MOBIL: 0/2";
+            kirimOledSementara(gate, "PARKIR PENUH", labelJenis, "MOHON TUNGGU", 6000);
+            simpanLastEntryEvent(gate, "BASEMENT_PENUH", null, jenis.name(), null, null, null,
+                "PARKIR PENUH (0/2 slot " + jenis.name().toLowerCase() + " tersedia). Mohon tunggu kendaraan keluar.");
+            return;
+        }
+
+        // Panggil Edge ALPR Microservice melalui DeteksiPlatService untuk memindai plat nomor masuk
+        Map<String, Object> scanResult = deteksiPlatService.triggerAlprScan("MASUK", jenis, null, null, null);
+        String status = String.valueOf(scanResult.getOrDefault("status", "ERROR"));
+        String pesan = String.valueOf(scanResult.getOrDefault("pesan", ""));
+
+        if ("SUKSES".equalsIgnoreCase(status) && scanResult.get("data") instanceof HasilDeteksiMasukDto dtoMasuk)
+        {
+            String plat = dtoMasuk.getPlatNomor();
+            String idSlot = dtoMasuk.getSlotDialokasikan();
+            Integer lantai = dtoMasuk.getLantaiSlot();
+            List<TitikRuteDto> rute = dtoMasuk.getJalurRuteGraf();
+
+            // Buka palang servo gerbang masuk secara otomatis selama konfigurasi autoCloseMs
+            kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+            // Tampilkan nomor plat & kode slot pada OLED gerbang masuk terkait
+            kirimOledSementara(gate, plat, "SLOT: " + idSlot, "SILAKAN MASUK", 6000);
+            // Sinkronkan status auto-full dan LED MKH agar slot tujuan langsung menyala KUNING
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+            // Simpan event masuk untuk dibaca Kiosk Masuk (GET /api/iot/last-entry)
+            simpanLastEntryEvent(gate, "SUKSES", plat, jenis.name(), idSlot, lantai, rute, dtoMasuk.getPesanKeterangan());
+        }
+        else
+        {
+            // Ekstrak nomor plat jika tersedia dari objek DTO penolakan (misal duplikasi plat masuk)
+            String platTolak = null;
+            if (scanResult.get("data") instanceof HasilDeteksiMasukDto dtoTolak)
+            {
+                platTolak = dtoTolak.getPlatNomor();
+                if (pesan.isEmpty() && dtoTolak.getPesanKeterangan() != null)
+                {
+                    pesan = dtoTolak.getPesanKeterangan();
+                }
+            }
+
+            // Tentukan teks penolakan singkat yang muat pada layar OLED 128x64
+            String line1Oled = "SCAN GAGAL";
+            if ("KENDARAAN_SUDAH_DI_DALAM".equalsIgnoreCase(status))
+            {
+                line1Oled = "PLAT SUDAH MASUK";
+            }
+            else if ("BASEMENT_PENUH".equalsIgnoreCase(status))
+            {
+                line1Oled = "PARKIR PENUH";
+            }
+            else if ("KAMERA_OFFLINE".equalsIgnoreCase(status))
+            {
+                line1Oled = "KAMERA OFFLINE";
+            }
+            else if ("TIMEOUT".equalsIgnoreCase(status))
+            {
+                line1Oled = "WAKTU HABIS";
+            }
+
+            // Servo tetap tertutup pada semua kondisi penolakan, kirim pesan ke OLED & Kiosk Masuk
+            kirimOledSementara(gate, line1Oled, platTolak != null ? platTolak : "AKSES DITOLAK", "SILAKAN CEK KIOSK", 5000);
+            simpanLastEntryEvent(gate, status, platTolak, jenis.name(), null, null, null, pesan);
+        }
+    }
+
+    // Method tanganiTombolKeluar untuk memvalidasi plat keluar & menyiapkan sesi pembayaran Kiosk Keluar tanpa memotong saldo langsung
+    private void tanganiTombolKeluar(int gate, JenisKendaraan jenis)
+    {
+        // Pindai plat nomor kendaraan melalui ALPR tanpa langsung menagih saldo (kecuali jika lolos grace period)
+        Map<String, Object> scanResult = deteksiPlatService.scanPlatAlprSaja("KELUAR", jenis, null);
+        String scanStatus = String.valueOf(scanResult.getOrDefault("status", "ERROR"));
+
+        if (!"SUKSES".equalsIgnoreCase(scanStatus))
+        {
+            String line1 = "KAMERA_OFFLINE".equalsIgnoreCase(scanStatus) ? "KAMERA OFFLINE" : "SCAN GAGAL";
+            kirimOledSementara(gate, line1, "GERBANG KELUAR", "COBA LAGI / KIOSK", 5000);
+            return;
+        }
+
+        String platNomor = String.valueOf(scanResult.getOrDefault("platNomor", ""));
+        // Verifikasi apakah plat nomor benar-benar sedang berada di dalam basement & sesuai jenis kendaraan gerbang
+        Map<String, Object> cekDb = deteksiPlatService.cekPlatAktifDiDatabase(platNomor, jenis);
+        if (!Boolean.TRUE.equals(cekDb.get("ditemukan")))
+        {
+            String statusCek = String.valueOf(cekDb.getOrDefault("status", "KENDARAAN_TIDAK_DITEMUKAN"));
+            String line1 = "JENIS_KENDARAAN_MISMATCH".equalsIgnoreCase(statusCek) ? "GERBANG SALAH" : "PLAT TIDAK COCOK";
+            kirimOledSementara(gate, line1, platNomor, "TIDAK DITEMUKAN", 5000);
+            return;
+        }
+
+        // Ambil entitas transaksi aktif BELUM_LUNAS untuk menghitung durasi dan nominal tarif resmi
+        String platResmi = String.valueOf(cekDb.getOrDefault("platNomor", platNomor));
+        String platTanpaSpasi = platResmi.replace(" ", "");
+        TransaksiParkir transaksi = transaksiParkirRepository
+            .findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(platResmi, StatusPembayaran.BELUM_LUNAS)
+            .or(() -> transaksiParkirRepository.findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(
+                platTanpaSpasi, StatusPembayaran.BELUM_LUNAS))
+            .orElse(null);
+
+        if (transaksi == null)
+        {
+            kirimOledSementara(gate, "TIDAK DITEMUKAN", platResmi, "BELUM ADA TIKET", 5000);
+            return;
+        }
+
+        // Hitung durasi parkir dalam menit hingga waktu keluar riil saat ini menggunakan rumus resmi TransaksiPembayaranService
+        LocalDateTime waktuMasuk = transaksi.getWaktuMasuk();
+        long durasiMenit = Math.max(0L, Duration.between(waktuMasuk, LocalDateTime.now()).toMinutes());
+        BigDecimal nominalTagihan = transaksiPembayaranService.hitungTarif((int) durasiMenit);
+        String idSlot = transaksi.getSlotDipilih() != null ? transaksi.getSlotDipilih().getIdSlot() : "-";
+
+        // Jika masih masuk Grace Period (<= 10 menit, tarif Rp 0), bebaskan slot & buka palang otomatis
+        if (nominalTagihan.compareTo(BigDecimal.ZERO) == 0)
+        {
+            HasilDeteksiKeluarDto hasilGratis = deteksiPlatService.prosesKendaraanKeluar(
+                platResmi, BigDecimal.ZERO, null, jenis, MetodePembayaran.CASH
+            );
+            if ("SUKSES".equalsIgnoreCase(hasilGratis.getStatus()))
+            {
+                this.pendingExitSession = buatEmptyPendingExit();
+                kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+                kirimOledSementara(gate, platResmi, "GRATIS - KELUAR", "HATI-HATI DI JALAN", 6000);
+                sinkronkanAutoFullDiorama();
+                sinkronkanLedDanOledKeEsp32();
+                sinkronkanStatusStabilDariDb();
+            }
+            return;
+        }
+
+        // Jika terdapat tagihan (> 10 menit), siapkan pendingExitSession agar Kiosk Keluar menampilkan UI QRIS / E-Toll
+        String sessionId = UUID.randomUUID().toString();
+        Map<String, Object> session = new LinkedHashMap<>();
+        session.put("sessionId", sessionId);
+        session.put("active", true);
+        session.put("gate", gate);
+        session.put("platNomor", platResmi);
+        session.put("jenisKendaraan", jenis.name());
+        session.put("idSlot", idSlot);
+        session.put("waktuMasuk", waktuMasuk != null ? waktuMasuk.toString() : null);
+        session.put("durasiMenit", durasiMenit);
+        session.put("nominalTagihan", nominalTagihan);
+        session.put("statusPembayaran", "BELUM_LUNAS");
+        session.put("pesan", "Kendaraan terdeteksi di gerbang keluar fisik. Silakan pilih QRIS atau Tap Kartu E-Toll di Kiosk.");
+        this.pendingExitSession = session;
+
+        // Kirim informasi tagihan tarif resmi ke layar OLED gerbang keluar
+        String tarifRingkas = formatRupiahRingkas(nominalTagihan);
+        kirimOledSementara(gate, platResmi, "TARIF " + tarifRingkas, "BAYAR DI KIOSK", 15000);
+    }
+
+    // =====================================================================
+    // Konfirmasi Pembayaran Keluar dari UI Kiosk (POST /api/iot/confirm-exit-payment)
+    // =====================================================================
+
+    // Method konfirmasiPembayaranKeluarDiorama untuk memproses pembayaran E-Toll/QRIS dan membuka servo keluar
+    public Map<String, Object> konfirmasiPembayaranKeluarDiorama(String sessionId, String metodePembayaran, BigDecimal saldoEwallet, Integer durasiMenitOpsional)
+    {
+        Map<String, Object> currentSession = this.pendingExitSession;
+        if (currentSession == null || !Boolean.TRUE.equals(currentSession.get("active")))
+        {
+            return Map.of(
+                "status", "TIDAK_ADA_SESI",
+                "servoOpened", false,
+                "pesan", "Tidak ada sesi pembayaran gerbang keluar fisik yang sedang aktif."
+            );
+        }
+
+        String activeSessionId = String.valueOf(currentSession.get("sessionId"));
+        if (sessionId != null && !sessionId.isBlank() && !activeSessionId.equals(sessionId))
+        {
+            return Map.of(
+                "status", "SESI_KEDALUWARSA",
+                "servoOpened", false,
+                "pesan", "ID sesi pembayaran tidak cocok atau sudah selesai diproses."
+            );
+        }
+
+        String platNomor = String.valueOf(currentSession.get("platNomor"));
+        String jenisStr = String.valueOf(currentSession.get("jenisKendaraan"));
+        JenisKendaraan jenis = "MOTOR".equalsIgnoreCase(jenisStr) ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL;
+        int gate = (currentSession.get("gate") instanceof Number num) ? num.intValue() : (jenis == JenisKendaraan.MOTOR ? 4 : 3);
+        MetodePembayaran metodeEnum = konversiMetodePembayaran(metodePembayaran);
+
+        // Eksekusi pelunasan dan pembebasan slot melalui DeteksiPlatService
+        HasilDeteksiKeluarDto hasilKeluar = deteksiPlatService.prosesKendaraanKeluar(
+            platNomor,
+            saldoEwallet != null ? saldoEwallet : BigDecimal.ZERO,
+            durasiMenitOpsional,
+            jenis,
+            metodeEnum
+        );
+
+        if ("SALDO_KURANG".equalsIgnoreCase(hasilKeluar.getStatus()))
+        {
+            // Servo tetap tertutup dan sesi tetap aktif agar pengendara dapat mengganti metode pembayaran di Kiosk
+            kirimOledSementara(gate, "SALDO KURANG", "TARIF " + formatRupiahRingkas(hasilKeluar.getTotalBiaya()), "COBA QRIS / E-TOLL", 6000);
+            Map<String, Object> gagal = new LinkedHashMap<>();
+            gagal.put("status", "SALDO_KURANG");
+            gagal.put("platNomor", hasilKeluar.getPlatNomor());
+            gagal.put("nominalTagihan", hasilKeluar.getTotalBiaya());
+            gagal.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+            gagal.put("servoOpened", false);
+            gagal.put("pesan", hasilKeluar.getPesan());
+            return gagal;
+        }
+
+        if ("SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
+        {
+            // Tutup sesi pending exit, buka palang servo keluar, dan bersihkan filler auto-full jika terbuka
+            this.pendingExitSession = buatEmptyPendingExit();
+            kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+            kirimOledSementara(gate, platNomor, "LUNAS - HATI2", "SILAKAN KELUAR", 6000);
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+            sinkronkanStatusStabilDariDb();
+
+            Map<String, Object> sukses = new LinkedHashMap<>();
+            sukses.put("status", "SUKSES");
+            sukses.put("platNomor", hasilKeluar.getPlatNomor());
+            sukses.put("nominalTagihan", hasilKeluar.getTotalBiaya());
+            sukses.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+            sukses.put("metodePembayaran", metodeEnum.name());
+            sukses.put("servoOpened", true);
+            sukses.put("pesan", "Pembayaran Lunas (" + metodeEnum.name() + ") — Palang Servo Gerbang " + gate + " Terbuka!");
+            return sukses;
+        }
+
+        return Map.of(
+            "status", hasilKeluar.getStatus(),
+            "platNomor", hasilKeluar.getPlatNomor() != null ? hasilKeluar.getPlatNomor() : platNomor,
+            "nominalTagihan", hasilKeluar.getTotalBiaya() != null ? hasilKeluar.getTotalBiaya() : BigDecimal.ZERO,
+            "servoOpened", false,
+            "pesan", hasilKeluar.getPesan() != null ? hasilKeluar.getPesan() : ""
+        );
+    }
+
+    // =====================================================================
+    // Manajemen Switch Mode (FULL_APP <-> IOT_DIORAMA) & Reset Diorama
+    // =====================================================================
+
+    // Method switchMode untuk memindahkan sistem antara Mode 1 (FULL_APP) dan Mode 2 (IOT_DIORAMA)
+    public Map<String, Object> switchMode(String modeBaru, Double thresholdCmOpsional)
+    {
+        if (modeBaru == null || (!MODE_FULL_APP.equalsIgnoreCase(modeBaru.trim()) && !MODE_IOT_DIORAMA.equalsIgnoreCase(modeBaru.trim())))
+        {
+            throw new IllegalArgumentException("Nilai mode harus 'FULL_APP' atau 'IOT_DIORAMA'.");
+        }
+
+        String normalizedMode = MODE_IOT_DIORAMA.equalsIgnoreCase(modeBaru.trim()) ? MODE_IOT_DIORAMA : MODE_FULL_APP;
+
+        synchronized (stateLock)
+        {
+            if (thresholdCmOpsional != null && thresholdCmOpsional > 0)
+            {
+                this.ultrasonicThresholdCm = thresholdCmOpsional;
+            }
+            this.modeAktif = normalizedMode;
+            // Reset streak debounce saat berganti mode
+            Arrays.fill(streakSama, 0);
+        }
+
+        if (MODE_FULL_APP.equals(normalizedMode))
+        {
+            // Kembalikan seluruh slot filler diorama menjadi KOSONG & tutup sesi exit fisik
+            int cleared = bersihkanSlotFillerDiorama(null);
+            this.pendingExitSession = buatEmptyPendingExit();
+            this.fullMobil = false;
+            this.fullMotor = false;
+            kirimBatchLedMqtt(new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF });
+            Arrays.fill(oledCustomUntilMs, 0L);
+            for (int g = 1; g <= 4; g++)
+            {
+                kirimPerintahOled(g, "MODE FULL APP", "SIMULASI AKTIF", "SIAP DIGUNAKAN");
+            }
+            System.out.println("[IOT-MODE] Beralih ke mode FULL_APP (filler dibersihkan: " + cleared + " slot).");
+        }
+        else
+        {
+            // Sinkronkan cache status sensor awal dengan DB lalu jalankan auto-full dan update LED/OLED
+            sinkronkanStatusStabilDariDb();
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+            System.out.println("[IOT-MODE] Beralih ke mode IOT_DIORAMA (4 slot fisik aktif, threshold=" + ultrasonicThresholdCm + " cm).");
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "SUKSES");
+        resp.put("mode", this.modeAktif);
+        resp.put("ultrasonicThresholdCm", this.ultrasonicThresholdCm);
+        resp.put("pesan", MODE_IOT_DIORAMA.equals(this.modeAktif)
+            ? "Sistem beralih ke Mode Diorama IoT 4 Slot (B1-01, B1-02, M1-01, M1-02)."
+            : "Sistem kembali ke Mode Simulasi Aplikasi Penuh (48 Mobil + 48 Motor aktif normal).");
+        return resp;
+    }
+
+    // Method resetDiorama untuk membersihkan 4 slot fisik, slot filler, log anomali diorama, sesi Kiosk, dan LED/OLED
+    public Map<String, Object> resetDiorama()
+    {
+        // Tutup transaksi aktif BELUM_LUNAS yang menempel pada 4 slot fisik agar plat dapat diuji ulang di demo berikutnya
+        List<String> slotList = Arrays.asList(DIORAMA_SLOTS);
+        List<TransaksiParkir> transaksiAktif = transaksiParkirRepository.findByStatusPembayaranOrderByWaktuMasukAsc(StatusPembayaran.BELUM_LUNAS);
+        LocalDateTime sekarang = LocalDateTime.now();
+        for (TransaksiParkir trx : transaksiAktif)
+        {
+            if (trx.getSlotDipilih() != null && slotList.contains(trx.getSlotDipilih().getIdSlot()))
+            {
+                trx.setWaktuKeluar(sekarang);
+                trx.setDurasiTotalMenit(0);
+                trx.setNominalTagihan(BigDecimal.ZERO);
+                trx.setStatusPembayaran(StatusPembayaran.GRACE_PERIOD_FREE);
+                transaksiParkirRepository.save(trx);
+            }
+        }
+
+        // Kosongkan 4 slot fisik diorama & tutup log anomali aktif pada 4 slot tersebut
+        for (String idSlot : DIORAMA_SLOTS)
+        {
+            slotParkirRepository.findById(idSlot).ifPresent(slot -> {
+                slot.setStatusSlot(StatusSlot.KOSONG);
+                slot.setKendaraanAktif(null);
+                slot.setWaktuDipesan(null);
+                slotParkirRepository.save(slot);
+                kirimPembaruanDenahWebSocket(idSlot, "KOSONG", "INFO");
+            });
+
+            List<LogOperasionalIoT> logsSlot = logOperasionalIoTRepository.findBySlotTerkait_IdSlotOrderByWaktuKejadianDesc(idSlot);
+            for (LogOperasionalIoT log : logsSlot)
+            {
+                if (log.getStatusResolusi() == StatusResolusi.BELUM_DITANGANI)
+                {
+                    log.setStatusResolusi(StatusResolusi.SELESAI_DIVALIDASI);
+                    log.setJenisAnomali("RESET_DIORAMA");
+                    log.setCatatanDetail((log.getCatatanDetail() != null ? log.getCatatanDetail() : "") + " [Direset via Kontrol Diorama]");
+                    logOperasionalIoTRepository.save(log);
+                }
+            }
+        }
+
+        // Kembalikan seluruh slot filler non-fisik kembali menjadi KOSONG
+        int fillerCleared = bersihkanSlotFillerDiorama(null);
+
+        synchronized (stateLock)
+        {
+            Arrays.fill(streakSama, 0);
+            Arrays.fill(prevRawTerdeteksi, false);
+            Arrays.fill(statusStabilTerkirim, "KOSONG");
+            Arrays.fill(oledCustomUntilMs, 0L);
+            this.fullMobil = false;
+            this.fullMotor = false;
+        }
+
+        this.pendingExitSession = buatEmptyPendingExit();
+        this.lastEntryEvent = buatEmptyEntryEvent();
+        this.lastPublishedLedsSignature = "";
+
+        // Tutup semua servo dan matikan seluruh LED MKH lalu perbarui tampilan OLED
+        for (int g = 1; g <= 4; g++)
+        {
+            kirimPerintahServo(g, "TUTUP", 0);
+        }
+        kirimBatchLedMqtt(new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF });
+        sinkronkanLedDanOledKeEsp32();
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "SUKSES");
+        resp.put("fillerCleared", fillerCleared);
+        resp.put("pesan", "Diorama berhasil di-reset bersih (4 slot fisik & " + fillerCleared + " slot filler dikosongkan, semua LED OFF).");
+        return resp;
+    }
+
+    // =====================================================================
+    // Logika Auto-Full Diorama & Sinkronisasi Sistem Utama
+    // =====================================================================
+
+    // Method sinkronkanDariSistemUtama dipanggil oleh hook service utama setelah perubahan status slot, alokasi, atau pembayaran
+    public void sinkronkanDariSistemUtama()
+    {
+        if (MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+            sinkronkanStatusStabilDariDb();
+        }
+    }
+
+    // Method sinkronkanAutoFullDiorama untuk mengisi/mengosongkan slot filler secara otomatis sesuai status slot ke-2 diorama
+    public void sinkronkanAutoFullDiorama()
+    {
+        if (!MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            return;
+        }
+
+        synchronized (stateLock)
+        {
+            // Evaluasi Auto-Full kategori MOBIL: B1-02 TERISI & B1-01 tidak KOSONG -> isi penuh B1-03..B3-16
+            this.fullMobil = terapkanAutoFullPerKategori(JenisKendaraan.MOBIL, "B1-01", "B1-02");
+            // Evaluasi Auto-Full kategori MOTOR: M1-02 TERISI & M1-01 tidak KOSONG -> isi penuh M1-03..M3-16
+            this.fullMotor = terapkanAutoFullPerKategori(JenisKendaraan.MOTOR, "M1-01", "M1-02");
+        }
+    }
+
+    // Method pembantu terapkanAutoFullPerKategori untuk menyelaraskan seluruh slot filler satu kategori kendaraan
+    private boolean terapkanAutoFullPerKategori(JenisKendaraan kategori, String idSlot1, String idSlot2)
+    {
+        SlotParkir s1 = slotParkirRepository.findById(idSlot1).orElse(null);
+        SlotParkir s2 = slotParkirRepository.findById(idSlot2).orElse(null);
+
+        boolean slot1TerisiAtauDipesan = s1 != null && (s1.getStatusSlot() == StatusSlot.TERISI || s1.getStatusSlot() == StatusSlot.DIPESAN);
+        boolean slot2Terisi = s2 != null && s2.getStatusSlot() == StatusSlot.TERISI;
+        boolean harusPenuh = slot2Terisi && slot1TerisiAtauDipesan;
+
+        // Ambil seluruh slot pada kategori kendaraan terkait di semua lantai (1..3)
+        List<SlotParkir> semuaSlotKategori = new ArrayList<>();
+        for (int lantai = 1; lantai <= 3; lantai++)
+        {
+            semuaSlotKategori.addAll(slotParkirRepository.findByLantaiAndJenisKendaraan(lantai, kategori));
+        }
+
+        List<SlotParkir> yangDiubah = new ArrayList<>();
+        for (SlotParkir slot : semuaSlotKategori)
+        {
+            String id = slot.getIdSlot();
+            // Lewati 2 slot fisik diorama utama (B1-01/B1-02 atau M1-01/M1-02)
+            if (idSlot1.equals(id) || idSlot2.equals(id))
+            {
+                continue;
+            }
+
+            // Hanya ubah slot filler yang kendaraanAktif == null agar data transaksi nyata tidak pernah tertimpa
+            if (slot.getKendaraanAktif() == null)
+            {
+                if (harusPenuh && slot.getStatusSlot() != StatusSlot.TERISI && slot.getStatusSlot() != StatusSlot.MAINTENANCE)
+                {
+                    slot.setStatusSlot(StatusSlot.TERISI);
+                    yangDiubah.add(slot);
+                }
+                else if (!harusPenuh && slot.getStatusSlot() == StatusSlot.TERISI)
+                {
+                    slot.setStatusSlot(StatusSlot.KOSONG);
+                    slot.setWaktuDipesan(null);
+                    yangDiubah.add(slot);
+                }
+            }
+        }
+
+        if (!yangDiubah.isEmpty())
+        {
+            slotParkirRepository.saveAll(yangDiubah);
+            // Kirim sinyal perubahan denah ringkas via WebSocket agar peta di Dashboard Web langsung ter-update
+            kirimPembaruanDenahWebSocket(yangDiubah.get(0).getIdSlot(), harusPenuh ? "TERISI" : "KOSONG", "INFO");
+        }
+
+        return harusPenuh;
+    }
+
+    // Method bersihkanSlotFillerDiorama untuk mengembalikan semua slot non-fisik tanpa kendaraan aktif kembali menjadi KOSONG
+    private int bersihkanSlotFillerDiorama(JenisKendaraan filterKategori)
+    {
+        List<String> slotFisikSet = Arrays.asList(DIORAMA_SLOTS);
+        List<SlotParkir> terisiList = slotParkirRepository.findByStatusSlot(StatusSlot.TERISI);
+        List<SlotParkir> yangDibersihkan = new ArrayList<>();
+
+        for (SlotParkir slot : terisiList)
+        {
+            if (slotFisikSet.contains(slot.getIdSlot()))
+            {
+                continue;
+            }
+            if (filterKategori != null && slot.getJenisKendaraan() != filterKategori)
+            {
+                continue;
+            }
+            if (slot.getKendaraanAktif() == null)
+            {
+                slot.setStatusSlot(StatusSlot.KOSONG);
+                slot.setWaktuDipesan(null);
+                yangDibersihkan.add(slot);
+            }
+        }
+
+        if (!yangDibersihkan.isEmpty())
+        {
+            slotParkirRepository.saveAll(yangDibersihkan);
+        }
+        return yangDibersihkan.size();
+    }
+
+    // Method apakahAdaSlotFisikKosong untuk memeriksa ketersediaan minimal 1 dari 2 slot fisik diorama di kategori terkait
+    private boolean apakahAdaSlotFisikKosong(JenisKendaraan kategori)
+    {
+        String s1Id = (kategori == JenisKendaraan.MOTOR) ? "M1-01" : "B1-01";
+        String s2Id = (kategori == JenisKendaraan.MOTOR) ? "M1-02" : "B1-02";
+
+        SlotParkir s1 = slotParkirRepository.findById(s1Id).orElse(null);
+        SlotParkir s2 = slotParkirRepository.findById(s2Id).orElse(null);
+
+        boolean s1Kosong = s1 != null && s1.getStatusSlot() == StatusSlot.KOSONG;
+        boolean s2Kosong = s2 != null && s2.getStatusSlot() == StatusSlot.KOSONG;
+        return s1Kosong || s2Kosong;
+    }
+
+    // =====================================================================
+    // Sinkronisasi LED MKH & OLED Dinamis ke ESP32 via MQTT /cmd
+    // =====================================================================
+
+    // Method sinkronkanLedDanOledKeEsp32 untuk menghitung warna LED MKH terbaru & pesan kapasitas di OLED masuk
+    public void sinkronkanLedDanOledKeEsp32()
+    {
+        String[] ledTarget = new String[4];
+        for (int i = 0; i < 4; i++)
+        {
+            ledTarget[i] = tentukanWarnaLedSlot(DIORAMA_SLOTS[i]);
+            statusLedTerakhir[i] = ledTarget[i];
+        }
+
+        // Kirim array 4 LED MKH hanya bila berubah atau baru terhubung
+        String signature = String.join(",", ledTarget);
+        if (!signature.equals(lastPublishedLedsSignature))
+        {
+            kirimBatchLedMqtt(ledTarget);
+            lastPublishedLedsSignature = signature;
+        }
+
+        // Perbarui OLED Gerbang Masuk Mobil (1) dan Motor (2) apabila tidak sedang menampilkan pesan transaksi sementara
+        if (MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            perbaruiOledKapasitasMasuk(1, JenisKendaraan.MOBIL, "B1-01", "B1-02", this.fullMobil);
+            perbaruiOledKapasitasMasuk(2, JenisKendaraan.MOTOR, "M1-01", "M1-02", this.fullMotor);
+        }
+    }
+
+    // Method tentukanWarnaLedSlot sesuai kontrak mutlak warna LED MKH (OFF / KUNING / HIJAU / MERAH_KEDIP)
+    private String tentukanWarnaLedSlot(String idSlot)
+    {
+        SlotParkir slot = slotParkirRepository.findById(idSlot).orElse(null);
+        if (slot == null)
+        {
+            return LED_OFF;
+        }
+
+        // 1. Cek apakah terdapat log anomali belum ditangani pada slot tersebut
+        boolean adaAnomaliBelumDitangani = logOperasionalIoTRepository
+            .findBySlotTerkait_IdSlotOrderByWaktuKejadianDesc(idSlot)
+            .stream()
+            .anyMatch(l -> l.getStatusResolusi() == StatusResolusi.BELUM_DITANGANI);
+
+        // 2. Cek apakah sensor fisik slot berstatus OFF di tabel sensor_iot atau slot MAINTENANCE
+        SensorIoT sensor = sensorIoTRepository.findById("SNS-" + idSlot).orElse(null);
+        boolean sensorOff = sensor != null && "OFF".equalsIgnoreCase(sensor.getStatusSensor());
+
+        if (adaAnomaliBelumDitangani || sensorOff || slot.getStatusSlot() == StatusSlot.MAINTENANCE)
+        {
+            return LED_MERAH_KEDIP;
+        }
+
+        // 3. Petakan status slot normal menjadi HIJAU (TERISI), KUNING (DIPESAN), atau OFF (KOSONG)
+        if (slot.getStatusSlot() == StatusSlot.TERISI)
+        {
+            return LED_HIJAU;
+        }
+        if (slot.getStatusSlot() == StatusSlot.DIPESAN)
+        {
+            return LED_KUNING;
+        }
+        return LED_OFF;
+    }
+
+    // Method pembantu perbaruiOledKapasitasMasuk untuk memperbarui teks status sisa slot atau PARKIR PENUH pada OLED gerbang masuk
+    private void perbaruiOledKapasitasMasuk(int gate, JenisKendaraan kategori, String id1, String id2, boolean flagPenuh)
+    {
+        int idx = gate - 1;
+        if (System.currentTimeMillis() < oledCustomUntilMs[idx])
+        {
+            return;
+        }
+
+        SlotParkir s1 = slotParkirRepository.findById(id1).orElse(null);
+        SlotParkir s2 = slotParkirRepository.findById(id2).orElse(null);
+        int sisa = 0;
+        if (s1 != null && s1.getStatusSlot() == StatusSlot.KOSONG) sisa++;
+        if (s2 != null && s2.getStatusSlot() == StatusSlot.KOSONG) sisa++;
+
+        String namaKat = kategori == JenisKendaraan.MOTOR ? "MOTOR" : "MOBIL";
+        if (flagPenuh || sisa == 0)
+        {
+            kirimPerintahOled(gate, "PARKIR PENUH", namaKat + ": 0/2", "MOHON TUNGGU");
+        }
+        else
+        {
+            kirimPerintahOled(gate, namaKat + ": " + sisa + "/2", "TERSEDIA", "TEKAN TOMBOL");
+        }
+    }
+
+    // Method sinkronkanStatusStabilDariDb untuk menyamakan cache debounce awal sensor dengan status database saat ini
+    private void sinkronkanStatusStabilDariDb()
+    {
+        synchronized (stateLock)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                SlotParkir slot = slotParkirRepository.findById(DIORAMA_SLOTS[i]).orElse(null);
+                if (slot != null)
+                {
+                    boolean fisikTerisi = slot.getStatusSlot() == StatusSlot.TERISI;
+                    statusStabilTerkirim[i] = fisikTerisi ? "TERISI" : "KOSONG";
+                    prevRawTerdeteksi[i] = fisikTerisi;
+                }
+            }
+        }
+    }
+
+    // =====================================================================
+    // Pengiriman Perintah MQTT & Kontrol Pengujian Manual (Servo & LED)
+    // =====================================================================
+
+    // Method testServo untuk endpoint POST /api/iot/test/servo
+    public Map<String, Object> testServo(int servo, String action, Integer autoCloseMsOpsional)
+    {
+        if (servo < 1 || servo > 4)
+        {
+            throw new IllegalArgumentException("Nomor servo harus bernilai 1 s.d. 4.");
+        }
+        String aksiNorm = (action != null && ("TUTUP".equalsIgnoreCase(action.trim()) || "TURUN".equalsIgnoreCase(action.trim())))
+            ? "TUTUP"
+            : "BUKA";
+        int durasiClose = "BUKA".equals(aksiNorm) ? (autoCloseMsOpsional != null ? autoCloseMsOpsional : servoAutoCloseMs) : 0;
+
+        kirimPerintahServo(servo, aksiNorm, durasiClose);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "TERKIRIM");
+        resp.put("servo", servo);
+        resp.put("action", aksiNorm);
+        resp.put("autoCloseMs", durasiClose);
+        resp.put("mqttConnected", isMqttConnected());
+        resp.put("pesan", "Perintah servo gerbang " + servo + " (" + aksiNorm + ") "
+            + (isMqttConnected() ? "telah dikirim via MQTT." : "dicatat (broker MQTT sedang terputus)."));
+        return resp;
+    }
+
+    // Method testLed untuk endpoint POST /api/iot/test/led
+    public Map<String, Object> testLed(int slot, String led)
+    {
+        if (slot < 1 || slot > 4)
+        {
+            throw new IllegalArgumentException("Nomor slot harus bernilai 1 s.d. 4.");
+        }
+        String warna = led != null ? led.trim().toUpperCase() : LED_OFF;
+        if (!List.of(LED_OFF, LED_KUNING, LED_HIJAU, LED_MERAH_KEDIP).contains(warna))
+        {
+            throw new IllegalArgumentException("Nilai LED harus salah satu dari: OFF, KUNING, HIJAU, MERAH_KEDIP.");
+        }
+
+        statusLedTerakhir[slot - 1] = warna;
+        lastPublishedLedsSignature = "";
+        Map<String, Object> cmd = new LinkedHashMap<>();
+        cmd.put("slot", slot);
+        cmd.put("led", warna);
+        kirimMqttCmd(cmd);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "TERKIRIM");
+        resp.put("slot", slot);
+        resp.put("led", warna);
+        resp.put("mqttConnected", isMqttConnected());
+        resp.put("pesan", "Perintah LED slot " + slot + " (" + warna + ") "
+            + (isMqttConnected() ? "telah dikirim via MQTT." : "dicatat (broker MQTT sedang terputus)."));
+        return resp;
+    }
+
+    // Method kirimPerintahServo untuk mempublikasikan perintah buka/tutup palang servo gerbang 1..4 ke topik /cmd
+    private void kirimPerintahServo(int servo, String action, int autoCloseMs)
+    {
+        if (servo < 1 || servo > 4) return;
+        boolean buka = "BUKA".equalsIgnoreCase(action) || "NAIK".equalsIgnoreCase(action);
+        int idx = servo - 1;
+        servoTerbuka[idx] = buka;
+        sudutServoDeg[idx] = buka ? (idx < 2 ? 180 : 0) : 90;
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("servo", servo);
+        payload.put("action", buka ? "BUKA" : "TUTUP");
+        if (buka && autoCloseMs > 0)
+        {
+            payload.put("autoCloseMs", autoCloseMs);
+        }
+        kirimMqttCmd(payload);
+    }
+
+    // Method kirimBatchLedMqtt untuk mempublikasikan array status 4 LED MKH ke topik /cmd
+    private void kirimBatchLedMqtt(String[] leds)
+    {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("leds", Arrays.asList(leds));
+        kirimMqttCmd(payload);
+    }
+
+    // Method kirimOledSementara untuk mengirim pesan khusus pada OLED dengan durasi penguncian sementara
+    private void kirimOledSementara(int gate, String line1, String line2, String line3, long holdMs)
+    {
+        if (gate < 1 || gate > 4) return;
+        oledCustomUntilMs[gate - 1] = System.currentTimeMillis() + holdMs;
+        lastOledSignature[gate - 1] = ""; // Paksa kirim pesan terbaru
+        kirimPerintahOled(gate, line1, line2, line3);
+    }
+
+    // Method kirimPerintahOled untuk mempublikasikan 3 baris teks OLED ke gerbang 1..4 via topik /cmd
+    private void kirimPerintahOled(int gate, String line1, String line2, String line3)
+    {
+        if (gate < 1 || gate > 4) return;
+        String l1 = line1 != null ? line1 : "";
+        String l2 = line2 != null ? line2 : "";
+        String l3 = line3 != null ? line3 : "";
+        String sig = l1 + "|" + l2 + "|" + l3;
+
+        int idx = gate - 1;
+        oledTextTerakhir[idx] = sig;
+        if (sig.equals(lastOledSignature[idx]))
+        {
+            return;
+        }
+        lastOledSignature[idx] = sig;
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("oled", gate);
+        payload.put("line1", l1);
+        payload.put("line2", l2);
+        payload.put("line3", l3);
+        kirimMqttCmd(payload);
+    }
+
+    // Method kirimMqttCmd untuk menserialisasi objek map menjadi JSON lalu mempublikasikannya ke topik /cmd
+    private void kirimMqttCmd(Map<String, Object> payloadMap)
+    {
+        try
+        {
+            String jsonStr = objectMapper.writeValueAsString(payloadMap);
+            if (mqttClient != null && mqttClient.isConnected())
+            {
+                MqttMessage msg = new MqttMessage(jsonStr.getBytes(StandardCharsets.UTF_8));
+                msg.setQos(1);
+                mqttClient.publish(normalisasiBaseTopic() + "/cmd", msg);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.err.println("[IOT-MQTT] Gagal mengirim perintah /cmd: " + ex.getMessage());
+        }
+    }
+
+    // =====================================================================
+    // Getter Status Lengkap & Endpoint Data Kiosk
+    // =====================================================================
+
+    // Method getStatusLengkap untuk membangun payload JSON GET /api/iot/status
+    public Map<String, Object> getStatusLengkap()
+    {
+        // Pastikan status penuh selalu selaras dengan DB bila mode IOT_DIORAMA sedang aktif
+        if (MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            sinkronkanAutoFullDiorama();
+        }
+
+        List<Map<String, Object>> slotSnapshots = new ArrayList<>();
+        for (int i = 0; i < 4; i++)
+        {
+            String idSlot = DIORAMA_SLOTS[i];
+            SlotParkir slotDb = slotParkirRepository.findById(idSlot).orElse(null);
+            String statusDb = slotDb != null ? slotDb.getStatusSlot().name() : StatusSlot.KOSONG.name();
+            String ledSaatIni = tentukanWarnaLedSlot(idSlot);
+            boolean isAnomali = LED_MERAH_KEDIP.equals(ledSaatIni);
+
+            Map<String, Object> slotItem = new LinkedHashMap<>();
+            slotItem.put("index", i + 1);
+            slotItem.put("idSlot", idSlot);
+            slotItem.put("jenis", i < 2 ? "MOBIL" : "MOTOR");
+            slotItem.put("jarakCm", jarakSensorCm[i]);
+            slotItem.put("usStatus", statusSensorUs[i]);
+            slotItem.put("statusSlot", statusDb);
+            slotItem.put("led", isMqttConnected() && MODE_IOT_DIORAMA.equals(modeAktif) ? statusLedTerakhir[i] : ledSaatIni);
+            slotItem.put("anomali", isAnomali);
+            slotSnapshots.add(slotItem);
+        }
+
+        List<Map<String, Object>> gateSnapshots = new ArrayList<>();
+        for (int i = 0; i < 4; i++)
+        {
+            Map<String, Object> gateItem = new LinkedHashMap<>();
+            gateItem.put("index", i + 1);
+            gateItem.put("idKamera", DIORAMA_GATES[i]);
+            gateItem.put("arah", i < 2 ? "MASUK" : "KELUAR");
+            gateItem.put("jenis", (i == 0 || i == 2) ? "MOBIL" : "MOTOR");
+            gateItem.put("servoDeg", sudutServoDeg[i]);
+            gateItem.put("terbuka", servoTerbuka[i]);
+            gateItem.put("oledText", oledTextTerakhir[i]);
+            gateSnapshots.add(gateItem);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("mode", this.modeAktif);
+        result.put("mqttConnected", isMqttConnected());
+        result.put("brokerUrl", this.mqttBrokerUrl);
+        result.put("ultrasonicThresholdCm", this.ultrasonicThresholdCm);
+        result.put("fullMobil", this.fullMobil);
+        result.put("fullMotor", this.fullMotor);
+        result.put("slots", slotSnapshots);
+        result.put("gates", gateSnapshots);
+        result.put("lastTelemetryAt", this.lastTelemetryAt != null ? this.lastTelemetryAt.toString() : null);
+        return result;
+    }
+
+    // Method getLastEntryEvent untuk endpoint GET /api/iot/last-entry
+    public Map<String, Object> getLastEntryEvent()
+    {
+        return this.lastEntryEvent;
+    }
+
+    // Method getPendingExitSession untuk endpoint GET /api/iot/pending-exit
+    public Map<String, Object> getPendingExitSession()
+    {
+        return this.pendingExitSession;
+    }
+
+    // =====================================================================
+    // Method Pembantu Internal
+    // =====================================================================
+
+    private void simpanLastEntryEvent(
+        int gate,
+        String status,
+        String platNomor,
+        String jenisKendaraan,
+        String slotDialokasikan,
+        Integer lantaiSlot,
+        List<TitikRuteDto> jalurRuteGraf,
+        String pesan
+    )
+    {
+        Map<String, Object> ev = new LinkedHashMap<>();
+        ev.put("eventId", UUID.randomUUID().toString());
+        ev.put("timestamp", LocalDateTime.now().toString());
+        ev.put("gate", gate);
+        ev.put("status", status);
+        ev.put("platNomor", platNomor);
+        ev.put("jenisKendaraan", jenisKendaraan);
+        ev.put("slotDialokasikan", slotDialokasikan);
+        ev.put("lantaiSlot", lantaiSlot);
+        ev.put("jalurRuteGraf", jalurRuteGraf != null ? jalurRuteGraf : List.of());
+        ev.put("pesan", pesan);
+        this.lastEntryEvent = ev;
+    }
+
+    private Map<String, Object> buatEmptyEntryEvent()
+    {
+        Map<String, Object> empty = new LinkedHashMap<>();
+        empty.put("eventId", null);
+        empty.put("timestamp", null);
+        empty.put("gate", null);
+        empty.put("status", null);
+        empty.put("platNomor", null);
+        empty.put("jenisKendaraan", null);
+        empty.put("slotDialokasikan", null);
+        empty.put("lantaiSlot", null);
+        empty.put("jalurRuteGraf", List.of());
+        empty.put("pesan", null);
+        return empty;
+    }
+
+    private Map<String, Object> buatEmptyPendingExit()
+    {
+        Map<String, Object> empty = new LinkedHashMap<>();
+        empty.put("sessionId", null);
+        empty.put("active", false);
+        empty.put("gate", null);
+        empty.put("platNomor", null);
+        empty.put("jenisKendaraan", null);
+        empty.put("idSlot", null);
+        empty.put("waktuMasuk", null);
+        empty.put("durasiMenit", 0);
+        empty.put("nominalTagihan", BigDecimal.ZERO);
+        empty.put("statusPembayaran", null);
+        empty.put("pesan", null);
+        return empty;
+    }
+
+    private void kirimPembaruanDenahWebSocket(String idSlot, String statusBaru, String tingkatKeparahan)
+    {
+        if (messagingTemplate == null) return;
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("idSlot", idSlot);
+        payload.put("statusBaru", statusBaru);
+        payload.put("tingkatKeparahan", tingkatKeparahan);
+        messagingTemplate.convertAndSend("/topic/monitoring", payload);
+    }
+
+    private MetodePembayaran konversiMetodePembayaran(String metode)
+    {
+        if (metode == null || metode.isBlank()) return MetodePembayaran.ETOLL_MANDIRI;
+        try
+        {
+            return MetodePembayaran.valueOf(metode.trim().toUpperCase());
+        }
+        catch (IllegalArgumentException ex)
+        {
+            return MetodePembayaran.ETOLL_MANDIRI;
+        }
+    }
+
+    private String formatRupiahRingkas(BigDecimal nominal)
+    {
+        long val = nominal != null ? nominal.longValue() : 0L;
+        return "Rp" + NumberFormat.getInstance(Locale.forLanguageTag("id-ID")).format(val);
+    }
+
+    private String normalisasiBaseTopic()
+    {
+        String base = mqttBaseTopic != null ? mqttBaseTopic.trim() : "esp32/parkir/proyek4";
+        return base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+    }
+
+    private boolean isMqttConnected()
+    {
+        return mqttClient != null && mqttClient.isConnected();
+    }
+}
