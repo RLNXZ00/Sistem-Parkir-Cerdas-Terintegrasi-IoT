@@ -77,9 +77,9 @@ const unsigned long INTERVAL_SCAN_MS = 100; // Interval jeda antar sensor (100ms
 const int PIN_SERVO[4] = {25, 13, 27, 14}; // Pin servo: Masuk Mobil, Masuk Motor, Keluar Mobil, Keluar Motor
 const int PIN_BTN[4]   = {2, 16, 32, 4};   // Pin tombol INPUT_PULLUP: 2, 16 (RX2), 32, 4
 
-// Konfigurasi sudut fiks palang servo untuk ke-4 gerbang (identik dengan kode iot.txt)
-const int SUDUT_TURUN[4] = {90,  90, 90,  90};   // Posisi palang TERTUTUP (mendatar)
-const int SUDUT_NAIK[4]  = {180, 180, -90, -90}; // Posisi palang TERBUKA (-90 dikonversi constrain ke 0 deg)
+// Konfigurasi sudut fiks palang servo untuk ke-4 gerbang (dikalibrasi sesuai posisi fisik mekanik diorama)
+const int SUDUT_TURUN[4] = {180, 180, 0,  0};  // Posisi palang TERTUTUP (mendatar)
+const int SUDUT_NAIK[4]  = {90,  90,  90, 90}; // Posisi palang TERBUKA (ke atas)
 
 const unsigned long INTERVAL_GERAK_SERVO_MS = 15; // Jeda per langkah putaran halus servo (ms)
 const int LANGKAH_DERAJAT = 3;                    // Besar kenaikan/penurunan sudut per langkah (derajat)
@@ -94,8 +94,8 @@ const char* NAMA_GERBANG[4] = {
 
 Servo servos[4];                                    // Array 4 objek penggerak servo
 bool gerbangTerbuka[4]            = {false, false, false, false}; // Status buka/tutup tiap palang
-int sudutSekarang[4]              = {90, 90, 90, 90};             // Posisi sudut aktual servo saat ini
-int sudutTarget[4]                = {90, 90, 90, 90};             // Posisi sudut target yang dituju servo
+int sudutSekarang[4]              = {180, 180, 0, 0};             // Posisi sudut aktual servo saat ini
+int sudutTarget[4]                = {180, 180, 0, 0};             // Posisi sudut target yang dituju servo
 unsigned long waktuGerakServo     = 0;                            // Timestamp langkah gerak servo terakhir
 unsigned long waktuTutupOtomatis[4] = {0, 0, 0, 0};               // Jadwal auto-close non-blocking per gerbang
 
@@ -568,8 +568,9 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     perintahBuka = false;
     adaPerintahServo = true;
   } else if (adaAngle) {
-    int valAngle = ekstrakJsonInt(pesan, "angle", 90);
-    perintahBuka = (valAngle != 90);
+    int valAngle = ekstrakJsonInt(pesan, "angle", 180);
+    // Posisi terbuka berada di sekitar 90 deg, sedangkan tertutup di 180 deg (masuk) atau 0 deg (keluar)
+    perintahBuka = (valAngle >= 60 && valAngle <= 120);
     adaPerintahServo = true;
   }
 

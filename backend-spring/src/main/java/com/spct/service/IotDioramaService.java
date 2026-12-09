@@ -433,8 +433,8 @@ public class IotDioramaService
                 {
                     int deg = numDeg.intValue();
                     sudutServoDeg[i] = deg;
-                    // Untuk gate masuk (1 & 2) terbuka >120°, sedangkan gate keluar (3 & 4) terbuka <60°
-                    servoTerbuka[i] = (i < 2) ? (deg > 120) : (deg < 60);
+                    // Posisi terbuka (NAIK) berada di sekitar 90°, sedangkan tertutup (TURUN) di 180° (masuk) atau 0° (keluar)
+                    servoTerbuka[i] = (deg >= 60 && deg <= 120);
                 }
 
                 // Evaluasi perubahan status keterisian fisik hanya ketika mode IOT_DIORAMA sedang aktif
