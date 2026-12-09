@@ -571,7 +571,17 @@ public class IotDioramaService
             kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
             // Tampilkan nomor plat & kode slot pada OLED gerbang masuk terkait
             kirimOledSementara(gate, plat, "SLOT: " + idSlot, "SILAKAN MASUK", 6000);
-            // Sinkronkan status auto-full dan LED MKH agar slot tujuan langsung menyala KUNING
+            // Beri jeda singkat agar buffer PubSubClient ESP32 tidak kehilangan paket perintah LED setelah servo & OLED
+            try
+            {
+                Thread.sleep(60);
+            }
+            catch (InterruptedException ie)
+            {
+                Thread.currentThread().interrupt();
+            }
+            // Paksa sinkronisasi status auto-full dan LED MKH agar slot tujuan langsung menyala KUNING
+            lastPublishedLedsSignature = "";
             sinkronkanAutoFullDiorama();
             sinkronkanLedDanOledKeEsp32();
             // Simpan event masuk untuk dibaca Kiosk Masuk (GET /api/iot/last-entry)
@@ -1118,29 +1128,36 @@ public class IotDioramaService
             return LED_OFF;
         }
 
-        // 1. Cek apakah terdapat log anomali belum ditangani pada slot tersebut
+        // 1. Cek apakah sensor fisik slot berstatus OFF di tabel sensor_iot atau slot MAINTENANCE
+        SensorIoT sensor = sensorIoTRepository.findById("SNS-" + idSlot).orElse(null);
+        boolean sensorOff = sensor != null && "OFF".equalsIgnoreCase(sensor.getStatusSensor());
+
+        if (sensorOff || slot.getStatusSlot() == StatusSlot.MAINTENANCE)
+        {
+            return LED_MERAH_KEDIP;
+        }
+
+        // 2. Prioritaskan KUNING saat slot sedang DIPESAN secara resmi agar tidak tertimpa log anomali lama
+        if (slot.getStatusSlot() == StatusSlot.DIPESAN)
+        {
+            return LED_KUNING;
+        }
+
+        // 3. Cek apakah terdapat log anomali belum ditangani pada slot tersebut
         boolean adaAnomaliBelumDitangani = logOperasionalIoTRepository
             .findBySlotTerkait_IdSlotOrderByWaktuKejadianDesc(idSlot)
             .stream()
             .anyMatch(l -> l.getStatusResolusi() == StatusResolusi.BELUM_DITANGANI);
 
-        // 2. Cek apakah sensor fisik slot berstatus OFF di tabel sensor_iot atau slot MAINTENANCE
-        SensorIoT sensor = sensorIoTRepository.findById("SNS-" + idSlot).orElse(null);
-        boolean sensorOff = sensor != null && "OFF".equalsIgnoreCase(sensor.getStatusSensor());
-
-        if (adaAnomaliBelumDitangani || sensorOff || slot.getStatusSlot() == StatusSlot.MAINTENANCE)
+        if (adaAnomaliBelumDitangani)
         {
             return LED_MERAH_KEDIP;
         }
 
-        // 3. Petakan status slot normal menjadi HIJAU (TERISI), KUNING (DIPESAN), atau OFF (KOSONG)
+        // 4. Petakan status slot normal menjadi HIJAU (TERISI) atau OFF (KOSONG)
         if (slot.getStatusSlot() == StatusSlot.TERISI)
         {
             return LED_HIJAU;
-        }
-        if (slot.getStatusSlot() == StatusSlot.DIPESAN)
-        {
-            return LED_KUNING;
         }
         return LED_OFF;
     }
