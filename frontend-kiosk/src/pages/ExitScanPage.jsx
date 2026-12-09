@@ -95,6 +95,47 @@ function formatDurasiMenit(menit) {
   return sisaMenit > 0 ? `${jam} jam ${sisaMenit} menit (${total} mnt)` : `${jam} jam (${total} mnt)`;
 }
 
+// Fungsi pembantu parseSaldoRupiah untuk mengubah input saldo ("5000", "5.000", "5k", kosong) menjadi angka bulat >= 0 yang tidak pernah NaN/null
+function parseSaldoRupiah(nilai) {
+  // Jika nilai bertipe number valid dan non-negatif, bulatkan ke bawah
+  if (typeof nilai === 'number') {
+    return Number.isFinite(nilai) && nilai >= 0 ? Math.floor(nilai) : 0;
+  }
+  // Normalisasi teks input ke huruf kecil tanpa spasi luar
+  const teks = String(nilai ?? '').trim().toLowerCase();
+  // Kembalikan 0 bila input kosong agar tidak pernah mengirim null yang memicu fallback 50.000 di backend
+  if (!teks) return 0;
+
+  // Mendukung format singkatan ribuan seperti "5k" atau "5.5k" -> 5000 / 5500
+  const cocokSingkat = teks.match(/^(\d+(?:[.,]\d+)?)\s*k$/);
+  if (cocokSingkat) {
+    const angka = parseFloat(cocokSingkat[1].replace(',', '.'));
+    return Number.isFinite(angka) && angka >= 0 ? Math.round(angka * 1000) : 0;
+  }
+
+  // Menghapus karakter non-digit (termasuk titik/koma pemisah ribuan seperti "5.000")
+  const hanyaDigit = teks.replace(/[^0-9]/g, '');
+  if (!hanyaDigit) return 0;
+  const hasil = parseInt(hanyaDigit, 10);
+  return Number.isFinite(hasil) && hasil >= 0 ? hasil : 0;
+}
+
+// Fungsi pembantu hitungEstimasiTarifSimulasi untuk pratinjau tarif di UI sesuai aturan TransaksiPembayaranService
+function hitungEstimasiTarifSimulasi(durasiMenit) {
+  // Mode real-time (0 menit) dihitung penuh oleh backend berdasarkan waktu masuk aktual
+  if (!durasiMenit || durasiMenit <= 0) return null;
+  // Grace period <= 10 menit bebas biaya (Rp 0)
+  if (durasiMenit <= 10) return 0;
+  // Pembulatan ke atas ke satuan jam
+  const jam = Math.ceil(durasiMenit / 60);
+  // Rawat inap (> 12 jam) flat maksimal Rp 10.000
+  if (jam > 12) return 10000;
+  // Parkir normal <= 8 jam flat Rp 5.000
+  if (jam <= 8) return 5000;
+  // Jam ke-9 s.d. ke-12 ditambah Rp 2.000 per jam tambahan
+  return 5000 + (jam - 8) * 2000;
+}
+
 // Deklarasi fungsi komponen publik ExitScanPage untuk memproses pemindaian gerbang keluar
 export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const navigate = useNavigate();
@@ -125,15 +166,28 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const [antrean, setAntrean] = useState([]);
   const [isLoadingAntrean, setIsLoadingAntrean] = useState(true);
 
-  // Parameter simulasi saldo e-wallet dan durasi parkir
-  const [saldo, setSaldo] = useState(() =>
-    location.state?.retrySaldo !== undefined ? location.state.retrySaldo : 50000
-  );
+  // Parameter simulasi saldo e-wallet (persisten di localStorage agar tidak reset diam-diam ke 50.000) dan durasi parkir
+  const [saldo, setSaldo] = useState(() => {
+    if (location.state?.retrySaldo !== undefined) return String(location.state.retrySaldo);
+    const saldoTersimpan = localStorage.getItem('spct_exit_saldo_simulasi');
+    return saldoTersimpan !== null ? saldoTersimpan : '50000';
+  });
   const [durasiSimulasi, setDurasiSimulasi] = useState(() => {
     if (location.state?.retryDurasi !== undefined) return Number(location.state.retryDurasi);
     const durasiTersimpan = localStorage.getItem('spct_exit_durasi_simulasi');
     return durasiTersimpan !== null ? Number(durasiTersimpan) : 0;
   });
+
+  // Nilai numerik saldo aktif dan estimasi tarif simulasi untuk validasi dan indikator UI
+  const saldoNumerikAktif = parseSaldoRupiah(saldo);
+  const estimasiTarifAktif = hitungEstimasiTarifSimulasi(Number(durasiSimulasi));
+  const isSaldoInlineKurang = estimasiTarifAktif !== null && estimasiTarifAktif > 0 && saldoNumerikAktif < estimasiTarifAktif;
+
+  // Fungsi ubahSaldoSimulasi untuk memperbarui state saldo dan menyimpannya ke localStorage secara persisten
+  const ubahSaldoSimulasi = (nilaiSaldo) => {
+    setSaldo(nilaiSaldo);
+    localStorage.setItem('spct_exit_saldo_simulasi', String(nilaiSaldo));
+  };
 
   // State status integrasi diorama IoT (FULL_APP / IOT_DIORAMA) dari komponen IotModeBanner
   const [iotStatus, setIotStatus] = useState({
@@ -267,11 +321,12 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     setIotPaymentError(null);
 
     try {
-      // Menentukan nominal saldo yang dikirim: untuk QRIS diasumsikan saldo cukup sesuai tagihan, untuk E-Toll memakai input saldo kartu
+      // Menentukan nominal saldo yang dikirim: untuk QRIS diasumsikan saldo cukup sesuai tagihan, untuk E-Toll memakai parser saldo aman
       const nominalTagihan = Number(pendingExit.nominalTagihan || 0);
+      const saldoEtollNumerik = parseSaldoRupiah(etollSaldo);
       const saldoDikirim = iotPaymentMethod === 'QRIS'
         ? Math.max(nominalTagihan, 100000)
-        : Number(etollSaldo);
+        : saldoEtollNumerik;
 
       // Mengirimkan permintaan HTTP POST ke endpoint konfirmasi pembayaran diorama backend
       const response = await fetch('/api/iot/confirm-exit-payment', {
@@ -294,7 +349,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           isInsufficientBalance: true,
           message:
             resData?.pesan ||
-            `Saldo kartu E-Toll (Rp ${Number(etollSaldo || 0).toLocaleString('id-ID')}) tidak mencukupi untuk tagihan Rp ${nominalTagihan.toLocaleString('id-ID')}. Palang servo tetap tertutup.`,
+            `Saldo kartu E-Toll (Rp ${saldoEtollNumerik.toLocaleString('id-ID')}) tidak mencukupi untuk tagihan Rp ${nominalTagihan.toLocaleString('id-ID')}. Palang servo tetap tertutup.`,
           raw: resData,
         });
         setIsProcessingIotPayment(false);
@@ -477,6 +532,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     setIsSubmittingExit(true);
     setErrorMsg(null);
 
+    // Mengurai nominal saldo menjadi bilangan bulat valid >= 0 agar tidak pernah terkirim sebagai NaN/null
+    const saldoNumerik = parseSaldoRupiah(saldo);
+
     try {
       const response = await fetch('/api/gate/keluar', {
         method: 'POST',
@@ -484,7 +542,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         body: JSON.stringify({
           platNomor: detectedPlate.platNomor,
           jenisKendaraan: jenis,
-          saldoEwallet: Number(saldo),
+          saldoEwallet: saldoNumerik,
           durasiMenit: Number(durasiSimulasi)
         })
       });
@@ -492,13 +550,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       const data = await response.json().catch(() => null);
       console.log('[EXIT CHECKOUT RESPONSE]', detectedPlate, data);
 
-      if (response.status === 402 || data?.status === 'SALDO_KURANG') {
+      // Tangani transaksi gagal saldo kurang (HTTP 402 / status SALDO_KURANG / saldo lebih kecil dari total tagihan)
+      const tagihanAktual = data?.totalBiaya !== undefined ? Number(data.totalBiaya) : 0;
+      if (response.status === 402 || data?.status === 'SALDO_KURANG' || (tagihanAktual > 0 && saldoNumerik < tagihanAktual)) {
         navigate('/exit/failed', {
           state: {
             data,
             jenisKendaraan: jenis,
             detectedPlate,
-            saldo,
+            saldo: saldoNumerik,
             durasiSimulasi,
           }
         });
@@ -600,6 +660,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
     setScanStatusText('MEMPROSES KELUAR...');
     const platKeluar = kendaraanTerdepan ? kendaraanTerdepan.platNomor : 'QUEUE';
+    // Mengurai saldo simulasi menjadi bilangan bulat non-negatif agar tidak pernah terkirim null/NaN ke backend
+    const saldoNumerik = parseSaldoRupiah(saldo);
 
     try {
       const response = await fetch('/api/gate/keluar', {
@@ -608,21 +670,30 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         body: JSON.stringify({
           platNomor: platKeluar,
           jenisKendaraan: jenis,
-          saldoEwallet: Number(saldo),
+          saldoEwallet: saldoNumerik,
           durasiMenit: Number(durasiSimulasi)
         })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       console.log('Response dari Backend (Exit):', data);
 
-      if (response.status === 402 || data.status === 'SALDO_KURANG') {
-        navigate('/exit/failed', { state: { data, jenisKendaraan: jenis } });
+      // Tangani transaksi gagal saldo kurang dan tampilkan layar /exit/failed lengkap dengan rincian saldo & tagihan
+      const tagihanAktual = data?.totalBiaya !== undefined ? Number(data.totalBiaya) : 0;
+      if (response.status === 402 || data?.status === 'SALDO_KURANG' || (tagihanAktual > 0 && saldoNumerik < tagihanAktual)) {
+        navigate('/exit/failed', {
+          state: {
+            data,
+            jenisKendaraan: jenis,
+            saldo: saldoNumerik,
+            durasiSimulasi,
+          }
+        });
         return;
       }
 
-      if (!response.ok) {
-        setErrorMsg(data.pesan || data.pesanKeterangan || `Server error: ${response.status}`);
+      if (!response.ok || (data?.status && data.status !== 'SUKSES')) {
+        setErrorMsg(data?.pesan || data?.pesanKeterangan || `Server error: ${response.status}`);
         setIsScanning(false);
         return;
       }
@@ -723,7 +794,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       {scanMode === 'VIRTUAL' && (
         <PanelSimulasiExit
           saldo={saldo}
-          setSaldo={setSaldo}
+          setSaldo={ubahSaldoSimulasi}
           durasi={durasiSimulasi}
           setDurasi={ubahDurasiSimulasi}
         />
@@ -851,17 +922,27 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
                   <div>
-                    <label className="text-[11px] font-medium text-slate-300 block mb-1.5">
-                      Saldo E-Wallet (Rp)
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[11px] font-medium text-slate-300">
+                        Saldo E-Wallet (Rp)
+                      </label>
+                      <span className="text-[10px] font-mono text-sky-300 font-semibold">
+                        Rp {saldoNumerikAktif.toLocaleString('id-ID')}
+                      </span>
+                    </div>
                     <div className="relative flex items-center">
                       <span className="absolute left-3 text-xs font-mono font-semibold text-slate-400">Rp</span>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="numeric"
                         value={saldo}
-                        onChange={(e) => setSaldo(e.target.value)}
-                        className="bg-slate-900/90 text-white pl-9 pr-3 py-2 rounded-xl border border-white/10 w-full text-sm font-mono tabular-nums focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all"
-                        placeholder="50000"
+                        onChange={(e) => ubahSaldoSimulasi(e.target.value)}
+                        className={`bg-slate-900/90 text-white pl-9 pr-3 py-2 rounded-xl border w-full text-sm font-mono tabular-nums focus:outline-none focus:ring-2 transition-all ${
+                          isSaldoInlineKurang
+                            ? 'border-rose-400/70 focus:border-rose-400 focus:ring-rose-500/25'
+                            : 'border-white/10 focus:border-rose-400/70 focus:ring-rose-500/20'
+                        }`}
+                        placeholder="5000 atau 5k"
                       />
                     </div>
                   </div>
@@ -884,6 +965,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     </select>
                   </div>
                 </div>
+
+                {/* Peringatan langsung di panel inline bila saldo lebih kecil dari estimasi biaya durasi terpilih */}
+                {isSaldoInlineKurang && (
+                  <div className="rounded-xl bg-rose-500/15 border border-rose-400/40 px-3 py-2 text-[11px] text-rose-200 flex items-center gap-2 text-left">
+                    <span className="material-symbols-outlined text-rose-400 text-[16px] shrink-0">warning</span>
+                    <span>
+                      Saldo <strong>Rp {saldoNumerikAktif.toLocaleString('id-ID')}</strong> kurang dari estimasi biaya{' '}
+                      <strong>Rp {estimasiTarifAktif.toLocaleString('id-ID')}</strong> (kurang Rp {(estimasiTarifAktif - saldoNumerikAktif).toLocaleString('id-ID')}).
+                    </span>
+                  </div>
+                )}
               </div>
 
               {errorMsg && (
@@ -1163,12 +1255,12 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                       <div className="relative flex items-center">
                         <span className="absolute left-3.5 text-xs font-mono font-semibold text-slate-400">Rp</span>
                         <input
-                          type="number"
-                          min="0"
+                          type="text"
+                          inputMode="numeric"
                           value={etollSaldo}
                           onChange={(e) => setEtollSaldo(e.target.value)}
                           className="bg-slate-900/90 text-white pl-10 pr-4 py-2.5 rounded-xl border border-white/10 w-full text-sm font-mono tabular-nums focus:outline-none focus:border-sky-400/70 focus:ring-2 focus:ring-sky-500/20 transition-all"
-                          placeholder="50000"
+                          placeholder="50000 atau 5k"
                         />
                       </div>
                     </div>
@@ -1251,6 +1343,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                                   durasiJam: Math.max(1, Math.ceil(Number(pendingExit.durasiMenit || 0) / 60)),
                                 },
                                 jenisKendaraan: jenis,
+                                saldo: parseSaldoRupiah(etollSaldo),
                               },
                             })
                           }
