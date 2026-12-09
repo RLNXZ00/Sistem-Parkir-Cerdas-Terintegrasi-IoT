@@ -165,6 +165,8 @@ public class IotDioramaService
     private final double[] jarakSensorCm = new double[] { 0.0, 0.0, 0.0, 0.0 };
     private final String[] statusSensorUs = new String[] { "WAIT", "WAIT", "WAIT", "WAIT" };
     private final String[] statusLedTerakhir = new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF };
+    // Warna LED aktual yang dilaporkan balik oleh ESP32 melalui paket telemetri untuk mekanisme self-healing LED
+    private final String[] ledAktualEsp32 = new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF };
     private final int[] sudutServoDeg = new int[] { 90, 90, 90, 90 };
     private final boolean[] servoTerbuka = new boolean[] { false, false, false, false };
     private final String[] oledTextTerakhir = new String[] { "STANDBY", "STANDBY", "STANDBY", "STANDBY" };
@@ -425,7 +427,9 @@ public class IotDioramaService
                 Object ledObj = json.get("led" + idx);
                 if (ledObj != null)
                 {
-                    statusLedTerakhir[i] = String.valueOf(ledObj).toUpperCase();
+                    String ledEsp = String.valueOf(ledObj).toUpperCase();
+                    statusLedTerakhir[i] = ledEsp;
+                    ledAktualEsp32[i] = ledEsp;
                 }
 
                 Object servoObj = json.get("s" + idx + "_deg");
@@ -1074,19 +1078,24 @@ public class IotDioramaService
     // Sinkronisasi LED MKH & OLED Dinamis ke ESP32 via MQTT /cmd
     // =====================================================================
 
-    // Method sinkronkanLedDanOledKeEsp32 untuk menghitung warna LED MKH terbaru & pesan kapasitas di OLED masuk
+    // Method sinkronkanLedDanOledKeEsp32 untuk menghitung warna LED MKH terbaru & menyinkronkan otomatis jika ESP32 belum cocok
     public void sinkronkanLedDanOledKeEsp32()
     {
         String[] ledTarget = new String[4];
+        boolean adaKetidakcocokanHardware = false;
         for (int i = 0; i < 4; i++)
         {
             ledTarget[i] = tentukanWarnaLedSlot(DIORAMA_SLOTS[i]);
             statusLedTerakhir[i] = ledTarget[i];
+            if (!ledTarget[i].equalsIgnoreCase(ledAktualEsp32[i]))
+            {
+                adaKetidakcocokanHardware = true;
+            }
         }
 
-        // Kirim array 4 LED MKH hanya bila berubah atau baru terhubung
+        // Kirim array 4 LED MKH apabila signature berubah ATAU warna LED aktual di ESP32 berbeda (self-healing pasca reboot/reconnect)
         String signature = String.join(",", ledTarget);
-        if (!signature.equals(lastPublishedLedsSignature))
+        if (isMqttConnected() && (!signature.equals(lastPublishedLedsSignature) || adaKetidakcocokanHardware))
         {
             kirimBatchLedMqtt(ledTarget);
             lastPublishedLedsSignature = signature;
@@ -1250,7 +1259,8 @@ public class IotDioramaService
         boolean buka = "BUKA".equalsIgnoreCase(action) || "NAIK".equalsIgnoreCase(action);
         int idx = servo - 1;
         servoTerbuka[idx] = buka;
-        sudutServoDeg[idx] = buka ? (idx < 2 ? 180 : 0) : 90;
+        // Sudut terbuka = 90 deg, tertutup = 180 deg (gerbang masuk) atau 0 deg (gerbang keluar)
+        sudutServoDeg[idx] = buka ? 90 : (idx < 2 ? 180 : 0);
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("servo", servo);
@@ -1346,7 +1356,8 @@ public class IotDioramaService
             slotItem.put("jarakCm", jarakSensorCm[i]);
             slotItem.put("usStatus", statusSensorUs[i]);
             slotItem.put("statusSlot", statusDb);
-            slotItem.put("led", isMqttConnected() && MODE_IOT_DIORAMA.equals(modeAktif) ? statusLedTerakhir[i] : ledSaatIni);
+            slotItem.put("led", ledSaatIni);
+            slotItem.put("ledHardware", ledAktualEsp32[i]);
             slotItem.put("anomali", isAnomali);
             slotSnapshots.add(slotItem);
         }
