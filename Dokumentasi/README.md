@@ -47,8 +47,10 @@ Dokumentasi/
 │   ├── 05_Panduan_Presentasi_dan_Demonstrasi_Kiosk.md
 │   └── README.md
 │
-└── ANPR/                    # Dokumentasi Computer Vision YOLOv11 & OCR Plat Nomor
-    └── README.md
+├── ANPR/                    # Dokumentasi Computer Vision YOLOv11 & OCR Plat Nomor
+│   └── README.md
+│
+└── Panduan_Koneksi_Database_PostgreSQL_LAN.md  # Panduan Menghubungkan Database PostgreSQL Antar Laptop Tim (LAN/Wi-Fi)
 ```
 
 ---
@@ -65,3 +67,5 @@ Dokumentasi/
    Penjelasan antarmuka layar sentuh terminal gerbang masuk dan gerbang keluar, rute navigasi interaktif visual, dan simulator pembayaran QRIS nirkontak.
 5. **[Blueprint & Pembagian 4 Peran Integrasi Diorama IoT](file:///d:/Perangkat%20Lunak/Sistem-Parkir-Cerdas-Terintegrasi-IoT/Dokumentasi/Integrasi-IoT-Diorama/README.md)**:
    Panduan dan kontrak integrasi MQTT/REST API untuk 4 anggota tim (dan AI Agent masing-masing) mencakup Firmware ESP32 + CLI Switch, Backend MQTT & Auto-Full 4 Slot, Kiosk + Pembayaran UI, serta Dashboard Switch Mode & CCTV Kamera HP.
+6. **[Panduan Koneksi Database PostgreSQL Antar Laptop Tim (LAN / Wi-Fi)](./Panduan_Koneksi_Database_PostgreSQL_LAN.md)**:
+   Langkah konfigurasi Laptop Host (Firewall port 5432, `postgresql.conf`, `pg_hba.conf`), pengaturan Laptop Klien (`application.properties`), pengujian koneksi, troubleshooting, dan penutupan kembali akses LAN.
