@@ -8,8 +8,92 @@ import JenisKendaraanToggle from '../components/JenisKendaraanToggle';
 import PanelSimulasiExit from '../components/PanelSimulasiExit';
 // Import komponen AlprLiveFeed untuk menampilkan siaran langsung kamera dari alpr_microservice.py
 import AlprLiveFeed from '../components/AlprLiveFeed';
+// Import komponen IotModeBanner untuk menampilkan indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi MQTT
+import IotModeBanner from '../components/IotModeBanner';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
+
+// Fungsi pembantu buildQrisMatrix untuk menghasilkan pola matriks QR Code 21x21 deterministik dari data transaksi
+function buildQrisMatrix(seedText) {
+  // Ukuran grid standar versi 1 QR Code (21x21 modul)
+  const size = 21;
+  // Inisialisasi matriks boolean kosong berukuran 21x21
+  const grid = Array.from({ length: size }, () => Array(size).fill(false));
+
+  // Fungsi internal untuk menggambar kotak penanda sudut (finder pattern) berukuran 7x7
+  const drawFinder = (startR, startC) => {
+    for (let r = 0; r < 7; r += 1) {
+      for (let c = 0; c < 7; c += 1) {
+        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[startR + r][startC + c] = isBorder || isInner;
+      }
+    }
+  };
+
+  // Menggambar tiga kotak penanda sudut QR pada kiri atas, kanan atas, dan kiri bawah
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  // Menghitung nilai hash deterministik sederhana dari teks seed transaksi
+  let hash = 2166136261;
+  const source = String(seedText || 'SPCT-QRIS');
+  for (let i = 0; i < source.length; i += 1) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  // Mengisi modul data di luar area tiga kotak penanda sudut menggunakan generator pseudo-acak berbasis hash
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      const inTopLeft = r < 8 && c < 8;
+      const inTopRight = r < 8 && c >= size - 8;
+      const inBottomLeft = r >= size - 8 && c < 8;
+      if (inTopLeft || inTopRight || inBottomLeft) continue;
+      // Garis timing horizontal dan vertikal pada indeks ke-6
+      if (r === 6 || c === 6) {
+        grid[r][c] = (r + c) % 2 === 0;
+        continue;
+      }
+      // Mengacak nilai piksel secara konsisten berdasarkan posisi (r, c) dan hash transaksi
+      hash = Math.imul(hash ^ ((r * 31) + c), 2246822519);
+      grid[r][c] = ((hash >>> 15) & 1) === 1;
+    }
+  }
+
+  return grid;
+}
+
+// Fungsi pembantu formatWaktuMasuk untuk memformat stempel waktu masuk ISO menjadi tampilan jam lokal Indonesia
+function formatWaktuMasuk(isoString) {
+  // Kembalikan tanda hubung apabila stempel waktu kosong
+  if (!isoString) return '-';
+  // Coba uraikan string tanggal menjadi objek Date
+  const parsed = new Date(isoString);
+  // Jika format tanggal tidak valid, tampilkan string aslinya secara ringkas
+  if (Number.isNaN(parsed.getTime())) return String(isoString).replace('T', ' ').slice(0, 19);
+  // Kembalikan format tanggal singkat dan jam lokal WIB
+  return parsed.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }) + ' WIB';
+}
+
+// Fungsi pembantu formatDurasiMenit untuk menampilkan durasi parkir dalam satuan jam dan menit yang mudah dibaca
+function formatDurasiMenit(menit) {
+  // Validasi angka durasi menit agar tidak negatif atau NaN
+  const total = Math.max(0, Number(menit) || 0);
+  // Jika kurang dari 60 menit, langsung tampilkan dalam menit
+  if (total < 60) return `${total} menit`;
+  // Hitung bagian jam dan sisa menit
+  const jam = Math.floor(total / 60);
+  const sisaMenit = total % 60;
+  return sisaMenit > 0 ? `${jam} jam ${sisaMenit} menit (${total} mnt)` : `${jam} jam (${total} mnt)`;
+}
 
 // Deklarasi fungsi komponen publik ExitScanPage untuk memproses pemindaian gerbang keluar
 export default function ExitScanPage({ jenis = 'MOBIL' }) {
@@ -47,11 +131,210 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     return durasiTersimpan !== null ? Number(durasiTersimpan) : 0;
   });
 
-  // Reset plat terdeteksi bila jenis kendaraan gerbang berpindah
+  // State status integrasi diorama IoT (FULL_APP / IOT_DIORAMA) dari komponen IotModeBanner
+  const [iotStatus, setIotStatus] = useState({
+    mode: 'FULL_APP',
+    mqttConnected: false,
+    fullMobil: false,
+    fullMotor: false,
+  });
+  // State sesi pembayaran keluar fisik aktif yang diperoleh dari endpoint GET /api/iot/pending-exit
+  const [pendingExit, setPendingExit] = useState(null);
+  // State tab metode pembayaran interaktif di modal keluar IoT ('ETOLL_MANDIRI' atau 'QRIS')
+  const [iotPaymentMethod, setIotPaymentMethod] = useState('ETOLL_MANDIRI');
+  // State nominal simulasi saldo kartu E-Toll pada demonstrasi Card Reader (default Rp 50.000)
+  const [etollSaldo, setEtollSaldo] = useState(50000);
+  // State status loading ketika mengirim konfirmasi pembayaran keluar ke POST /api/iot/confirm-exit-payment
+  const [isProcessingIotPayment, setIsProcessingIotPayment] = useState(false);
+  // State pesan galat pembayaran IoT (termasuk penanda khusus SALDO_KURANG saat servo tetap tertutup)
+  const [iotPaymentError, setIotPaymentError] = useState(null);
+  // State pesan sukses sesaat sebelum pindah ke halaman /exit/success setelah palang servo terbuka
+  const [iotPaymentSuccess, setIotPaymentSuccess] = useState(null);
+  // Referensi ID sesi pembayaran yang sudah lunas agar modal tidak muncul ulang sebelum polling berikutnya selesai
+  const completedSessionIdRef = useRef(null);
+  // Referensi ID sesi keluar terakhir yang aktif untuk mendeteksi pergantian sesi baru
+  const activeSessionIdRef = useRef(null);
+
+  // Callback memoize untuk menerima pembaruan status mode IoT dari IotModeBanner
+  const handleIotStatusChange = useCallback((statusObj) => {
+    setIotStatus(statusObj);
+    // Jika mode kembali ke FULL_APP, bersihkan modal pembayaran fisik diorama secara langsung
+    if (statusObj.mode !== 'IOT_DIORAMA') {
+      setPendingExit(null);
+      setIotPaymentError(null);
+      activeSessionIdRef.current = null;
+    }
+  }, []);
+
+  // Mengevaluasi apakah sistem berjalan pada mode perangkat fisik Diorama IoT
+  const isIotDiorama = iotStatus.mode === 'IOT_DIORAMA';
+
+  // Reset plat terdeteksi dan state pembayaran IoT bila jenis kendaraan gerbang berpindah
   useEffect(() => {
     setDetectedPlate(null);
     setErrorMsg(null);
+    setPendingExit(null);
+    setIotPaymentError(null);
+    setIotPaymentSuccess(null);
+    activeSessionIdRef.current = null;
   }, [jenis]);
+
+  // Hook useEffect untuk melakukan polling sesi keluar fisik (GET /api/iot/pending-exit) tiap 1500 ms saat mode IOT_DIORAMA
+  useEffect(() => {
+    // Hentikan polling sesi keluar fisik apabila sistem sedang berada pada mode FULL_APP
+    if (!isIotDiorama) {
+      activeSessionIdRef.current = null;
+      return;
+    }
+
+    // Penanda siklus hidup efek agar tidak memperbarui state setelah komponen unmount
+    let isMounted = true;
+
+    // Deklarasi fungsi asinkron pollPendingExit untuk memeriksa sesi pembayaran gerbang keluar dari tombol fisik ESP32
+    const pollPendingExit = async () => {
+      try {
+        // Memanggil endpoint GET /api/iot/pending-exit tanpa cache
+        const res = await fetch('/api/iot/pending-exit', { cache: 'no-store' });
+        // Hentikan bila respons gagal atau komponen sudah dilepas
+        if (!res.ok || !isMounted) return;
+        // Mengurai payload JSON sesi keluar yang menunggu pembayaran
+        const data = await res.json();
+
+        // Jika tidak ada sesi keluar aktif di backend, tutup modal pembayaran (kecuali sedang tampil transisi sukses)
+        if (!data || !data.active) {
+          if (!completedSessionIdRef.current) {
+            setPendingExit(null);
+            setIotPaymentError(null);
+          }
+          activeSessionIdRef.current = null;
+          return;
+        }
+
+        // Menentukan kategori kendaraan sesi keluar (berdasarkan jenisKendaraan atau nomor gate 3=MOBIL, 4=MOTOR)
+        const exitJenis = data.jenisKendaraan
+          ? String(data.jenisKendaraan).toUpperCase()
+          : (data.gate === 4 ? 'MOTOR' : (data.gate === 3 ? 'MOBIL' : ''));
+
+        // Abaikan sesi keluar apabila bukan untuk jenis gerbang Kiosk yang sedang aktif
+        if (exitJenis && exitJenis !== jenis.toUpperCase()) {
+          setPendingExit(null);
+          return;
+        }
+
+        // Abaikan sesi yang baru saja diselesaikan pembayarannya oleh pengguna
+        if (data.sessionId && data.sessionId === completedSessionIdRef.current) {
+          return;
+        }
+
+        // Jika muncul sessionId baru, reset status error pembayaran dan atur ulang tab default
+        if (data.sessionId && data.sessionId !== activeSessionIdRef.current) {
+          activeSessionIdRef.current = data.sessionId;
+          setIotPaymentError(null);
+          setIotPaymentSuccess(null);
+        }
+
+        // Simpan data sesi keluar aktif untuk ditampilkan pada modal pembayaran Card Reader / QRIS
+        setPendingExit(data);
+      } catch {
+        // Abaikan kesalahan jaringan sementara saat polling background
+      }
+    };
+
+    // Jalankan pemeriksaan awal lalu jadwalkan polling berkala tiap 1500 ms
+    pollPendingExit();
+    const intervalId = setInterval(pollPendingExit, 1500);
+
+    // Membersihkan interval saat komponen unmount atau dependensi berubah
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [isIotDiorama, jenis]);
+
+  // Deklarasi fungsi asinkron handleConfirmIotPayment untuk mengirim konfirmasi pembayaran Card Reader / QRIS ke backend
+  const handleConfirmIotPayment = async () => {
+    // Cegah pengiriman ganda apabila sesi kosong atau proses pembayaran sedang berjalan
+    if (!pendingExit || isProcessingIotPayment) return;
+    setIsProcessingIotPayment(true);
+    setIotPaymentError(null);
+
+    try {
+      // Menentukan nominal saldo yang dikirim: untuk QRIS diasumsikan saldo cukup sesuai tagihan, untuk E-Toll memakai input saldo kartu
+      const nominalTagihan = Number(pendingExit.nominalTagihan || 0);
+      const saldoDikirim = iotPaymentMethod === 'QRIS'
+        ? Math.max(nominalTagihan, 100000)
+        : Number(etollSaldo);
+
+      // Mengirimkan permintaan HTTP POST ke endpoint konfirmasi pembayaran diorama backend
+      const response = await fetch('/api/iot/confirm-exit-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: pendingExit.sessionId,
+          metodePembayaran: iotPaymentMethod,
+          saldoEwallet: saldoDikirim,
+          durasiMenit: null,
+        }),
+      });
+
+      // Mengurai respons JSON hasil verifikasi pembayaran dan perintah pembukaan palang servo
+      const resData = await response.json().catch(() => ({}));
+
+      // Evaluasi kasus khusus SALDO_KURANG (HTTP 402 atau status 'SALDO_KURANG'): servo fisik tetap tertutup
+      if (response.status === 402 || resData?.status === 'SALDO_KURANG') {
+        setIotPaymentError({
+          isInsufficientBalance: true,
+          message:
+            resData?.pesan ||
+            `Saldo kartu E-Toll (Rp ${Number(etollSaldo || 0).toLocaleString('id-ID')}) tidak mencukupi untuk tagihan Rp ${nominalTagihan.toLocaleString('id-ID')}. Palang servo tetap tertutup.`,
+          raw: resData,
+        });
+        setIsProcessingIotPayment(false);
+        return;
+      }
+
+      // Jika terjadi galat lain selain sukses pembayaran, tampilkan peringatan kesalahan
+      if (!response.ok || (resData?.status && resData.status !== 'SUKSES')) {
+        setIotPaymentError({
+          isInsufficientBalance: false,
+          message: resData?.pesan || `Gagal memproses pembayaran diorama (HTTP ${response.status}).`,
+          raw: resData,
+        });
+        setIsProcessingIotPayment(false);
+        return;
+      }
+
+      // Pembayaran LUNAS dan palang servo gerbang keluar fisik telah diperintahkan terbuka
+      completedSessionIdRef.current = pendingExit.sessionId;
+      const pesanSukses = resData?.pesan || 'Pembayaran Lunas — Palang Servo Gerbang Keluar Terbuka!';
+      setIotPaymentSuccess(pesanSukses);
+
+      // Beri jeda singkat 900 ms agar pesan pembukaan palang servo terbaca sebelum berpindah ke layar /exit/success
+      setTimeout(() => {
+        navigate('/exit/success', {
+          state: {
+            data: {
+              ...resData,
+              platNomor: resData?.platNomor || pendingExit.platNomor,
+              totalBiaya: resData?.totalBiaya ?? resData?.nominalTagihan ?? nominalTagihan,
+              pesan: pesanSukses,
+            },
+            jenisKendaraan: jenis,
+            fromIotDiorama: true,
+          },
+        });
+      }, 900);
+    } catch (err) {
+      // Menangkap kegagalan koneksi jaringan saat konfirmasi pembayaran keluar diorama
+      console.error('Gagal mengirim konfirmasi pembayaran keluar IoT:', err);
+      setIotPaymentError({
+        isInsufficientBalance: false,
+        message: 'Koneksi ke Server SPCT Gagal saat mengonfirmasi pembayaran.',
+        raw: null,
+      });
+      setIsProcessingIotPayment(false);
+    }
+  };
 
   const ubahDurasiSimulasi = (nilaiDurasi) => {
     setDurasiSimulasi(Number(nilaiDurasi));
@@ -384,8 +667,11 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           </div>
         </div>
 
-        {/* Kontrol konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
+        {/* Kontrol indikator mode IoT, konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Lencana indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi broker MQTT */}
+          <IotModeBanner jenis={jenis} onStatusChange={handleIotStatusChange} />
+
           {scanMode === 'ALPR' && (
             <button
               type="button"
@@ -615,7 +901,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 <p className="text-xs text-slate-400 mt-1.5">
                   {isScanning
                     ? 'Memindai plat nomor kendaraan di depan kamera'
-                    : 'Posisikan kendaraan di gerbang keluar untuk validasi pembayaran'}
+                    : isIotDiorama
+                      ? 'Tekan Push Button keluar pada Diorama ESP32 untuk memunculkan layar pembayaran Card Reader / QRIS'
+                      : 'Posisikan kendaraan di gerbang keluar untuk validasi pembayaran'}
                 </p>
               </div>
 
@@ -665,6 +953,329 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           )}
         </div>
       </main>
+
+      {/* Modal Pembayaran Interaktif Kiosk Keluar Diorama IoT (Card Reader / E-Toll & QRIS) */}
+      {isIotDiorama && pendingExit && pendingExit.active && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="kiosk-surface relative rounded-3xl p-6 sm:p-7 w-full max-w-lg text-slate-100 max-h-[92vh] overflow-y-auto">
+            {/* Garis aksen bercahaya di bagian atas modal pembayaran */}
+            <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-rose-400/80 to-transparent" />
+
+            {/* Header modal pembayaran menampilkan kategori gerbang dan status palang servo */}
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-rose-300 text-[22px]">point_of_sale</span>
+                </div>
+                <div className="flex flex-col leading-tight">
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-rose-300">
+                    Gerbang Keluar Diorama IoT • {isMotor ? 'Motor' : 'Mobil'}
+                  </span>
+                  <h2 className="text-base font-bold text-white">Konfirmasi Pembayaran Parkir</h2>
+                </div>
+              </div>
+              {/* Lencana status palang servo gerbang keluar */}
+              <span className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
+                iotPaymentSuccess
+                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  : 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+              }`}>
+                {iotPaymentSuccess ? 'Servo Terbuka' : 'Servo Tertutup'}
+              </span>
+            </div>
+
+            {/* Rincian transaksi kendaraan real-time dari GET /api/iot/pending-exit */}
+            <div className="mt-4 bg-slate-950/70 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+              {/* Baris atas: plat nomor & posisi slot parkir */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase tracking-widest text-slate-400">Plat Nomor</span>
+                  <span className="font-mono text-2xl font-extrabold tracking-widest text-white">
+                    {pendingExit.platNomor || '-'}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] uppercase tracking-widest text-slate-400 block">Slot Parkir</span>
+                  <span className="inline-block mt-0.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/30 font-mono text-sm font-bold text-emerald-300">
+                    {pendingExit.idSlot ? String(pendingExit.idSlot).replace(/^M(\d+)/, 'B$1') : '-'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Grid informasi waktu masuk dan durasi parkir */}
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.08] text-xs">
+                <div className="bg-white/[0.03] rounded-xl px-3 py-2 border border-white/[0.06]">
+                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Waktu Masuk</span>
+                  <span className="font-mono font-semibold text-slate-200">
+                    {formatWaktuMasuk(pendingExit.waktuMasuk)}
+                  </span>
+                </div>
+                <div className="bg-white/[0.03] rounded-xl px-3 py-2 border border-white/[0.06]">
+                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Durasi Parkir</span>
+                  <span className="font-mono font-semibold text-sky-300">
+                    {formatDurasiMenit(pendingExit.durasiMenit)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Kotak nominal tagihan resmi dari rumus TransaksiPembayaranService */}
+              <div className="flex items-center justify-between bg-rose-500/10 border border-rose-400/30 rounded-xl px-4 py-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-rose-200">
+                  Total Tagihan Resmi
+                </span>
+                <span className="font-mono text-2xl font-extrabold text-white tabular-nums">
+                  Rp {Number(pendingExit.nominalTagihan || 0).toLocaleString('id-ID')}
+                </span>
+              </div>
+            </div>
+
+            {/* Banner konfirmasi sukses bila pembayaran lunas dan palang servo fisik telah terbuka */}
+            {iotPaymentSuccess ? (
+              <div className="mt-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-4 flex items-center gap-3 text-emerald-200">
+                <span className="material-symbols-outlined text-[28px] text-emerald-300 shrink-0">check_circle</span>
+                <div className="text-left">
+                  <div className="font-bold text-sm text-white">{iotPaymentSuccess}</div>
+                  <div className="text-xs text-emerald-200/80 mt-0.5">Mengalihkan ke layar konfirmasi keluar...</div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Tab pilihan 2 metode pembayaran: Card Reader / E-Toll vs QRIS Nirkontak */}
+                <div className="mt-4 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950/75 border border-white/10">
+                  {/* Tab 1: Card Reader / E-Toll */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIotPaymentMethod('ETOLL_MANDIRI');
+                      setIotPaymentError(null);
+                    }}
+                    disabled={isProcessingIotPayment}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      iotPaymentMethod === 'ETOLL_MANDIRI'
+                        ? 'bg-sky-500/20 text-sky-200 border border-sky-400/45 shadow-[0_0_18px_rgba(56,189,248,0.2)]'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">contactless</span>
+                    <span>Card Reader / E-Toll</span>
+                  </button>
+
+                  {/* Tab 2: QRIS Nirkontak */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIotPaymentMethod('QRIS');
+                      setIotPaymentError(null);
+                    }}
+                    disabled={isProcessingIotPayment}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      iotPaymentMethod === 'QRIS'
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 shadow-[0_0_18px_rgba(16,185,129,0.2)]'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+                    <span>QRIS Nirkontak</span>
+                  </button>
+                </div>
+
+                {/* Konten metode pembayaran aktif */}
+                {iotPaymentMethod === 'ETOLL_MANDIRI' ? (
+                  <div className="mt-4 bg-slate-950/60 border border-white/10 rounded-2xl p-4 flex flex-col gap-3.5">
+                    {/* Ilustrasi ringkas pembaca kartu NFC E-Toll */}
+                    <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-900/50 via-slate-900/80 to-indigo-900/40 border border-sky-400/30 rounded-xl px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-[28px] text-sky-300">credit_card</span>
+                        <div className="leading-tight">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-300 block">
+                            NFC E-TOLL READER
+                          </span>
+                          <span className="text-xs font-semibold text-white">e-Money / Flazz / Brizzi</span>
+                        </div>
+                      </div>
+                      <span className="material-symbols-outlined text-[24px] text-sky-300 animate-pulse">contactless</span>
+                    </div>
+
+                    {/* Tombol preset saldo cepat untuk demonstrasi sukses maupun SALDO_KURANG */}
+                    <div>
+                      <span className="text-[11px] font-medium text-slate-300 block mb-2">
+                        Pilih Preset Saldo Kartu E-Toll (Demo):
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEtollSaldo(50000)}
+                          className={`py-2 px-2 rounded-xl text-[11px] font-mono font-bold border transition-all cursor-pointer ${
+                            Number(etollSaldo) === 50000
+                              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                              : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          Rp 50.000
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEtollSaldo(15000)}
+                          className={`py-2 px-2 rounded-xl text-[11px] font-mono font-bold border transition-all cursor-pointer ${
+                            Number(etollSaldo) === 15000
+                              ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                              : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          Rp 15.000
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEtollSaldo(2000)}
+                          className={`py-2 px-2 rounded-xl text-[11px] font-mono font-bold border transition-all cursor-pointer ${
+                            Number(etollSaldo) === 2000
+                              ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                              : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                          title="Simulasi demo saldo tidak mencukupi (SALDO_KURANG)"
+                        >
+                          Rp 2.000
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Input manual nominal saldo kartu E-Toll */}
+                    <div>
+                      <label className="text-[11px] font-medium text-slate-300 block mb-1.5">
+                        Nominal Saldo Kartu E-Toll (Rp)
+                      </label>
+                      <div className="relative flex items-center">
+                        <span className="absolute left-3.5 text-xs font-mono font-semibold text-slate-400">Rp</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={etollSaldo}
+                          onChange={(e) => setEtollSaldo(e.target.value)}
+                          className="bg-slate-900/90 text-white pl-10 pr-4 py-2.5 rounded-xl border border-white/10 w-full text-sm font-mono tabular-nums focus:outline-none focus:border-sky-400/70 focus:ring-2 focus:ring-sky-500/20 transition-all"
+                          placeholder="50000"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Konten metode pembayaran QRIS dengan visual kode QR SVG dinamis */
+                  <div className="mt-4 bg-slate-950/60 border border-white/10 rounded-2xl p-4 flex flex-col items-center gap-3 text-center">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-mono font-bold tracking-widest uppercase text-emerald-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      QRIS DINAMIS • SPCT SMART PARKING
+                    </div>
+
+                    {/* Bingkai putih kode QR SVG yang dibangkitkan deterministik dari data transaksi aktif */}
+                    <div className="bg-white p-3 rounded-2xl shadow-[0_0_28px_rgba(16,185,129,0.22)]">
+                      <svg
+                        viewBox="0 0 21 21"
+                        className="w-36 h-36"
+                        shapeRendering="crispEdges"
+                        aria-label="Kode QR Pembayaran QRIS"
+                      >
+                        <rect width="21" height="21" fill="#ffffff" />
+                        {buildQrisMatrix(
+                          `${pendingExit.sessionId}-${pendingExit.platNomor}-${pendingExit.nominalTagihan}`
+                        ).map((row, rIdx) =>
+                          row.map((filled, cIdx) =>
+                            filled ? (
+                              <rect key={`${rIdx}-${cIdx}`} x={cIdx} y={rIdx} width="1" height="1" fill="#0f172a" />
+                            ) : null
+                          )
+                        )}
+                      </svg>
+                    </div>
+
+                    <p className="text-[11px] text-slate-300 max-w-xs leading-relaxed">
+                      Pindai kode QRIS di atas melalui aplikasi e-Wallet atau Mobile Banking, lalu tekan tombol konfirmasi untuk membuka palang servo keluar.
+                    </p>
+                  </div>
+                )}
+
+                {/* Peringatan kesalahan / SALDO_KURANG saat konfirmasi pembayaran gagal */}
+                {iotPaymentError && (
+                  <div className="mt-4 rounded-2xl bg-rose-500/15 border border-rose-400/45 p-3.5 flex flex-col gap-2.5 text-left">
+                    <div className="flex items-start gap-2.5">
+                      <span className="material-symbols-outlined text-rose-400 text-[20px] shrink-0 mt-0.5">
+                        {iotPaymentError.isInsufficientBalance ? 'account_balance_wallet' : 'warning'}
+                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        {iotPaymentError.isInsufficientBalance && (
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-rose-200">
+                            SALDO KURANG — Palang Servo Tetap Tertutup
+                          </span>
+                        )}
+                        <span className="text-xs text-rose-100 leading-relaxed">{iotPaymentError.message}</span>
+                      </div>
+                    </div>
+
+                    {/* Tombol pemulihan cepat bila saldo kartu E-Toll kurang */}
+                    {iotPaymentError.isInsufficientBalance && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIotPaymentMethod('QRIS');
+                            setIotPaymentError(null);
+                          }}
+                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-100 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">qr_code_2</span>
+                          <span>Coba Bayar via QRIS</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate('/exit/failed', {
+                              state: {
+                                data: {
+                                  ...(iotPaymentError.raw || {}),
+                                  platNomor: pendingExit.platNomor,
+                                  totalBiaya: pendingExit.nominalTagihan,
+                                  durasiJam: Math.max(1, Math.ceil(Number(pendingExit.durasiMenit || 0) / 60)),
+                                },
+                                jenisKendaraan: jenis,
+                              },
+                            })
+                          }
+                          className="py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-200 text-[11px] font-semibold transition-all cursor-pointer"
+                        >
+                          Layar Gagal
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Tombol aksi utama untuk mengeksekusi POST /api/iot/confirm-exit-payment */}
+                <button
+                  type="button"
+                  onClick={handleConfirmIotPayment}
+                  disabled={isProcessingIotPayment}
+                  className={`mt-5 px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 font-bold text-sm tracking-wide uppercase cursor-pointer disabled:opacity-70 disabled:cursor-wait ${
+                    iotPaymentMethod === 'QRIS' ? 'kiosk-btn-entry' : 'kiosk-btn-exit'
+                  }`}
+                >
+                  <span className={`material-symbols-outlined text-[22px] ${isProcessingIotPayment ? 'animate-spin' : ''}`}>
+                    {isProcessingIotPayment
+                      ? 'progress_activity'
+                      : iotPaymentMethod === 'QRIS'
+                        ? 'qr_code_scanner'
+                        : 'contactless'}
+                  </span>
+                  <span>
+                    {isProcessingIotPayment
+                      ? 'Memverifikasi & Membuka Servo...'
+                      : iotPaymentMethod === 'QRIS'
+                        ? 'Konfirmasi Bayar QRIS'
+                        : 'Tap Kartu E-Toll'}
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal Pengaturan Alamat IP Edge ALPR Laptop */}
       {showConfigModal && (
