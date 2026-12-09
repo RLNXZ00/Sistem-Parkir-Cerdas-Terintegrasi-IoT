@@ -803,7 +803,7 @@ export default function DashboardManagementPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
           <div>
             {/* Judul Halaman Pengawasan Manajemen */}
-            <h1 className="text-4xl md:text-5xl font-bold text-on-surface tracking-tight font-['Space_Grotesk']">
+            <h1 className="text-4xl md:text-5xl font-bold text-on-surface tracking-tight font-sans">
               {t('mgmt.title', 'Management Oversight')}
             </h1>
             {/* Subjudul penjelasan ringkas halaman eksekutif */}

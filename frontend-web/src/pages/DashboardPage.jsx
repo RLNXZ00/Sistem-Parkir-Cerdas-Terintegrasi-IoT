@@ -56,6 +56,21 @@ export default function DashboardPage() {
   const [logs, setLogs] = useState([]);
   // Inisialisasi state isLoading bertipe boolean dengan nilai awal true
   const [isLoading, setIsLoading] = useState(true);
+  // Inisialisasi state selectedSlotId untuk menyimpan ID slot yang diklik agar pop-up kamera pemantau terbuka
+  const [selectedSlotId, setSelectedSlotId] = useState(null);
+  // Inisialisasi state status koneksi siaran langsung kamera Edge ALPR untuk modal kamera pemantau slot
+  const [slotCamAlprStatus, setSlotCamAlprStatus] = useState({ online: false, streamUrl: null, state: 'OFFLINE' });
+  // Inisialisasi state penanda galat stream MJPEG dan versi cache-buster untuk muat ulang feed kamera
+  const [slotCamStreamError, setSlotCamStreamError] = useState(false);
+  const [slotCamStreamVersion, setSlotCamStreamVersion] = useState(1);
+  // Inisialisasi state mode webcam perangkat lokal beserta pesan galat apabila izin kamera ditolak
+  const [useLocalWebcam, setUseLocalWebcam] = useState(false);
+  const [webcamError, setWebcamError] = useState('');
+  // Inisialisasi state jam waktu nyata untuk tampilan HUD CCTV di dalam pop-up kamera pemantau
+  const [camClock, setCamClock] = useState(() => new Date().toLocaleTimeString('id-ID'));
+  // Referensi elemen video dan objek MediaStream webcam agar kamera perangkat otomatis dimatikan saat pop-up ditutup
+  const webcamVideoRef = useRef(null);
+  const webcamStreamRef = useRef(null);
 
   // Inisialisasi state jenisAktif dengan jenis kendaraan tersimpan ('MOBIL' atau 'MOTOR')
   const [jenisAktif, setJenisAktif] = useState(() => bacaStatusPeta().jenis);
@@ -112,6 +127,103 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [fetchAll]);
 
+  // Fungsi pembantu untuk menghentikan seluruh track webcam lokal secara bersih
+  const stopLocalWebcam = useCallback(() => {
+    if (webcamStreamRef.current) {
+      webcamStreamRef.current.getTracks().forEach(track => track.stop());
+      webcamStreamRef.current = null;
+    }
+    if (webcamVideoRef.current) {
+      webcamVideoRef.current.srcObject = null;
+    }
+    setUseLocalWebcam(false);
+  }, []);
+
+  // Fungsi untuk membuka pop-up kamera pemantau untuk slot parkir tertentu
+  const openSlotCameraModal = (idSlot) => {
+    setWebcamError('');
+    setSlotCamStreamError(false);
+    setSlotCamStreamVersion(v => v + 1);
+    setSelectedSlotId(idSlot);
+  };
+
+  // Fungsi untuk menutup pop-up kamera pemantau sekaligus mematikan webcam lokal bila aktif
+  const closeSlotCameraModal = useCallback(() => {
+    stopLocalWebcam();
+    setWebcamError('');
+    setSelectedSlotId(null);
+  }, [stopLocalWebcam]);
+
+  // Fungsi untuk mengaktifkan atau mematikan kamera webcam perangkat di dalam pop-up pemantau slot
+  const toggleLocalWebcam = async () => {
+    if (useLocalWebcam) {
+      stopLocalWebcam();
+      setWebcamError('');
+      return;
+    }
+    setWebcamError('');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setWebcamError(lang === 'en' ? 'Camera API is not supported by this browser.' : 'Peramban ini tidak mendukung akses kamera webcam.');
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      webcamStreamRef.current = stream;
+      setUseLocalWebcam(true);
+    } catch {
+      setWebcamError(lang === 'en' ? 'Unable to access webcam. Check camera permission.' : 'Gagal mengakses webcam. Pastikan izin kamera diaktifkan dan tidak dipakai aplikasi lain.');
+    }
+  };
+
+  // Menyambungkan objek MediaStream ke elemen <video> setelah state useLocalWebcam aktif
+  useEffect(() => {
+    if (useLocalWebcam && webcamVideoRef.current && webcamStreamRef.current) {
+      webcamVideoRef.current.srcObject = webcamStreamRef.current;
+    }
+  }, [useLocalWebcam, selectedSlotId]);
+
+  // Mematikan webcam otomatis jika komponen DashboardPage di-unmount
+  useEffect(() => {
+    return () => {
+      if (webcamStreamRef.current) {
+        webcamStreamRef.current.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, []);
+
+  // Polling status layanan live stream kamera ALPR dan memperbarui jam HUD setiap detik selama pop-up terbuka
+  useEffect(() => {
+    if (!selectedSlotId) return;
+
+    const fetchAlprCameraStatus = async () => {
+      try {
+        const savedLaptopUrl = localStorage.getItem('spct_laptop_url') || '';
+        const query = savedLaptopUrl.trim() ? `?laptopUrl=${encodeURIComponent(savedLaptopUrl.trim())}` : '';
+        const res = await fetch(`${API_BASE}/api/gate/alpr-status${query}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          setSlotCamAlprStatus(data);
+        }
+      } catch {
+        setSlotCamAlprStatus({ online: false, streamUrl: null, state: 'OFFLINE' });
+      }
+    };
+
+    fetchAlprCameraStatus();
+    const alprTimer = setInterval(fetchAlprCameraStatus, 3000);
+    const clockTimer = setInterval(() => setCamClock(new Date().toLocaleTimeString('id-ID')), 1000);
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') closeSlotCameraModal();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      clearInterval(alprTimer);
+      clearInterval(clockTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedSlotId, closeSlotCameraModal]);
+
   // Menghitung jumlah total kapasitas slot parkir
   const totalSlot = slots.length || 0;
   // Menghitung jumlah slot dengan status TERISI
@@ -132,6 +244,18 @@ export default function DashboardPage() {
     const sensor = sensorList.find(s => s.slotDipantau?.idSlot === idSlot);
     return sensor ? sensor.statusSensor?.toUpperCase() : null;
   };
+
+  // Mengambil objek slot dan sensor terkini untuk slot yang sedang dipantau pada pop-up kamera
+  const selectedSlot = selectedSlotId ? slots.find(s => s.idSlot === selectedSlotId) || null : null;
+  const selectedSlotSensor = selectedSlot
+    ? sensorList.find(s => s.slotDipantau?.idSlot === selectedSlot.idSlot) || null
+    : null;
+  const selectedSlotDisplayCode = selectedSlot ? selectedSlot.idSlot.replace(/^M(\d+)/, 'B$1') : '';
+  const isSelectedSlotSensorOff = selectedSlot ? getSensorStatus(selectedSlot.idSlot) === 'OFF' : false;
+  const isSelectedAlprLive = Boolean(selectedSlot && !useLocalWebcam && slotCamAlprStatus?.online && slotCamAlprStatus?.streamUrl && !slotCamStreamError);
+  const selectedAlprFeedUrl = isSelectedAlprLive
+    ? `${slotCamAlprStatus.streamUrl}?cam=${encodeURIComponent(`CCTV-${selectedSlotDisplayCode}`)}&v=${slotCamStreamVersion}`
+    : null;
 
   // Fungsi pembantu pengecekan apakah status hardware bernilai 'ON'
   const isOn = (status) => status?.toUpperCase() === 'ON';
@@ -322,6 +446,11 @@ export default function DashboardPage() {
           from { opacity: 0; transform: translateY(4px); }
           to   { opacity: 1; transform: translateY(0); }
         }
+        @keyframes cctv-scan {
+          0%   { transform: translateY(-100%); }
+          100% { transform: translateY(600%); }
+        }
+        .cctv-scan-line { animation: cctv-scan 3.2s linear infinite; }
       `}</style>
 
       {/* Wadah utama halaman dashboard lapangan */}
@@ -451,10 +580,12 @@ export default function DashboardPage() {
                           const isAnomali = styleClass === SLOT_STYLES.ANOMALI;
                           const isSensorOff = getSensorStatus(slot.idSlot) === 'OFF';
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={slot.idSlot}
-                              title={`${slot.idSlot.replace(/^M(\d+)/, 'B$1')} — ${isSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(slot.statusSlot, lang)}${slot.kendaraanAktif ? ` | ${slot.kendaraanAktif.platNomor}` : ''}`}
-                              className={`group h-10 rounded flex items-center justify-center font-mono text-xs relative ${styleClass}`}
+                              onClick={() => openSlotCameraModal(slot.idSlot)}
+                              title={`${slot.idSlot.replace(/^M(\d+)/, 'B$1')} — ${isSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(slot.statusSlot, lang)}${slot.kendaraanAktif ? ` | ${slot.kendaraanAktif.platNomor}` : ''} (${lang === 'en' ? 'Click to open monitoring camera' : 'Klik untuk buka kamera pemantau'})`}
+                              className={`group h-10 rounded flex items-center justify-center font-mono text-xs relative cursor-pointer transition-all duration-150 hover:scale-[1.04] hover:ring-2 hover:ring-primary/50 focus:outline-none focus:ring-2 focus:ring-primary ${styleClass}`}
                             >
                               {/* Menampilkan kode slot motor dengan awalan B (misal M1-01 -> B1-01) */}
                               {slot.idSlot.replace(/^M(\d+)/, 'B$1')}
@@ -467,7 +598,7 @@ export default function DashboardPage() {
                               )}
                               {/* Kotak tooltip detail anomali saat hover */}
                               {isAnomali && (
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 bg-surface-container-high border border-alert-anomaly p-3 rounded shadow-lg hidden group-hover:block z-50 text-left">
+                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 bg-surface-container-high border border-alert-anomaly p-3 rounded shadow-lg hidden group-hover:block z-50 text-left pointer-events-none">
                                   <p className="text-xs text-alert-anomaly font-bold mb-1">
                                     {isSensorOff ? t('dash.sensorOfflineTitle', '⚠️ SENSOR IOT OFFLINE') : t('dash.slotAnomalyTitle', 'ANOMALI SLOT')}
                                   </p>
@@ -479,7 +610,7 @@ export default function DashboardPage() {
                                   ) : null}
                                 </div>
                               )}
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -575,81 +706,20 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Kolom Kanan: Panel Active Alerts dan Live Gate Monitor */}
+          {/* Kolom Kanan: Panel Live Gate Monitor */}
           <div className="col-span-12 xl:col-span-4 flex flex-col gap-4">
 
-            {/* Panel Active Alerts */}
-            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col flex-1">
-              <div className="flex justify-between items-center mb-4 border-b border-surface-variant pb-3">
-                <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-warning-reserved">warning</span>
-                  {t('dash.activeAlertsTitle', 'Active Alerts')}
-                </h2>
-                <span className="bg-warning-reserved/20 text-warning-reserved border border-warning-reserved/50 px-2 py-0.5 rounded text-xs font-bold">
-                  {logBelumDitangani} {t('dash.alertsCount', 'Alerts')}
-                </span>
-              </div>
-              <div className="flex flex-col gap-3 overflow-y-auto pr-1 max-h-72">
-                {isLoading ? (
-                  <p className="text-xs text-text-muted font-mono text-center py-6">{t('dash.loadingLogs', 'Memuat log...')}</p>
-                ) : logs.length === 0 ? (
-                  <div className="text-center py-8">
-                    <span className="material-symbols-outlined text-[40px] text-eco-success opacity-50 block mb-2">check_circle</span>
-                    <p className="text-xs text-text-muted font-mono">{t('dash.noActiveAnomaly', 'Tidak ada anomali aktif.')}</p>
-                  </div>
-                ) : (
-                  logs.slice(0, 10).map(log => {
-                    const resolved = log.statusResolusi === 'SELESAI_DIVALIDASI';
-                    return (
-                      <div
-                        key={log.idLog}
-                        className={`border-l-4 p-3 rounded shadow-sm transition-colors ${resolved
-                          ? 'bg-surface-container border-outline-variant opacity-60'
-                          : log.tingkatKeparahan === 'CRITICAL' ? 'bg-surface-container border-alert-anomaly' : 'bg-surface-container border-warning-reserved'
-                          }`}
-                      >
-                        <div className="flex justify-between items-start mb-1">
-                          <span className={`font-mono text-sm font-bold ${resolved ? 'text-on-surface-variant line-through' : (log.tingkatKeparahan === 'CRITICAL' ? 'text-alert-anomaly' : 'text-warning-reserved')}`}>
-                            {/* Menampilkan kode slot motor berawalan B pada active alerts */}
-                            {(log.slotTerkait?.idSlot || '-').replace(/^M(\d+)/, 'B$1')} — {translateLogEventType(log.jenisKejadian, lang)}
-                          </span>
-                          <span className="text-xs text-on-surface-variant font-mono">
-                            {new Date(log.waktuKejadian).toLocaleTimeString('id-ID')}
-                          </span>
-                        </div>
-                        <p className="text-xs text-on-surface">{translateLogDetail(log.catatanDetail, lang)}</p>
-
-                        <div className="flex items-center justify-between mt-2">
-                          <span className={`inline-block text-[10px] font-mono px-2 py-0.5 rounded border ${log.tingkatKeparahan === 'CRITICAL' ? 'text-red-400 border-red-700/40' : log.tingkatKeparahan === 'WARNING' ? 'text-[#ffd700] border-yellow-700/40' : 'text-[#5d8099] border-outline-variant'}`}>
-                            {log.tingkatKeparahan}
-                          </span>
-                          {(!resolved && log.tingkatKeparahan !== 'INFO') && (
-                            <button
-                              onClick={() => window.location.href = '/anomaly-logs'}
-                              className="px-3 py-1 bg-primary text-on-primary text-xs font-semibold rounded hover:bg-primary/90 transition-colors"
-                            >
-                              {t('dash.handleAnomaly', 'Tangani')}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
             {/* Panel Mini Live Gate Monitor */}
-            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
+            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col flex-1">
               <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2 mb-3">
                 <span className="material-symbols-outlined text-primary">videocam</span>
                 {t('dash.liveGateMonitor', 'Live Gate Monitor')}
               </h2>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 flex-1">
                 {sortedKameraList.length > 0 ? sortedKameraList.map(cam => {
                   const camOn = isOn(cam.statusKamera);
                   return (
-                    <div key={cam.idKamera} className={`relative bg-surface-container-lowest rounded overflow-hidden border aspect-video flex flex-col group transition-all duration-500 ${camOn ? 'border-surface-variant' : 'border-red-700/50 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
+                    <div key={cam.idKamera} className={`relative bg-surface-container-lowest rounded-lg overflow-hidden border min-h-[120px] h-full flex flex-col group transition-all duration-500 ${camOn ? 'border-surface-variant' : 'border-red-700/50 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
                       }`}>
                       <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
                         {!camOn
@@ -700,6 +770,207 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Pop-up Modal Kamera Pemantau Slot Parkir (muncul saat salah satu kotak slot pada peta diklik) */}
+      {selectedSlot && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={closeSlotCameraModal}
+        >
+          <div
+            className="w-full max-w-2xl bg-surface border border-outline-variant/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header Pop-up Kamera Pemantau Slot */}
+            <div className="px-5 py-4 border-b border-surface-variant flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">videocam</span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base text-on-surface truncate">
+                    {lang === 'en' ? `Monitoring Camera — Slot ${selectedSlotDisplayCode}` : `Kamera Pemantau — Slot ${selectedSlotDisplayCode}`}
+                  </h3>
+                  <p className="text-xs font-mono text-text-muted truncate">
+                    CCTV-{selectedSlotDisplayCode} · {t('dash.floor', 'Lantai')} {selectedSlot.lantai || lantaiTerpilih} · {translateVehicleType(getJenisSlot(selectedSlot), lang)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border ${
+                  isSelectedSlotSensorOff
+                    ? 'bg-red-500/15 text-red-500 border-red-500/40'
+                    : selectedSlot.statusSlot === 'TERISI'
+                      ? 'bg-eco-success/15 text-eco-success border-eco-success/40'
+                      : selectedSlot.statusSlot === 'DIPESAN'
+                        ? 'bg-warning-reserved/15 text-amber-500 border-warning-reserved/40'
+                        : 'bg-surface-container text-text-muted border-outline-variant'
+                }`}>
+                  {isSelectedSlotSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(selectedSlot.statusSlot, lang)}
+                </span>
+                <button
+                  type="button"
+                  onClick={closeSlotCameraModal}
+                  title={lang === 'en' ? 'Close' : 'Tutup'}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Layar Monitor Kamera Pemantau (16:9) */}
+            <div className="p-5 flex flex-col gap-4">
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0a1016] border border-outline-variant/40 shadow-inner">
+                {/* Sumber 1: Kamera Webcam Perangkat (jika diaktifkan petugas) */}
+                {useLocalWebcam ? (
+                  <video
+                    ref={webcamVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="absolute inset-0 w-full h-full object-cover bg-black"
+                  />
+                ) : isSelectedAlprLive ? (
+                  /* Sumber 2: Siaran Langsung MJPEG dari Layanan Kamera ALPR */
+                  <img
+                    src={selectedAlprFeedUrl}
+                    alt={`CCTV Slot ${selectedSlotDisplayCode}`}
+                    onError={() => setSlotCamStreamError(true)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black"
+                  />
+                ) : (
+                  /* Sumber 3: Layar Pantau CCTV Simulasi / Siaga dengan Grid & Garis Pemindai */
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#0f1c24] via-[#0a1016] to-[#0c1a16] flex flex-col items-center justify-center p-6 text-center">
+                    {/* Pola grid halus khas monitor CCTV */}
+                    <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+                    {/* Animasi garis pindai horizontal */}
+                    {!isSelectedSlotSensorOff && (
+                      <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-emerald-400/10 to-transparent cctv-scan-line pointer-events-none" />
+                    )}
+
+                    {/* Konten tengah monitor sesuai status slot terkini */}
+                    <div className="relative z-10 flex flex-col items-center gap-2">
+                      <span className={`material-symbols-outlined text-[54px] ${
+                        isSelectedSlotSensorOff
+                          ? 'text-red-500/80'
+                          : selectedSlot.statusSlot === 'TERISI'
+                            ? 'text-emerald-400/90'
+                            : selectedSlot.statusSlot === 'DIPESAN'
+                              ? 'text-amber-400/90'
+                              : 'text-sky-400/60'
+                      }`}>
+                        {isSelectedSlotSensorOff
+                          ? 'videocam_off'
+                          : selectedSlot.statusSlot === 'TERISI'
+                            ? (getJenisSlot(selectedSlot) === 'MOTOR' ? 'two_wheeler' : 'directions_car')
+                            : selectedSlot.statusSlot === 'DIPESAN'
+                              ? 'schedule'
+                              : 'videocam'}
+                      </span>
+                      <p className="font-mono text-sm font-bold tracking-wider text-white">
+                        {isSelectedSlotSensorOff
+                          ? (lang === 'en' ? 'IOT SENSOR SIGNAL LOST' : 'SINYAL SENSOR IOT TERPUTUS')
+                          : selectedSlot.statusSlot === 'TERISI'
+                            ? (selectedSlot.kendaraanAktif?.platNomor || (lang === 'en' ? 'VEHICLE DETECTED IN SLOT' : 'KENDARAAN TERDETEKSI DI SLOT'))
+                            : selectedSlot.statusSlot === 'DIPESAN'
+                              ? (lang === 'en' ? 'SLOT RESERVED — AWAITING ARRIVAL' : 'SLOT DIPESAN — MENUNGGU KENDARAAN')
+                              : (lang === 'en' ? 'SLOT VACANT — AREA MONITORED' : 'SLOT KOSONG — AREA TERPANTAU')}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-400 max-w-md">
+                        {lang === 'en'
+                          ? 'ALPR live feed is currently standby. Click "Enable Webcam" below to preview using this device camera.'
+                          : 'Feed kamera ALPR sedang siaga. Klik "Aktifkan Webcam" di bawah untuk memantau langsung dengan kamera perangkat.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* HUD Atas Monitor CCTV */}
+                <div className="absolute top-0 inset-x-0 px-4 py-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between z-10 pointer-events-none">
+                  <span className="font-mono text-xs font-semibold text-white/95 drop-shadow">
+                    CAM_{selectedSlotDisplayCode}
+                  </span>
+                  <span className="font-mono text-xs text-white bg-black/55 px-2 py-0.5 rounded border border-white/10">
+                    {camClock}
+                  </span>
+                </div>
+              </div>
+
+              {/* Pesan galat apabila webcam lokal gagal diakses */}
+              {webcamError && (
+                <div className="px-3.5 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-mono flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px]">error</span>
+                  <span>{webcamError}</span>
+                </div>
+              )}
+
+              {/* Ringkasan Telemetri Slot Terpilih */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                  <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Slot Code' : 'Kode Slot'}</span>
+                  <span className="font-bold text-on-surface text-sm">{selectedSlotDisplayCode}</span>
+                </div>
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                  <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Vehicle Plate' : 'Plat Nomor'}</span>
+                  <span className="font-bold text-primary text-sm truncate block">{selectedSlot.kendaraanAktif?.platNomor || '-'}</span>
+                </div>
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                  <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'IoT Sensor' : 'Sensor IoT'}</span>
+                  <span className={`font-bold text-sm ${isSelectedSlotSensorOff ? 'text-red-500' : 'text-eco-success'}`}>
+                    {selectedSlotSensor ? (isSelectedSlotSensorOff ? 'OFFLINE' : 'ONLINE') : 'N/A'}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                  <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Zone' : 'Zona'}</span>
+                  <span className="font-bold text-on-surface text-sm">
+                    {t('dash.floor', 'Lt.')} {selectedSlot.lantai || lantaiTerpilih} · {translateVehicleType(getJenisSlot(selectedSlot), lang)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Aksi Pop-up Kamera Pemantau */}
+            <div className="px-5 py-3.5 border-t border-surface-variant bg-surface-container/40 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleLocalWebcam}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
+                    useLocalWebcam
+                      ? 'bg-red-500/15 text-red-500 border-red-500/40 hover:bg-red-500/25'
+                      : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">{useLocalWebcam ? 'videocam_off' : 'videocam'}</span>
+                  {useLocalWebcam
+                    ? (lang === 'en' ? 'Stop Webcam' : 'Matikan Webcam')
+                    : (lang === 'en' ? 'Enable Webcam' : 'Aktifkan Webcam')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlotCamStreamError(false);
+                    setSlotCamStreamVersion(v => v + 1);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-surface-container text-on-surface border border-outline-variant/50 hover:bg-surface-variant transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  {lang === 'en' ? 'Reload Feed' : 'Muat Ulang'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={closeSlotCameraModal}
+                className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-surface-container-high text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
+              >
+                {lang === 'en' ? 'Close' : 'Tutup'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }
