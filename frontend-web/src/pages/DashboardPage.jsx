@@ -1,5 +1,7 @@
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk penanganan state lokal, referensi mutasi, dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
+// Import pustaka qrcode untuk menghasilkan QR Code pairing kamera browser HP secara instan
+import QRCode from 'qrcode';
 // Import komponen AppLayout sebagai kerangka tata letak halaman standar SPCT
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi label dan teks
@@ -15,6 +17,13 @@ import {
 
 // Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
 const API_BASE = 'http://localhost:8081';
+// Base URL aman untuk relay kamera HP (menggunakan proxy HTTPS Vite saat berjalan di HTTPS/LAN agar bebas mixed-content)
+const SLOT_CAM_API =
+  typeof window !== 'undefined' &&
+  window.location.protocol === 'http:' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? API_BASE
+    : '';
 
 // Objek pemetaan kelas CSS untuk status masing-masing slot parkir
 const SLOT_STYLES = {
@@ -66,6 +75,14 @@ export default function DashboardPage() {
   // Inisialisasi state mode webcam perangkat lokal beserta pesan galat apabila izin kamera ditolak
   const [useLocalWebcam, setUseLocalWebcam] = useState(false);
   const [webcamError, setWebcamError] = useState('');
+  // State kamera HP (Opsi 2: langsung dari browser HP via relay Spring Boot)
+  const [phoneCamStatus, setPhoneCamStatus] = useState({ online: false, lanIp: '' });
+  const [phoneCamStreamError, setPhoneCamStreamError] = useState(false);
+  const [showPhoneConnectBox, setShowPhoneConnectBox] = useState(false);
+  const [phoneQrDataUrl, setPhoneQrDataUrl] = useState('');
+  const [copiedPhoneUrl, setCopiedPhoneUrl] = useState(false);
+  const [activePhoneSlots, setActivePhoneSlots] = useState([]);
+  const prevPhoneOnlineRef = useRef(false);
   // Inisialisasi state jam waktu nyata untuk tampilan HUD CCTV di dalam pop-up kamera pemantau
   const [camClock, setCamClock] = useState(() => new Date().toLocaleTimeString('id-ID'));
   // Referensi elemen video dan objek MediaStream webcam agar kamera perangkat otomatis dimatikan saat pop-up ditutup
@@ -112,6 +129,18 @@ export default function DashboardPage() {
       if (sensorRes.ok) setSensorList(await sensorRes.json());
       // Memperbarui state logs jika respons berhasil
       if (logsRes.ok) setLogs(await logsRes.json());
+      // Cek daftar slot yang sedang terhubung dengan kamera HP aktif (opsional, non-blocking)
+      try {
+        const activePhoneRes = await fetch(`${SLOT_CAM_API}/api/slot-camera/active`, { cache: 'no-store' });
+        if (activePhoneRes.ok) {
+          const activeData = await activePhoneRes.json();
+          if (Array.isArray(activeData.activeSlots)) {
+            setActivePhoneSlots(activeData.activeSlots);
+          }
+        }
+      } catch {
+        // Abaikan jika backend belum di-restart dengan endpoint slot-camera
+      }
     } catch {
       // Menangkap galat jika salah satu endpoint belum siap
     } finally {
@@ -143,6 +172,10 @@ export default function DashboardPage() {
   const openSlotCameraModal = (idSlot) => {
     setWebcamError('');
     setSlotCamStreamError(false);
+    setPhoneCamStreamError(false);
+    setShowPhoneConnectBox(false);
+    setCopiedPhoneUrl(false);
+    prevPhoneOnlineRef.current = false;
     setSlotCamStreamVersion(v => v + 1);
     setSelectedSlotId(idSlot);
   };
@@ -151,6 +184,7 @@ export default function DashboardPage() {
   const closeSlotCameraModal = useCallback(() => {
     stopLocalWebcam();
     setWebcamError('');
+    setShowPhoneConnectBox(false);
     setSelectedSlotId(null);
   }, [stopLocalWebcam]);
 
@@ -209,8 +243,30 @@ export default function DashboardPage() {
       }
     };
 
+    const fetchPhoneCameraStatus = async () => {
+      try {
+        const res = await fetch(`${SLOT_CAM_API}/api/slot-camera/${encodeURIComponent(selectedSlotId)}/status`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const nowOnline = Boolean(data.online);
+          if (nowOnline && !prevPhoneOnlineRef.current) {
+            setPhoneCamStreamError(false);
+            setSlotCamStreamVersion(v => v + 1);
+            setShowPhoneConnectBox(false);
+          }
+          prevPhoneOnlineRef.current = nowOnline;
+          setPhoneCamStatus({ online: nowOnline, lanIp: data.lanIp || '' });
+        }
+      } catch {
+        prevPhoneOnlineRef.current = false;
+        setPhoneCamStatus(prev => ({ ...prev, online: false }));
+      }
+    };
+
     fetchAlprCameraStatus();
+    fetchPhoneCameraStatus();
     const alprTimer = setInterval(fetchAlprCameraStatus, 3000);
+    const phoneTimer = setInterval(fetchPhoneCameraStatus, 2000);
     const clockTimer = setInterval(() => setCamClock(new Date().toLocaleTimeString('id-ID')), 1000);
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') closeSlotCameraModal();
@@ -219,6 +275,7 @@ export default function DashboardPage() {
 
     return () => {
       clearInterval(alprTimer);
+      clearInterval(phoneTimer);
       clearInterval(clockTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -252,10 +309,39 @@ export default function DashboardPage() {
     : null;
   const selectedSlotDisplayCode = selectedSlot ? selectedSlot.idSlot.replace(/^M(\d+)/, 'B$1') : '';
   const isSelectedSlotSensorOff = selectedSlot ? getSensorStatus(selectedSlot.idSlot) === 'OFF' : false;
-  const isSelectedAlprLive = Boolean(selectedSlot && !useLocalWebcam && slotCamAlprStatus?.online && slotCamAlprStatus?.streamUrl && !slotCamStreamError);
+  const isSelectedPhoneCamLive = Boolean(selectedSlot && !useLocalWebcam && phoneCamStatus.online && !phoneCamStreamError);
+  const selectedPhoneFeedUrl = isSelectedPhoneCamLive
+    ? `${SLOT_CAM_API}/api/slot-camera/${encodeURIComponent(selectedSlot.idSlot)}/stream?v=${slotCamStreamVersion}`
+    : null;
+  const isSelectedAlprLive = Boolean(selectedSlot && !useLocalWebcam && !isSelectedPhoneCamLive && slotCamAlprStatus?.online && slotCamAlprStatus?.streamUrl && !slotCamStreamError);
   const selectedAlprFeedUrl = isSelectedAlprLive
     ? `${slotCamAlprStatus.streamUrl}?cam=${encodeURIComponent(`CCTV-${selectedSlotDisplayCode}`)}&v=${slotCamStreamVersion}`
     : null;
+
+  // URL HTTPS untuk dibuka di browser HP (otomatis memakai IP Wi-Fi LAN laptop dari backend)
+  const phoneConnectHost = phoneCamStatus.lanIp && phoneCamStatus.lanIp !== '127.0.0.1'
+    ? phoneCamStatus.lanIp
+    : (typeof window !== 'undefined' ? window.location.hostname : 'localhost');
+  const phoneConnectPort = typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : ':5173';
+  const phoneConnectUrl = selectedSlot
+    ? `https://${phoneConnectHost}${phoneConnectPort}/cam-hp?slot=${encodeURIComponent(selectedSlot.idSlot)}`
+    : '';
+
+  // Membuat gambar QR Code setiap kali panel Hubungkan Kamera HP dibuka
+  useEffect(() => {
+    if (!showPhoneConnectBox || !phoneConnectUrl) return;
+    let cancelled = false;
+    QRCode.toDataURL(phoneConnectUrl, { width: 168, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setPhoneQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setPhoneQrDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPhoneConnectBox, phoneConnectUrl]);
 
   // Fungsi pembantu pengecekan apakah status hardware bernilai 'ON'
   const isOn = (status) => status?.toUpperCase() === 'ON';
@@ -589,6 +675,16 @@ export default function DashboardPage() {
                             >
                               {/* Menampilkan kode slot motor dengan awalan B (misal M1-01 -> B1-01) */}
                               {slot.idSlot.replace(/^M(\d+)/, 'B$1')}
+                              {/* Indikator kamera HP aktif bila slot ini sedang dipantau langsung lewat HP */}
+                              {!isSensorOff && activePhoneSlots.includes(slot.idSlot.toUpperCase()) && (
+                                <span
+                                  title={lang === 'en' ? 'Phone camera live' : 'Kamera HP aktif'}
+                                  className="absolute -top-1 -right-1 flex h-2.5 w-2.5"
+                                >
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-black"></span>
+                                </span>
+                              )}
                               {/* Indikator berdenyut jika sensor IoT slot sedang offline */}
                               {isSensorOff && (
                                 <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
@@ -823,8 +919,16 @@ export default function DashboardPage() {
             {/* Layar Monitor Kamera Pemantau (16:9) */}
             <div className="p-5 flex flex-col gap-4">
               <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0a1016] border border-outline-variant/40 shadow-inner">
-                {/* Sumber 1: Kamera Webcam Perangkat (jika diaktifkan petugas) */}
-                {useLocalWebcam ? (
+                {/* Sumber 1: Siaran Langsung Kamera Browser HP (Opsi 2 — prioritas utama bila terhubung) */}
+                {isSelectedPhoneCamLive ? (
+                  <img
+                    src={selectedPhoneFeedUrl}
+                    alt={`Kamera HP Slot ${selectedSlotDisplayCode}`}
+                    onError={() => setPhoneCamStreamError(true)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black"
+                  />
+                ) : useLocalWebcam ? (
+                  /* Sumber 2: Kamera Webcam Perangkat (jika diaktifkan petugas) */
                   <video
                     ref={webcamVideoRef}
                     autoPlay
@@ -833,7 +937,7 @@ export default function DashboardPage() {
                     className="absolute inset-0 w-full h-full object-cover bg-black"
                   />
                 ) : isSelectedAlprLive ? (
-                  /* Sumber 2: Siaran Langsung MJPEG dari Layanan Kamera ALPR */
+                  /* Sumber 3: Siaran Langsung MJPEG dari Layanan Kamera ALPR */
                   <img
                     src={selectedAlprFeedUrl}
                     alt={`CCTV Slot ${selectedSlotDisplayCode}`}
@@ -880,8 +984,8 @@ export default function DashboardPage() {
                       </p>
                       <p className="font-mono text-[11px] text-slate-400 max-w-md">
                         {lang === 'en'
-                          ? 'ALPR live feed is currently standby. Click "Enable Webcam" below to preview using this device camera.'
-                          : 'Feed kamera ALPR sedang siaga. Klik "Aktifkan Webcam" di bawah untuk memantau langsung dengan kamera perangkat.'}
+                          ? 'Click "Connect Phone Camera" below to stream directly from a phone browser, or click "Enable Webcam".'
+                          : 'Klik "Hubungkan Kamera HP" di bawah untuk streaming langsung dari browser HP, atau klik "Aktifkan Webcam".'}
                       </p>
                     </div>
                   </div>
@@ -897,6 +1001,46 @@ export default function DashboardPage() {
                   </span>
                 </div>
               </div>
+
+              {/* Panel QR Code & Tautan untuk Menghubungkan Kamera Browser HP (Opsi 2) */}
+              {showPhoneConnectBox && (
+                <div className="rounded-xl bg-surface-container border border-emerald-500/35 p-4 flex flex-col sm:flex-row items-center gap-4">
+                  {phoneQrDataUrl && (
+                    <div className="p-2 bg-white rounded-xl shrink-0 shadow">
+                      <img src={phoneQrDataUrl} alt="QR Kamera HP" className="w-32 h-32 block" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0 flex flex-col gap-2 text-left">
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-emerald-500 text-[18px]">smartphone</span>
+                      <span className="font-bold text-xs text-on-surface">
+                        {lang === 'en' ? `Connect Phone Browser — Slot ${selectedSlotDisplayCode}` : `Hubungkan Browser HP — Slot ${selectedSlotDisplayCode}`}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-muted leading-relaxed">
+                      {lang === 'en'
+                        ? 'Scan this QR code (or open the HTTPS link below) on your phone browser on the same Wi-Fi. Accept the local HTTPS prompt once, then allow camera access.'
+                        : 'Scan QR Code ini (atau buka tautan HTTPS di bawah) lewat browser HP di Wi-Fi yang sama. Jika muncul peringatan sertifikat HTTPS lokal, pilih Lanjutkan → Izinkan Kamera.'}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 text-[11px] font-mono bg-bg-primary text-emerald-500 px-2.5 py-1.5 rounded-lg border border-outline-variant/40 truncate">
+                        {phoneConnectUrl}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(phoneConnectUrl);
+                          setCopiedPhoneUrl(true);
+                          setTimeout(() => setCopiedPhoneUrl(false), 2000);
+                        }}
+                        className="px-3 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 cursor-pointer"
+                      >
+                        {copiedPhoneUrl ? (lang === 'en' ? 'Copied' : 'Tersalin') : (lang === 'en' ? 'Copy' : 'Salin')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Pesan galat apabila webcam lokal gagal diakses */}
               {webcamError && (
@@ -933,31 +1077,48 @@ export default function DashboardPage() {
 
             {/* Footer Aksi Pop-up Kamera Pemantau */}
             <div className="px-5 py-3.5 border-t border-surface-variant bg-surface-container/40 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setShowPhoneConnectBox(v => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
+                    isSelectedPhoneCamLive
+                      ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/40 hover:bg-emerald-500/25'
+                      : showPhoneConnectBox
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">smartphone</span>
+                  {isSelectedPhoneCamLive
+                    ? (lang === 'en' ? 'Phone Live (QR)' : 'Kamera HP Aktif (QR)')
+                    : (lang === 'en' ? 'Connect Phone Camera' : 'Hubungkan Kamera HP')}
+                </button>
                 <button
                   type="button"
                   onClick={toggleLocalWebcam}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
                     useLocalWebcam
                       ? 'bg-red-500/15 text-red-500 border-red-500/40 hover:bg-red-500/25'
-                      : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                      : 'bg-surface-container text-on-surface border-outline-variant/50 hover:bg-surface-variant'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[16px]">{useLocalWebcam ? 'videocam_off' : 'videocam'}</span>
                   {useLocalWebcam
                     ? (lang === 'en' ? 'Stop Webcam' : 'Matikan Webcam')
-                    : (lang === 'en' ? 'Enable Webcam' : 'Aktifkan Webcam')}
+                    : (lang === 'en' ? 'Webcam' : 'Webcam')}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setSlotCamStreamError(false);
+                    setPhoneCamStreamError(false);
                     setSlotCamStreamVersion(v => v + 1);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-surface-container text-on-surface border border-outline-variant/50 hover:bg-surface-variant transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">refresh</span>
-                  {lang === 'en' ? 'Reload Feed' : 'Muat Ulang'}
+                  {lang === 'en' ? 'Reload' : 'Muat Ulang'}
                 </button>
               </div>
               <button

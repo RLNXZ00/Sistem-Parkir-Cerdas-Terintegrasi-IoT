@@ -30,6 +30,8 @@ import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 // Import halaman PanduanPage untuk petunjuk operasional dan standar prosedur (SOP)
 import PanduanPage from './pages/PanduanPage';
+// Import halaman PhoneCameraPage untuk menghubungkan kamera browser HP langsung ke slot pemantau
+import PhoneCameraPage from './pages/PhoneCameraPage';
 
 // Komponen pembantu internal untuk menyinkronkan tema dan bahasa sesuai akun/peran setiap kali rute berpindah
 function RoutePreferencesSync() {
@@ -85,6 +87,9 @@ export default function App() {
 
             {/* Rute halaman pengaturan konfigurasi sistem dan akun */}
             <Route path="/settings" element={<SettingsPage />} />
+
+            {/* Rute khusus kamera browser HP untuk pemantauan slot real-time tanpa aplikasi tambahan */}
+            <Route path="/cam-hp" element={<PhoneCameraPage />} />
 
             {/* Rute fallback untuk mengarahkan rute yang tidak dikenal kembali ke halaman login */}
             <Route path="*" element={<Navigate to="/" replace />} />
