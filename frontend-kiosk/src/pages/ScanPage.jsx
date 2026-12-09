@@ -1,11 +1,13 @@
 // Import hook useNavigate dari react-router-dom untuk navigasi antar halaman
 import { useNavigate } from 'react-router-dom';
-// Import hook useCallback, useRef, dan useState dari react untuk mengelola state dan status ALPR
-import { useCallback, useRef, useState } from 'react';
+// Import hook useCallback, useEffect, useRef, dan useState dari react untuk mengelola state, polling IoT, dan status ALPR
+import { useCallback, useEffect, useRef, useState } from 'react';
 // Import komponen JenisKendaraanToggle dari folder components untuk tombol pengubah tipe kendaraan
 import JenisKendaraanToggle from '../components/JenisKendaraanToggle';
 // Import komponen AlprLiveFeed untuk menampilkan siaran langsung kamera dari alpr_microservice.py
 import AlprLiveFeed from '../components/AlprLiveFeed';
+// Import komponen IotModeBanner untuk menampilkan indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi MQTT
+import IotModeBanner from '../components/IotModeBanner';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
 
@@ -31,6 +33,127 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   const [laptopUrl, setLaptopUrl] = useState(() => localStorage.getItem('spct_laptop_url') || '');
   // State untuk menampilkan modal konfigurasi IP laptop
   const [showConfigModal, setShowConfigModal] = useState(false);
+
+  // State status integrasi diorama IoT (mode FULL_APP / IOT_DIORAMA, status MQTT, dan status penuh per kategori)
+  const [iotStatus, setIotStatus] = useState({
+    mode: 'FULL_APP',
+    mqttConnected: false,
+    fullMobil: false,
+    fullMotor: false,
+  });
+  // Referensi ID event tombol masuk fisik terakhir yang sudah diproses agar tidak memicu navigasi ulang
+  const lastHandledEventIdRef = useRef(null);
+  // Referensi penanda bahwa baseline eventId awal saat halaman dibuka telah dicatat
+  const hasInitializedEntryRef = useRef(false);
+
+  // Callback memoize untuk menerima pembaruan status mode IoT dari komponen IotModeBanner
+  const handleIotStatusChange = useCallback((statusObj) => {
+    setIotStatus(statusObj);
+  }, []);
+
+  // Mengevaluasi apakah sistem saat ini berjalan dalam mode perangkat fisik Diorama IoT
+  const isIotDiorama = iotStatus.mode === 'IOT_DIORAMA';
+  // Mengevaluasi apakah slot fisik diorama untuk kategori kendaraan aktif sudah penuh (0/2 tersedia)
+  const isDioramaFull = isIotDiorama && (isMotor ? iotStatus.fullMotor : iotStatus.fullMobil);
+
+  // Hook useEffect untuk melakukan polling event tombol masuk fisik (GET /api/iot/last-entry) tiap 1500 ms saat mode IOT_DIORAMA
+  useEffect(() => {
+    // Jika bukan mode IOT_DIORAMA, bersihkan baseline referensi dan hentikan polling
+    if (!isIotDiorama) {
+      hasInitializedEntryRef.current = false;
+      lastHandledEventIdRef.current = null;
+      return;
+    }
+
+    // Penanda siklus hidup efek agar tidak memperbarui state setelah unmount
+    let isMounted = true;
+    // Reset baseline setiap kali kategori gerbang (MOBIL/MOTOR) berganti agar event lama tidak terpicu ulang
+    hasInitializedEntryRef.current = false;
+    lastHandledEventIdRef.current = null;
+
+    // Deklarasi fungsi asinkron pollLastEntry untuk membaca event masuk terbaru dari tombol fisik ESP32
+    const pollLastEntry = async () => {
+      try {
+        // Mengirimkan permintaan HTTP GET tanpa cache ke endpoint event masuk diorama backend
+        const res = await fetch('/api/iot/last-entry', { cache: 'no-store' });
+        // Abaikan bila endpoint gagal atau komponen sudah dilepas
+        if (!res.ok || !isMounted) return;
+        // Mengurai payload JSON event masuk terakhir
+        const entry = await res.json();
+        // Membaca nilai eventId dari respons backend
+        const currentEventId = entry?.eventId ?? null;
+
+        // Pada eksekusi polling pertama saat halaman dibuka, simpan eventId awal sebagai baseline tanpa navigasi
+        if (!hasInitializedEntryRef.current) {
+          hasInitializedEntryRef.current = true;
+          lastHandledEventIdRef.current = currentEventId;
+          return;
+        }
+
+        // Abaikan apabila belum ada event baru atau eventId sudah pernah ditangani
+        if (!currentEventId || currentEventId === lastHandledEventIdRef.current) {
+          return;
+        }
+
+        // Menentukan kategori kendaraan dari event (berdasarkan jenisKendaraan atau indeks gate 1=MOBIL, 2=MOTOR)
+        const eventJenis = entry.jenisKendaraan
+          ? String(entry.jenisKendaraan).toUpperCase()
+          : (entry.gate === 2 ? 'MOTOR' : (entry.gate === 1 ? 'MOBIL' : ''));
+
+        // Abaikan event apabila bukan ditujukan untuk jenis gerbang Kiosk yang sedang dibuka
+        if (eventJenis && eventJenis !== jenis.toUpperCase()) {
+          return;
+        }
+
+        // Simpan eventId baru sebagai telah diproses agar tidak memicu reaksi berulang
+        lastHandledEventIdRef.current = currentEventId;
+
+        // Jika status alokasi tombol fisik SUKSES, arahkan otomatis ke halaman alokasi slot rute A*
+        if (entry.status === 'SUKSES' && entry.slotDialokasikan) {
+          setErrorMsg(null);
+          navigate('/allocating', {
+            state: {
+              platNomor: entry.platNomor || 'DIORAMA',
+              jenisKendaraan: jenis,
+              slotDialokasikan: entry.slotDialokasikan,
+              lantaiSlot: entry.lantaiSlot || null,
+              gate: entry.gate || (isMotor ? 2 : 1),
+              slotData: {
+                idSlotDialokasikan: entry.slotDialokasikan,
+                urutan: Array.isArray(entry.jalurRuteGraf) ? entry.jalurRuteGraf : [],
+              },
+              fromIotButton: true,
+            },
+          });
+          return;
+        }
+
+        // Jika status adalah penolakan (BASEMENT_PENUH, KENDARAAN_SUDAH_DI_DALAM, TIMEOUT, atau error lainnya)
+        if (entry.status && entry.status !== 'SUKSES') {
+          // Tampilkan pesan penolakan dari backend langsung pada kotak peringatan merah tanpa membuka halaman alokasi
+          setErrorMsg(
+            entry.pesan ||
+              (entry.status === 'BASEMENT_PENUH'
+                ? `PARKIR PENUH (0/2 SLOT TERSEDIA) — Seluruh slot fisik ${isMotor ? 'Motor' : 'Mobil'} sedang terisi.`
+                : `Akses gerbang masuk fisik ditolak (${entry.status}).`)
+          );
+        }
+      } catch {
+        // Abaikan kegagalan sementara saat polling background agar tidak mengganggu antarmuka
+      }
+    };
+
+    // Panggil inisialisasi baseline segera saat mode IOT_DIORAMA aktif
+    pollLastEntry();
+    // Jadwalkan polling periodik setiap 1500 ms sesuai spesifikasi kontrak Peran 3
+    const intervalId = setInterval(pollLastEntry, 1500);
+
+    // Membersihkan interval dan menandai unmount saat halaman ditutup atau dependensi berubah
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [isIotDiorama, jenis, isMotor, navigate]);
 
   // Referensi status koneksi alpr_microservice.py
   const alprStatusRef = useRef({ checked: false, online: false, cameraOpen: false });
@@ -247,8 +370,11 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           </div>
         </div>
 
-        {/* Kontrol konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
+        {/* Kontrol indikator mode IoT, konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Lencana indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi broker MQTT */}
+          <IotModeBanner jenis={jenis} onStatusChange={handleIotStatusChange} />
+
           {scanMode === 'ALPR' && (
             <button
               type="button"
@@ -281,7 +407,26 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
       </header>
 
       {/* Konten utama kartu terminal kiosk */}
-      <main className="flex-1 flex items-center justify-center px-6 py-8 relative z-10">
+      <main className="flex-1 flex flex-col items-center justify-center gap-4 px-6 py-8 relative z-10">
+        {/* Banner peringatan kapasitas penuh khusus saat mode IOT_DIORAMA dan slot fisik kategori aktif terisi 2/2 */}
+        {isDioramaFull && (
+          <div className="w-full max-w-[540px] rounded-2xl bg-rose-500/15 border border-rose-400/50 px-5 py-3.5 flex items-center gap-3.5 shadow-[0_0_32px_rgba(244,63,94,0.28)] backdrop-blur-xl animate-pulse">
+            {/* Ikon peringatan parkir penuh */}
+            <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[24px] text-rose-300">block</span>
+            </div>
+            {/* Teks informasi parkir penuh 0/2 slot tersedia */}
+            <div className="flex flex-col text-left leading-snug">
+              <span className="text-sm font-extrabold tracking-wider uppercase text-rose-200">
+                PARKIR PENUH (0/2 SLOT TERSEDIA)
+              </span>
+              <span className="text-xs text-rose-200/80">
+                Seluruh slot fisik {isMotor ? 'Motor' : 'Mobil'} pada diorama telah terisi. Mohon tunggu kendaraan keluar.
+              </span>
+            </div>
+          </div>
+        )}
+
         <div className="kiosk-surface relative w-full max-w-[540px] rounded-3xl p-8 flex flex-col items-center overflow-hidden">
           {/* Aksen garis tipis bercahaya di bagian atas kartu */}
           <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
@@ -338,12 +483,16 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           <div className="text-center flex flex-col gap-5 w-full">
             <div>
               <h1 className="text-4xl font-extrabold tracking-tight text-white">
-                {isScanning ? scanStatusText : 'SILAKAN MAJU'}
+                {isScanning ? scanStatusText : (isDioramaFull ? 'PARKIR PENUH' : 'SILAKAN MAJU')}
               </h1>
               <p className="text-xs text-slate-400 mt-1.5">
                 {isScanning
                   ? 'Mohon tunggu, sistem sedang memverifikasi kendaraan Anda'
-                  : 'Posisikan kendaraan di depan kamera lalu tekan tombol pemindaian'}
+                  : isDioramaFull
+                    ? `Kapasitas diorama ${isMotor ? 'Motor' : 'Mobil'} penuh (0/2 slot tersedia)`
+                    : isIotDiorama
+                      ? 'Tekan Push Button fisik pada Diorama ESP32 atau tekan tombol pemindaian di bawah'
+                      : 'Posisikan kendaraan di depan kamera lalu tekan tombol pemindaian'}
               </p>
             </div>
 
