@@ -7,6 +7,7 @@ REM =========================================================================
 REM Mendukung 2 cara pemakaian:
 REM   1) Interaktif (klik ganda / tanpa argumen): switch_mode.bat
 REM   2) Cepat via argumen terminal:
+REM        switch_mode.bat mqtt     -> Jalankan Mosquitto (D:\mosquitto_lokal.conf)
 REM        switch_mode.bat full     -> Pindah ke Mode Aplikasi Penuh (FULL_APP)
 REM        switch_mode.bat iot      -> Pindah ke Mode Diorama IoT 4 Slot (IOT_DIORAMA)
 REM        switch_mode.bat status   -> Tampilkan status mode, MQTT, dan 4 sensor
@@ -14,8 +15,11 @@ REM        switch_mode.bat reset    -> Reset bersih 4 slot fisik & filler dioram
 REM =========================================================================
 
 set "BACKEND_URL=http://localhost:8081"
+set "MOSQUITTO_EXE=C:\Program Files\mosquitto\mosquitto.exe"
+set "MOSQUITTO_CONF=D:\mosquitto_lokal.conf"
 
 REM Cek apakah pengguna memanggil skrip dengan argumen langsung
+if /I "%~1"=="mqtt"   goto :CLI_MQTT
 if /I "%~1"=="full"   goto :CLI_FULL
 if /I "%~1"=="iot"    goto :CLI_IOT
 if /I "%~1"=="status" goto :CLI_STATUS
@@ -26,6 +30,7 @@ cls
 echo =========================================================================
 echo   SPCT IoT - KONTROL SWITCH MODE SIMULASI ^& DIORAMA HARDWARE (ESP32)
 echo   Backend Target: %BACKEND_URL%
+echo   Mosquitto Conf: %MOSQUITTO_CONF%
 echo =========================================================================
 echo.
 echo   [1] Aktifkan Mode Aplikasi Penuh   (FULL_APP - Tanpa Hardware)
@@ -36,9 +41,10 @@ echo   [5] Uji Buka / Tutup Servo Gerbang (1..4)
 echo   [6] Uji Warna LED MKH Slot         (1..4: OFF/KUNING/HIJAU/MERAH_KEDIP)
 echo   [7] Atur Threshold Jarak HC-SR04   (cm)
 echo   [8] Ubah Alamat Backend URL        (Saat ini: %BACKEND_URL%)
+echo   [9] Jalankan Broker MQTT Lokal     (Mosquitto - D:\mosquitto_lokal.conf)
 echo   [0] Keluar
 echo.
-set /p "PILIH=Pilih menu [0-8]: "
+set /p "PILIH=Pilih menu [0-9]: "
 
 if "%PILIH%"=="1" goto :MODE_FULL
 if "%PILIH%"=="2" goto :MODE_IOT
@@ -48,6 +54,7 @@ if "%PILIH%"=="5" goto :TEST_SERVO
 if "%PILIH%"=="6" goto :TEST_LED
 if "%PILIH%"=="7" goto :SET_THRESHOLD
 if "%PILIH%"=="8" goto :SET_URL
+if "%PILIH%"=="9" goto :START_MQTT
 if "%PILIH%"=="0" goto :SELESAI
 echo.
 echo [!] Pilihan tidak dikenali. Tekan tombol apa saja untuk mengulang...
@@ -57,6 +64,10 @@ goto :MENU
 REM -------------------------------------------------------------------------
 REM EKSEKUSI CEPAT VIA ARGUMEN CLI
 REM -------------------------------------------------------------------------
+:CLI_MQTT
+call :RUN_MOSQUITTO
+exit /b %ERRORLEVEL%
+
 :CLI_FULL
 set "REQ_METHOD=POST"
 set "REQ_PATH=/api/iot/mode"
@@ -182,6 +193,31 @@ echo.
 set /p "NEW_URL=Masukkan URL Backend baru (contoh http://192.168.100.17:8081): "
 if not "%NEW_URL%"=="" set "BACKEND_URL=%NEW_URL%"
 goto :MENU
+
+:START_MQTT
+echo.
+call :RUN_MOSQUITTO
+echo.
+pause
+goto :MENU
+
+REM -------------------------------------------------------------------------
+REM FUNGSI MENJALANKAN BROKER MOSQUITTO LOKAL DI JENDELA TERMINAL BARU
+REM -------------------------------------------------------------------------
+:RUN_MOSQUITTO
+if not exist "%MOSQUITTO_EXE%" (
+  echo [GAGAL] File tidak ditemukan: %MOSQUITTO_EXE%
+  exit /b 1
+)
+if not exist "%MOSQUITTO_CONF%" (
+  echo [GAGAL] Konfigurasi tidak ditemukan: %MOSQUITTO_CONF%
+  exit /b 1
+)
+echo [*] Membuka Eclipse Mosquitto Broker di jendela baru...
+echo     Perintah: "%MOSQUITTO_EXE%" -c "%MOSQUITTO_CONF%" -v
+start "SPCT IoT - Mosquitto MQTT Broker" cmd /k ""%MOSQUITTO_EXE%" -c "%MOSQUITTO_CONF%" -v"
+echo [OK] Jendela Mosquitto telah diluncurkan (Port 1883 TCP ^& 9001 WebSockets).
+exit /b 0
 
 REM -------------------------------------------------------------------------
 REM FUNGSI PEMANGGIL REST API MENGGUNAKAN POWERSHELL INVOKE-RESTMETHOD
