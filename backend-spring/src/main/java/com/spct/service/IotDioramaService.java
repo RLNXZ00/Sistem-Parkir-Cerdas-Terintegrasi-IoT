@@ -65,7 +65,8 @@ public class IotDioramaService
     // =====================================================================
 
     // Daftar urutan 4 slot fisik diorama yang terhubung ke sensor ultrasonik us1..us4 dan LED MKH 1..4
-    public static final String[] DIORAMA_SLOTS = { "B1-01", "B1-02", "M1-01", "M1-02" };
+    // Pemetaan fisik terkalibrasi: us1/LED1=Motor 2 (M1-02), us2/LED2=Motor 1 (M1-01), us3/LED3=Mobil 2 (B1-02), us4/LED4=Mobil 1 (B1-01)
+    public static final String[] DIORAMA_SLOTS = { "M1-02", "M1-01", "B1-02", "B1-01" };
     // Daftar urutan 4 gerbang fisik diorama yang terhubung ke Push Button, Servo, dan OLED kanal 0..3
     public static final String[] DIORAMA_GATES = { "PG-IN-MOB", "PG-IN-MOT", "PG-OUT-MOB", "PG-OUT-MOT" };
 
@@ -138,14 +139,16 @@ public class IotDioramaService
 
     // Objek Jackson ObjectMapper untuk membaca dan menulis payload JSON MQTT
     private final ObjectMapper objectMapper = new ObjectMapper();
-    // Executor thread tunggal untuk memproses event tombol & HTTP ALPR agar tidak memblokir callback thread Paho MQTT
-    private final ExecutorService eventExecutor = Executors.newSingleThreadExecutor(r -> {
+    // Executor multi-thread ringan untuk memproses event tombol, subscribe MQTT, & HTTP ALPR tanpa saling memblokir
+    private final ExecutorService eventExecutor = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "spct-iot-event-worker");
         t.setDaemon(true);
         return t;
     });
-    // Lock sinkronisasi agar proses pembaruan mode, auto-full, dan debounce tetap aman antar-thread
+    // Lock cepat khusus array state in-memory (telemetri & debounce) agar thread callback MQTT tidak pernah tertahan query DB
     private final Object stateLock = new Object();
+    // Lock terpisah khusus operasi query database Auto-Full agar tidak memblokir telemetri MQTT
+    private final Object autoFullLock = new Object();
 
     // Klien MQTT Eclipse Paho
     private volatile MqttClient mqttClient;
@@ -265,16 +268,30 @@ public class IotDioramaService
 
         try
         {
+            // Tutup instansi klien MQTT lama yang terputus sebelum membuat klien baru agar tidak terjadi bentrok reconnect
+            if (mqttClient != null)
+            {
+                try
+                {
+                    mqttClient.close();
+                }
+                catch (Exception ignored)
+                {
+                    // Abaikan galat saat menutup instansi klien lama
+                }
+                mqttClient = null;
+            }
+
             // Buat client ID unik dengan MemoryPersistence agar tidak membuat file lock paho di folder kerja
             String clientId = "spct-backend-" + UUID.randomUUID().toString().substring(0, 8);
             MqttClient client = new MqttClient(mqttBrokerUrl, clientId, new MemoryPersistence());
 
-            // Atur opsi koneksi MQTT dengan timeout pendek 3 detik agar aman saat broker offline
+            // Atur opsi koneksi MQTT dengan keep-alive 60 detik agar tidak mudah terputus saat query DB LAN sibuk
             MqttConnectOptions options = new MqttConnectOptions();
             options.setCleanSession(true);
             options.setAutomaticReconnect(true);
-            options.setConnectionTimeout(3);
-            options.setKeepAliveInterval(20);
+            options.setConnectionTimeout(5);
+            options.setKeepAliveInterval(60);
 
             // Pasang callback penerima pesan dan status koneksi MQTT
             client.setCallback(new MqttCallbackExtended()
@@ -284,13 +301,14 @@ public class IotDioramaService
                 {
                     offlineLoggedOnce = false;
                     System.out.println("[IOT-MQTT] " + (reconnect ? "Tersambung kembali" : "Terhubung") + " ke broker MQTT: " + serverURI);
-                    // Subscribe topik telemetry dan event dari ESP32
-                    subscribeTopikEsp32(client);
-                    // Segera sinkronkan LED & OLED ke ESP32 jika mode diorama aktif
-                    if (MODE_IOT_DIORAMA.equals(modeAktif))
-                    {
-                        eventExecutor.submit(() -> sinkronkanLedDanOledKeEsp32());
-                    }
+                    // Jalankan subscribe secara asinkron di luar callback thread Paho untuk mencegah deadlock/Connection lost
+                    eventExecutor.submit(() -> {
+                        subscribeTopikEsp32(client);
+                        if (MODE_IOT_DIORAMA.equals(modeAktif))
+                        {
+                            sinkronkanLedDanOledKeEsp32();
+                        }
+                    });
                 }
 
                 @Override
@@ -499,6 +517,8 @@ public class IotDioramaService
             System.out.println("[IOT-EVENT] Tombol Gate " + gate + " ditekan, tetapi sistem sedang pada mode FULL_APP (diabaikan).");
             return;
         }
+
+        System.out.println("[IOT-EVENT] Menerima BTN_PRESS Gate " + gate + " -> menjalankan pemindaian ALPR...");
 
         // Gate 1 = Masuk Mobil, Gate 2 = Masuk Motor, Gate 3 = Keluar Mobil, Gate 4 = Keluar Motor
         if (gate == 1 || gate == 2)
@@ -941,7 +961,7 @@ public class IotDioramaService
             return;
         }
 
-        synchronized (stateLock)
+        synchronized (autoFullLock)
         {
             // Evaluasi Auto-Full kategori MOBIL: B1-02 TERISI & B1-01 tidak KOSONG -> isi penuh B1-03..B3-16
             this.fullMobil = terapkanAutoFullPerKategori(JenisKendaraan.MOBIL, "B1-01", "B1-02");
@@ -1307,15 +1327,9 @@ public class IotDioramaService
     // Getter Status Lengkap & Endpoint Data Kiosk
     // =====================================================================
 
-    // Method getStatusLengkap untuk membangun payload JSON GET /api/iot/status
+    // Method getStatusLengkap untuk membangun payload JSON GET /api/iot/status secara ringan tanpa memblokir MQTT
     public Map<String, Object> getStatusLengkap()
     {
-        // Pastikan status penuh selalu selaras dengan DB bila mode IOT_DIORAMA sedang aktif
-        if (MODE_IOT_DIORAMA.equals(modeAktif))
-        {
-            sinkronkanAutoFullDiorama();
-        }
-
         List<Map<String, Object>> slotSnapshots = new ArrayList<>();
         for (int i = 0; i < 4; i++)
         {
@@ -1328,7 +1342,7 @@ public class IotDioramaService
             Map<String, Object> slotItem = new LinkedHashMap<>();
             slotItem.put("index", i + 1);
             slotItem.put("idSlot", idSlot);
-            slotItem.put("jenis", i < 2 ? "MOBIL" : "MOTOR");
+            slotItem.put("jenis", idSlot.startsWith("M") ? "MOTOR" : "MOBIL");
             slotItem.put("jarakCm", jarakSensorCm[i]);
             slotItem.put("usStatus", statusSensorUs[i]);
             slotItem.put("statusSlot", statusDb);
