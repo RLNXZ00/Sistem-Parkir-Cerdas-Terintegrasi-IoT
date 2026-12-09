@@ -48,14 +48,12 @@ export default function Sidebar() {
     <nav className="spct-sidebar-elevated bg-surface w-20 lg:w-64 h-screen fixed left-0 top-0 flex flex-col z-40">
       {/* Bagian identitas brand dan logo resmi Smart Parking di bilah hijau bagian atas (selaras dengan TopBar) */}
       <div className="spct-brand-bar relative z-10 h-16 px-4 lg:px-5 flex items-center gap-3 shrink-0">
-        {/* Wadah putih membulat agar garis tepi logo resmi tampak tajam di atas bilah hijau */}
-        <div className="w-9 h-9 rounded-lg bg-white/95 p-1 shadow-sm flex items-center justify-center shrink-0">
-          <img
-            src={logoSmartParking}
-            alt="Logo Smart Parking"
-            className="w-full h-full object-contain"
-          />
-        </div>
+        {/* Gambar logo resmi Smart Parking transparan langsung tanpa kotak background */}
+        <img
+          src={logoSmartParking}
+          alt="Logo Smart Parking"
+          className="w-10 h-10 object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
+        />
         {/* Teks nama aplikasi berwarna putih bersih pada layar desktop besar (lg) */}
         <div className="hidden lg:block overflow-hidden">
           <p className="font-bold text-[15px] leading-tight text-white truncate tracking-tight">Smart Parking</p>
