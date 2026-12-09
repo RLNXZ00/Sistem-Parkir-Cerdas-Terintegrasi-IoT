@@ -191,6 +191,17 @@ public class MonitoringFisikService
     // Method prosesKondisiAnomali saat terjadi indikasi penyerobotan slot parkir
     private void prosesKondisiAnomali(SlotParkir slot)
     {
+        // Cegah duplikasi log berulang apabila slot tersebut sudah memiliki tiket anomali penyerobotan yang BELUM_DITANGANI
+        boolean sudahAdaAnomaliAktif = logOperasionalIoTRepository
+            .findBySlotTerkait_IdSlotOrderByWaktuKejadianDesc(slot.getIdSlot())
+            .stream()
+            .anyMatch(l -> l.getStatusResolusi() == StatusResolusi.BELUM_DITANGANI
+                && l.getJenisKejadian() == JenisKejadian.ANOMALI_PENYEROBOTAN_SLOT);
+        if (sudahAdaAnomaliAktif)
+        {
+            return;
+        }
+
         // Membuat rekaman log kejadian anomali berderajat CRITICAL
         LogOperasionalIoT log = new LogOperasionalIoT(
             slot, // Objek slot terkait
