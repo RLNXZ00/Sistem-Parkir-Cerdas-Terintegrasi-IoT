@@ -864,10 +864,15 @@ def opencv_camera_worker():
                 t_ocr_start = time.time()
                 ocr_res = ALPR_ENGINE.recognize_crop(crop_rgb)
                 elapsed_ocr = (time.time() - t_ocr_start) * 1000
+                print(
+                    f"[ALPR SCAN] YOLO conf={best_det['conf']:.2f} | OCR='{ocr_res.get('formatted') or ocr_res.get('raw', '')}' "
+                    f"| valid={ocr_res.get('valid', False)} | {elapsed_ocr:.0f}ms ({ALPR_ENGINE.device.upper()})"
+                )
 
                 ocr_confirmed = False
                 if ocr_res.get('valid', False):
-                    if best_det['conf'] >= 0.65:
+                    # Di mode CPU, langsung konfirmasi pada 1x baca TNKB valid (conf >= 0.25) agar tidak kena timeout 2x baca
+                    if best_det['conf'] >= 0.65 or (ALPR_ENGINE.device == 'cpu' and best_det['conf'] >= 0.25):
                         ocr_confirmed = True
                     else:
                         if candidate_plate == ocr_res['formatted']:
