@@ -1,5 +1,5 @@
-// Import hook useNavigate dari react-router-dom untuk navigasi antar halaman
-import { useNavigate } from 'react-router-dom';
+// Import hook useLocation dan useNavigate dari react-router-dom untuk navigasi antar halaman
+import { useLocation, useNavigate } from 'react-router-dom';
 // Import hook useCallback, useEffect, useRef, dan useState dari react untuk manajemen state, efek, dan kamera
 import { useCallback, useEffect, useRef, useState } from 'react';
 // Import komponen JenisKendaraanToggle dari folder components untuk seleksi jenis kendaraan
@@ -14,6 +14,7 @@ import logoSmartParking from '../assets/Logo.png';
 // Deklarasi fungsi komponen publik ExitScanPage untuk memproses pemindaian gerbang keluar
 export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const isMotor = jenis === 'MOTOR';
   const labelKamera = isMotor ? 'GATE_EXIT_02' : 'GATE_EXIT_01';
 
@@ -22,8 +23,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const [errorMsg, setErrorMsg] = useState(null);
   const [scanStatusText, setScanStatusText] = useState('MEMPROSES...');
 
-  // State hasil plat yang sudah terdeteksi oleh kamera ALPR (memunculkan panel Simulasi Exit inline)
-  const [detectedPlate, setDetectedPlate] = useState(null);
+  // State hasil plat yang sudah terdeteksi oleh kamera ALPR (pulihkan bila kembali dari tombol Coba Lagi)
+  const [detectedPlate, setDetectedPlate] = useState(() => location.state?.retryDetectedPlate || null);
 
   // State mode pemindaian keluar: 'ALPR' (Kamera) atau 'VIRTUAL' (Antrean FIFO)
   const [scanMode, setScanMode] = useState(() => localStorage.getItem('spct_scan_mode') || 'ALPR');
@@ -41,16 +42,23 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const [isLoadingAntrean, setIsLoadingAntrean] = useState(true);
 
   // Parameter simulasi saldo e-wallet dan durasi parkir
-  const [saldo, setSaldo] = useState(50000);
+  const [saldo, setSaldo] = useState(() =>
+    location.state?.retrySaldo !== undefined ? location.state.retrySaldo : 50000
+  );
   const [durasiSimulasi, setDurasiSimulasi] = useState(() => {
+    if (location.state?.retryDurasi !== undefined) return Number(location.state.retryDurasi);
     const durasiTersimpan = localStorage.getItem('spct_exit_durasi_simulasi');
     return durasiTersimpan !== null ? Number(durasiTersimpan) : 0;
   });
 
-  // Reset plat terdeteksi bila jenis kendaraan gerbang berpindah
+  // Reset plat terdeteksi hanya saat jenis kendaraan gerbang benar-benar berubah (bukan saat mount dari Coba Lagi)
+  const prevJenisRef = useRef(jenis);
   useEffect(() => {
-    setDetectedPlate(null);
-    setErrorMsg(null);
+    if (prevJenisRef.current !== jenis) {
+      prevJenisRef.current = jenis;
+      setDetectedPlate(null);
+      setErrorMsg(null);
+    }
   }, [jenis]);
 
   const ubahDurasiSimulasi = (nilaiDurasi) => {
@@ -202,7 +210,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       console.log('[EXIT CHECKOUT RESPONSE]', detectedPlate, data);
 
       if (response.status === 402 || data?.status === 'SALDO_KURANG') {
-        navigate('/exit/failed', { state: { data, jenisKendaraan: jenis } });
+        navigate('/exit/failed', {
+          state: {
+            data,
+            jenisKendaraan: jenis,
+            detectedPlate,
+            saldo,
+            durasiSimulasi,
+          }
+        });
         return;
       }
 

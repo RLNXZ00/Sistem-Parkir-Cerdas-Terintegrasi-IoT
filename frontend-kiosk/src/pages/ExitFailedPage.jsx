@@ -12,6 +12,23 @@ export default function ExitFailedPage() {
   const data = location.state?.data || {};
   const jalurKembali = location.state?.jenisKendaraan === 'MOTOR' ? '/exit/motor' : '/exit';
 
+  // Kembali ke tampilan pasca-scan (Simulasi Exit) agar pengguna tidak perlu memindai plat ulang
+  const handleCobaLagi = () => {
+    const retryPlate =
+      location.state?.detectedPlate ||
+      (data?.platNomor ? { platNomor: data.platNomor, idSlot: data.idSlotDibebaskan || null } : null);
+
+    navigate(jalurKembali, {
+      state: retryPlate
+        ? {
+            retryDetectedPlate: retryPlate,
+            retrySaldo: location.state?.saldo,
+            retryDurasi: location.state?.durasiSimulasi,
+          }
+        : undefined,
+    });
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => {
       navigate(jalurKembali);
@@ -82,7 +99,7 @@ export default function ExitFailedPage() {
         <div className="flex w-full gap-3 mt-6">
           <button
             type="button"
-            onClick={() => navigate(jalurKembali)}
+            onClick={handleCobaLagi}
             className="flex-1 kiosk-pill hover:bg-white/[0.1] text-slate-100 text-xs font-bold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
           >
             <span className="material-symbols-outlined text-[18px]">refresh</span>
