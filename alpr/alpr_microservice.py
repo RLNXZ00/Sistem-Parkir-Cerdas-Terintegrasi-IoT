@@ -745,12 +745,13 @@ def opencv_camera_worker():
                 raw_state["frame"] = frm
                 raw_state["seq"] += 1
 
-    # ── Thread B: Inferensi AI GPU (YOLOv11s + TrOCR) secara asinkron tanpa membekukan FPS kamera ──
+    # ── Thread B: Inferensi AI CPU/GPU (YOLOv11s + TrOCR) dengan immediate freeze saat tombol ditekan ──
     def ai_inference_loop():
         nonlocal shared_detections
         last_processed_seq = 0
         candidate_plate = None
         candidate_count = 0
+        last_scan_start_t = 0.0
 
         while not stop_workers.is_set():
             with ALPR_ENGINE.state_lock:
@@ -760,6 +761,7 @@ def opencv_camera_worker():
             if cur_state != "SCANNING":
                 candidate_plate = None
                 candidate_count = 0
+                last_scan_start_t = 0.0
                 with det_lock:
                     if shared_detections:
                         shared_detections = []
@@ -790,6 +792,25 @@ def opencv_camera_worker():
 
             last_processed_seq = cur_seq
             work_frame = cv2.flip(frm_ref, flip_mode) if flip_mode is not None else frm_ref.copy()
+
+            # Seketika saat sesi SCANNING baru dimulai (tombol fisik ESP32 / tombol Kiosk ditekan), langsung potret & freeze frame
+            is_first_shot = (start_t != last_scan_start_t)
+            if is_first_shot:
+                last_scan_start_t = start_t
+                shutter_snap = work_frame.copy()
+                cv2.putText(
+                    shutter_snap,
+                    "MEMOTRET & MEMINDAI PLAT...",
+                    (20, 40),
+                    cv2.FONT_HERSHEY_DUPLEX,
+                    0.85,
+                    (0, 230, 150),
+                    2,
+                    cv2.LINE_AA
+                )
+                with freeze_lock:
+                    freeze_state["frame"] = shutter_snap
+                    freeze_state["active"] = True
 
             # Jalankan YOLOv11s pada GPU
             cached = []
@@ -883,6 +904,11 @@ def opencv_camera_worker():
                     with freeze_lock:
                         freeze_state["active"] = False
                         freeze_state["frame"] = None
+            elif is_first_shot:
+                # Jika bidikan pertama belum menangkap kotak plat, lepaskan freeze agar pengguna dapat menyesuaikan posisi plat
+                with freeze_lock:
+                    freeze_state["active"] = False
+                    freeze_state["frame"] = None
 
     # ── Thread C: Encoder JPEG MJPEG asinkron hingga ~30 FPS agar tidak membebani loop kamera ──
     def stream_encoder_loop():
