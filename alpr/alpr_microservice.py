@@ -708,12 +708,14 @@ def opencv_camera_worker():
         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(window_name, 960, 540)
 
-    # Buffer bersama antar-thread agar pembacaan kamera, AI GPU, dan encoding MJPEG tidak saling memblokir
+    # Buffer bersama antar-thread agar pembacaan kamera, AI GPU/CPU, freeze-on-capture, dan encoding MJPEG sinkron
     stop_workers = threading.Event()
     raw_lock = threading.Lock()
     raw_state = {"frame": None, "seq": 0}
     det_lock = threading.Lock()
     shared_detections = []
+    freeze_lock = threading.Lock()
+    freeze_state = {"frame": None, "active": False}
     enc_lock = threading.Lock()
     enc_state = {"frame": None, "seq": 0}
 
@@ -761,6 +763,12 @@ def opencv_camera_worker():
                 with det_lock:
                     if shared_detections:
                         shared_detections = []
+                # Lepaskan freeze frame saat kembali STANDBY atau TIMEOUT (tetap tahan freeze selama SUCCESS)
+                if cur_state != "SUCCESS":
+                    with freeze_lock:
+                        if freeze_state["active"]:
+                            freeze_state["active"] = False
+                            freeze_state["frame"] = None
                 time.sleep(0.03)
                 continue
 
@@ -811,19 +819,35 @@ def opencv_camera_worker():
             with det_lock:
                 shared_detections = cached
 
-            # Jika plat ditemukan, jalankan TrOCR pada GPU tanpa memblokir preview kamera
+            # Jika plat ditemukan, bekukan (freeze/pause) frame tangkapan di CPU maupun GPU sementara TrOCR membaca plat
             if cached:
                 best_det = max(cached, key=lambda d: d['conf'])
+                bx1, by1, bx2, by2 = best_det['xyxy']
+                frozen_snap = work_frame.copy()
+                cv2.rectangle(frozen_snap, (bx1, by1), (bx2, by2), (0, 255, 120), 3)
+                cv2.putText(
+                    frozen_snap,
+                    f"MEMBACA PLAT [{best_det['conf']:.2f}]",
+                    (bx1, max(24, by1 - 10)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.65,
+                    (0, 255, 120),
+                    2,
+                    cv2.LINE_AA
+                )
+                with freeze_lock:
+                    freeze_state["frame"] = frozen_snap
+                    freeze_state["active"] = True
+
                 crop_rgb, _ = crop_plate(work_frame, best_det['xyxy'])
                 t_ocr_start = time.time()
                 ocr_res = ALPR_ENGINE.recognize_crop(crop_rgb)
                 elapsed_ocr = (time.time() - t_ocr_start) * 1000
 
+                ocr_confirmed = False
                 if ocr_res.get('valid', False):
                     if best_det['conf'] >= 0.65:
-                        ALPR_ENGINE.record_success_detection(ocr_res, best_det['conf'], elapsed_ocr, crop_rgb)
-                        candidate_plate = None
-                        candidate_count = 0
+                        ocr_confirmed = True
                     else:
                         if candidate_plate == ocr_res['formatted']:
                             candidate_count += 1
@@ -831,9 +855,34 @@ def opencv_camera_worker():
                             candidate_plate = ocr_res['formatted']
                             candidate_count = 1
                         if candidate_count >= 2:
-                            ALPR_ENGINE.record_success_detection(ocr_res, best_det['conf'], elapsed_ocr, crop_rgb)
-                            candidate_plate = None
-                            candidate_count = 0
+                            ocr_confirmed = True
+
+                if ocr_confirmed:
+                    # Perbarui teks pada frame beku dengan plat final terkonfirmasi selama masa tahan SUCCESS
+                    final_snap = work_frame.copy()
+                    cv2.rectangle(final_snap, (bx1, by1), (bx2, by2), (0, 255, 120), 3)
+                    cv2.putText(
+                        final_snap,
+                        f"{ocr_res['formatted']} ({best_det['conf']*100:.0f}%)",
+                        (bx1, max(24, by1 - 10)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.75,
+                        (0, 255, 120),
+                        2,
+                        cv2.LINE_AA
+                    )
+                    with freeze_lock:
+                        freeze_state["frame"] = final_snap
+                        freeze_state["active"] = True
+
+                    ALPR_ENGINE.record_success_detection(ocr_res, best_det['conf'], elapsed_ocr, crop_rgb)
+                    candidate_plate = None
+                    candidate_count = 0
+                else:
+                    # Jika hasil OCR belum valid, lepaskan freeze agar kamera mengambil frame berikutnya
+                    with freeze_lock:
+                        freeze_state["active"] = False
+                        freeze_state["frame"] = None
 
     # ── Thread C: Encoder JPEG MJPEG asinkron hingga ~30 FPS agar tidak membebani loop kamera ──
     def stream_encoder_loop():
@@ -915,17 +964,28 @@ def opencv_camera_worker():
                 with ALPR_ENGINE.state_lock:
                     ALPR_ENGINE.current_state = "TIMEOUT"
                     ALPR_ENGINE.scan_event.set()
+                with freeze_lock:
+                    freeze_state["active"] = False
+                    freeze_state["frame"] = None
                 print("⚠️ [TIMEOUT] Waktu pemindaian 15 detik habis tanpa plat terdeteksi.")
 
-            # Logika Auto-Off setelah sukses deteksi (kembali ke STANDBY setelah delay 3 detik)
+            # Logika Auto-Off setelah sukses deteksi (kembali ke STANDBY setelah delay 3 detik & lepaskan freeze)
             if state == "SUCCESS":
                 if success_hold_until == 0:
                     success_hold_until = cur_time + auto_off_delay
                 elif cur_time >= success_hold_until:
                     with ALPR_ENGINE.state_lock:
                         ALPR_ENGINE.current_state = "STANDBY"
+                    with freeze_lock:
+                        freeze_state["active"] = False
+                        freeze_state["frame"] = None
                     success_hold_until = 0
                     print("💤 [STANDBY] Kamera kembali ke status standby (hemat daya & siap pemicu berikutnya).")
+
+            # Jika freeze-on-capture aktif (sedang memotret/membaca plat atau menahan hasil SUCCESS), tampilkan frame beku
+            with freeze_lock:
+                if freeze_state["active"] and freeze_state["frame"] is not None:
+                    frame = freeze_state["frame"].copy()
 
             # Gambar overlay HUD hanya bila diaktifkan secara eksplisit di konfigurasi (default False: video kamera bersih tanpa UI)
             if show_hud:
