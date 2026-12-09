@@ -291,10 +291,19 @@ public class DeteksiPlatService
         return prosesKendaraanKeluar(platNomor, saldoEwallet, durasiMenitSimulasi, null);
     }
 
-    // Method lengkap prosesKendaraanKeluar dengan filter jenis kendaraan gerbang dan validasi berlipat (double validation)
+    // Overload method prosesKendaraanKeluar dengan 4 parameter (metode pembayaran default ETOLL_MANDIRI)
     @Transactional
     public HasilDeteksiKeluarDto prosesKendaraanKeluar(String platNomor, BigDecimal saldoEwallet, Integer durasiMenitSimulasi, JenisKendaraan jenisKendaraan)
     {
+        return prosesKendaraanKeluar(platNomor, saldoEwallet, durasiMenitSimulasi, jenisKendaraan, MetodePembayaran.ETOLL_MANDIRI);
+    }
+
+    // Method lengkap prosesKendaraanKeluar dengan filter jenis kendaraan gerbang, metode pembayaran, dan validasi berlipat (double validation)
+    @Transactional
+    public HasilDeteksiKeluarDto prosesKendaraanKeluar(String platNomor, BigDecimal saldoEwallet, Integer durasiMenitSimulasi, JenisKendaraan jenisKendaraan, MetodePembayaran metodePembayaran)
+    {
+        // Tetapkan kanal pembayaran default ke ETOLL_MANDIRI jika parameter metodePembayaran bernilai null
+        MetodePembayaran kanalBayar = (metodePembayaran != null) ? metodePembayaran : MetodePembayaran.ETOLL_MANDIRI;
         // Inisialisasi variabel transaksi dengan nilai awal null
         TransaksiParkir transaksi = null;
 
@@ -441,15 +450,15 @@ public class DeteksiPlatService
             transaksi.setDurasiTotalMenit((int) minutes); // Catat durasi menit
             transaksi.setNominalTagihan(totalBiaya); // Catat nominal tagihan
             transaksi.setStatusPembayaran(StatusPembayaran.LUNAS); // Status LUNAS
-            transaksi.setMetodePembayaran(MetodePembayaran.ETOLL_MANDIRI); // Kanal pembayaran e-Toll
+            transaksi.setMetodePembayaran(kanalBayar); // Kanal pembayaran dinamis (QRIS / E-Toll / Cash)
             
             // Mengosongkan slot parkir terkait
             transaksiPembayaranService.bebaskanSlotParkir(transaksi);
             // Menyimpan entitas transaksi ke database
             transaksiParkirRepository.save(transaksi);
 
-            // Membuat rekaman entitas pembayaran finansial baru
-            Pembayaran pembayaran = new Pembayaran(transaksi, totalBiaya, MetodePembayaran.ETOLL_MANDIRI);
+            // Membuat rekaman entitas pembayaran finansial baru sesuai kanal pembayaran terpilih
+            Pembayaran pembayaran = new Pembayaran(transaksi, totalBiaya, kanalBayar);
             pembayaran.setStatusPembayaran(StatusPembayaran.LUNAS); // Status pembayaran lunas
             pembayaran.setWaktuPembayaran(waktuKeluar); // Waktu pembayaran sukses
             pembayaranRepository.save(pembayaran); // Simpan record pembayaran ke database
@@ -473,8 +482,8 @@ public class DeteksiPlatService
     // Method Orkestrasi Microservice ALPR: Pemicu On-Demand Kamera Laptop
     // =====================================================================
 
-    // Method triggerAlprScan untuk mengorkestrasi pemindaian kamera Edge ALPR di laptop
-    public Map<String, Object> triggerAlprScan(String gerbang, JenisKendaraan jenisKendaraan, BigDecimal saldoEwallet, Integer durasiMenit, String laptopUrlOverride)
+    // Method scanPlatAlprSaja untuk memindai plat nomor dari kamera ALPR tanpa langsung memotong saldo atau membuat transaksi
+    public Map<String, Object> scanPlatAlprSaja(String gerbang, JenisKendaraan jenisKendaraan, String laptopUrlOverride)
     {
         // Tentukan ID kamera yang sesuai berdasarkan posisi gerbang dan jenis kendaraan
         String targetIdKamera = "PG-" + (gerbang != null && gerbang.equalsIgnoreCase("KELUAR") ? "OUT" : "IN")
@@ -494,15 +503,15 @@ public class DeteksiPlatService
 
         // Menentukan base URL target: gunakan parameter override jika diisi, atau konfigurasi aplikasi
         String baseUrl = (laptopUrlOverride != null && !laptopUrlOverride.isBlank()) ? laptopUrlOverride.trim() : alprMicroserviceUrl;
-        if (baseUrl == null || baseUrl.isBlank()) 
+        if (baseUrl == null || baseUrl.isBlank())
         {
             baseUrl = "http://127.0.0.1:5001";
         }
-        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) 
+        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://"))
         {
             baseUrl = "http://" + baseUrl;
         }
-        if (baseUrl.endsWith("/")) 
+        if (baseUrl.endsWith("/"))
         {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
         }
@@ -548,47 +557,34 @@ public class DeteksiPlatService
                 Map<String, Object> alprRes = mapper.readValue(response.body(), Map.class);
                 String statusAlpr = (String) alprRes.get("status");
 
-                // Jika plat nomor sukses terdeteksi:
+                // Jika plat nomor sukses terdeteksi, normalkan format plat & kembalikan hasil scan mentah
                 if ("SUKSES".equalsIgnoreCase(statusAlpr))
                 {
-                    // Mengambil teks plat nomor dari respons ALPR (prioritaskan field formatted dengan spasi)
                     String rawPlat = (String) alprRes.getOrDefault("formatted", alprRes.get("platNomor"));
                     if (rawPlat == null) rawPlat = (String) alprRes.get("platNomor");
-                    // Normalisasi teks plat nomor ke format standar baku TNKB Indonesia [Daerah] [Nomor] [Seri]
                     String platNomor = formatPlatNomorBaku(rawPlat);
                     double conf = (alprRes.get("confidence") != null) ? ((Number) alprRes.get("confidence")).doubleValue() : 1.0;
 
-                    // Jika pemindaian dilakukan di gerbang KELUAR:
-                    if ("KELUAR".equalsIgnoreCase(gerbang))
-                    {
-                        HasilDeteksiKeluarDto hasilKeluar = prosesKendaraanKeluar(platNomor, saldoEwallet != null ? saldoEwallet : BigDecimal.valueOf(50000), durasiMenit, jenisKendaraan);
-                        return Map.of("status", hasilKeluar.getStatus(), "gerbang", "KELUAR", "data", hasilKeluar, "alpr", alprRes);
-                    }
-                    else // Jika pemindaian di gerbang MASUK:
-                    {
-                        HasilDeteksiMasukDto hasilMasuk = prosesKendaraanMasuk(platNomor, jenisKendaraan, conf);
-                        return Map.of(
-                            "status", hasilMasuk.getStatus(),
-                            "gerbang", "MASUK",
-                            "pesan", hasilMasuk.getPesanKeterangan() != null ? hasilMasuk.getPesanKeterangan() : "",
-                            "data", hasilMasuk,
-                            "alpr", alprRes
-                        );
-                    }
+                    Map<String, Object> sukses = new LinkedHashMap<>();
+                    sukses.put("status", "SUKSES");
+                    sukses.put("gerbang", gerbang != null ? gerbang.toUpperCase() : "MASUK");
+                    sukses.put("platNomor", platNomor);
+                    sukses.put("confidence", conf);
+                    sukses.put("alpr", alprRes);
+                    return sukses;
                 }
                 else
                 {
-                    return Map.of("status", statusAlpr, "gerbang", gerbang, "pesan", alprRes.getOrDefault("pesan", "Kamera ALPR tidak berhasil mendeteksi plat."), "alpr", alprRes);
+                    return Map.of("status", statusAlpr, "gerbang", gerbang != null ? gerbang : "MASUK", "pesan", alprRes.getOrDefault("pesan", "Kamera ALPR tidak berhasil mendeteksi plat."), "alpr", alprRes);
                 }
             }
             else if (response.statusCode() == 408)
             {
-                // Timeout pemindaian 15 detik
-                return Map.of("status", "TIMEOUT", "gerbang", gerbang, "pesan", "Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop.");
+                return Map.of("status", "TIMEOUT", "gerbang", gerbang != null ? gerbang : "MASUK", "pesan", "Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop.");
             }
             else
             {
-                return Map.of("status", "ERROR", "gerbang", gerbang, "pesan", "Microservice ALPR mengembalikan kode respon HTTP " + response.statusCode());
+                return Map.of("status", "ERROR", "gerbang", gerbang != null ? gerbang : "MASUK", "pesan", "Microservice ALPR mengembalikan kode respon HTTP " + response.statusCode());
             }
         }
         catch (java.net.ConnectException ce)
@@ -601,20 +597,59 @@ public class DeteksiPlatService
                 }
             });
 
-            // Penanganan kegagalan koneksi jaringan (firewall / laptop belum menyala)
             return Map.of(
                 "status", "MICROSERVICE_UNREACHABLE",
-                "gerbang", gerbang,
+                "gerbang", gerbang != null ? gerbang : "MASUK",
                 "pesan", "Tidak dapat terhubung ke Edge ALPR Microservice di " + baseUrl + ". Pastikan laptop dan PC berada di Wi-Fi yang sama dan skrip 'alpr_microservice.py' di laptop telah menyala."
             );
         }
         catch (Exception ex)
         {
-            // Penanganan kesalahan umum lainnya
             return Map.of(
                 "status", "ERROR",
-                "gerbang", gerbang,
+                "gerbang", gerbang != null ? gerbang : "MASUK",
                 "pesan", "Terjadi kesalahan saat memicu kamera ALPR: " + ex.getMessage()
+            );
+        }
+    }
+
+    // Method triggerAlprScan untuk mengorkestrasi pemindaian kamera Edge ALPR di laptop beserta pemrosesan transaksi gerbang
+    public Map<String, Object> triggerAlprScan(String gerbang, JenisKendaraan jenisKendaraan, BigDecimal saldoEwallet, Integer durasiMenit, String laptopUrlOverride)
+    {
+        // Panggil helper pemindaian ALPR terlebih dahulu tanpa duplikasi kode HTTP client
+        Map<String, Object> scanRes = scanPlatAlprSaja(gerbang, jenisKendaraan, laptopUrlOverride);
+        String statusScan = String.valueOf(scanRes.getOrDefault("status", "ERROR"));
+
+        // Jika pemindaian tidak menghasilkan status SUKSES, langsung kembalikan respons status gagal/offline/timeout
+        if (!"SUKSES".equalsIgnoreCase(statusScan))
+        {
+            return scanRes;
+        }
+
+        String platNomor = String.valueOf(scanRes.get("platNomor"));
+        double conf = (scanRes.get("confidence") instanceof Number num) ? num.doubleValue() : 1.0;
+        Object alprRes = scanRes.get("alpr");
+
+        // Jika pemindaian dilakukan di gerbang KELUAR:
+        if ("KELUAR".equalsIgnoreCase(gerbang))
+        {
+            HasilDeteksiKeluarDto hasilKeluar = prosesKendaraanKeluar(
+                platNomor,
+                saldoEwallet != null ? saldoEwallet : BigDecimal.valueOf(50000),
+                durasiMenit,
+                jenisKendaraan
+            );
+            return Map.of("status", hasilKeluar.getStatus(), "gerbang", "KELUAR", "data", hasilKeluar, "alpr", alprRes);
+        }
+        else // Jika pemindaian di gerbang MASUK:
+        {
+            HasilDeteksiMasukDto hasilMasuk = prosesKendaraanMasuk(platNomor, jenisKendaraan, conf);
+            return Map.of(
+                "status", hasilMasuk.getStatus(),
+                "gerbang", "MASUK",
+                "pesan", hasilMasuk.getPesanKeterangan() != null ? hasilMasuk.getPesanKeterangan() : "",
+                "data", hasilMasuk,
+                "alpr", alprRes
             );
         }
     }
