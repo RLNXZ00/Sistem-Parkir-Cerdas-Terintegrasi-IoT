@@ -36,9 +36,10 @@ export default function Sidebar() {
       { to: '/reports', icon: 'bar_chart', label: t('nav.reports', 'Laporan Analitik') }
     ]
     : [
-      // Menu untuk peran Petugas Lapangan: Live Dashboard Operasional, Gate OCR Feed, dan Log Anomali
+      // Menu untuk peran Petugas Lapangan: Live Dashboard Operasional, Gate OCR Feed, Diorama IoT, dan Log Anomali
       { to: '/dashboard', icon: 'dashboard', label: t('nav.fieldDashboard', 'Live Dashboard') },
       { to: '/gate-live', icon: 'videocam', label: t('nav.gateLive', 'Gate OCR Feed') },
+      { to: '/iot-diorama', icon: 'sensors', label: t('nav.iotDiorama', 'Diorama IoT') },
       { to: '/anomaly-logs', icon: 'report_problem', label: t('nav.anomalyLogs', 'Anomaly Logs') }
     ];
 
