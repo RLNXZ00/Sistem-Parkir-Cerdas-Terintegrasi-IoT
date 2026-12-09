@@ -39,33 +39,40 @@ Direktori `iot-hardware-integrated/` memuat firmware final ESP32 ([spct_diorama_
 
 ---
 
-## 3. Setup Broker MQTT Lokal (Eclipse Mosquitto di Windows)
+## 3. Broker MQTT Lokal (Eclipse Mosquitto di Windows)
 
-1. Unduh dan instal **Eclipse Mosquitto** untuk Windows.
-2. Buka file konfigurasi `C:\Program Files\mosquitto\mosquitto.conf`, lalu pastikan 2 baris berikut aktif agar ESP32 di Wi-Fi lokal bisa terhubung:
-   ```conf
-   listener 1883 0.0.0.0
-   allow_anonymous true
-   ```
-3. Izinkan **TCP Port 1883** pada Windows Defender Firewall (jaringan Private/Wi-Fi).
-4. Jalankan ulang layanan Mosquitto (`net stop mosquitto && net start mosquitto` dari Command Prompt Administrator).
+Konfigurasi broker lokal proyek ini menggunakan berkas **`D:\mosquitto_lokal.conf`** dengan isi:
+```conf
+listener 1883 0.0.0.0
+allow_anonymous true
+listener 9001 0.0.0.0
+protocol websockets
+```
+
+### Cara Menjalankan Broker Mosquitto
+* **Langsung via PowerShell:**
+  ```powershell
+  & "C:\Program Files\mosquitto\mosquitto.exe" -c "D:\mosquitto_lokal.conf" -v
+  ```
+* **Atau lewat skrip CLI:** jalankan `switch_mode.bat mqtt` (atau pilih menu `[9]` di `switch_mode.bat`) untuk membuka jendela terminal Mosquitto secara otomatis.
+* Pastikan **TCP Port 1883** (dan `9001` jika memakai WebSockets) diizinkan pada Windows Defender Firewall (jaringan Private/Wi-Fi) agar ESP32 di Wi-Fi lokal dapat terhubung.
 
 ### Verifikasi Cepat MQTT (Tanpa Menunggu Backend)
 * **Pantau telemetri & tombol dari ESP32:**
-  ```cmd
-  mosquitto_sub -h 192.168.100.17 -t "esp32/parkir/proyek4/#" -v
+  ```powershell
+  & "C:\Program Files\mosquitto\mosquitto_sub.exe" -h 192.168.100.17 -t "esp32/parkir/proyek4/#" -v
   ```
 * **Uji kirim perintah buka servo Gate 1 (otomatis tutup 5 detik):**
-  ```cmd
-  mosquitto_pub -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m "{\"servo\":1,\"action\":\"BUKA\",\"autoCloseMs\":5000}"
+  ```powershell
+  & "C:\Program Files\mosquitto\mosquitto_pub.exe" -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m '{"servo":1,"action":"BUKA","autoCloseMs":5000}'
   ```
 * **Uji kirim status LED 4 slot (`OFF`, `KUNING`, `HIJAU`, `MERAH_KEDIP`):**
-  ```cmd
-  mosquitto_pub -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m "{\"leds\":[\"OFF\",\"KUNING\",\"HIJAU\",\"MERAH_KEDIP\"]}"
+  ```powershell
+  & "C:\Program Files\mosquitto\mosquitto_pub.exe" -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m '{"leds":["OFF","KUNING","HIJAU","MERAH_KEDIP"]}'
   ```
 * **Uji kirim pesan `PARKIR PENUH` ke OLED Gate 1:**
-  ```cmd
-  mosquitto_pub -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m "{\"oled\":1,\"line1\":\"PARKIR PENUH\",\"line2\":\"MOBIL: 0/2\",\"line3\":\"MOHON TUNGGU\"}"
+  ```powershell
+  & "C:\Program Files\mosquitto\mosquitto_pub.exe" -h 192.168.100.17 -t "esp32/parkir/proyek4/cmd" -m '{"oled":1,"line1":"PARKIR PENUH","line2":"MOBIL: 0/2","line3":"MOHON TUNGGU"}'
   ```
 
 ---
@@ -77,6 +84,7 @@ Jalankan [switch_mode.bat](file:///d:/Perangkat%20Lunak/Sistem-Parkir-Cerdas-Ter
 * **Mode Menu Interaktif:** Klik ganda `switch_mode.bat`.
 * **Mode Perintah Cepat (Terminal):**
   ```cmd
+  switch_mode.bat mqtt     :: Jalankan Mosquitto Broker (D:\mosquitto_lokal.conf) di jendela baru
   switch_mode.bat iot      :: Aktifkan mode Diorama IoT 4 Slot
   switch_mode.bat full     :: Kembali ke mode Aplikasi Penuh (bersihkan filler)
   switch_mode.bat status   :: Cek mode aktif, status MQTT, dan jarak 4 HC-SR04
