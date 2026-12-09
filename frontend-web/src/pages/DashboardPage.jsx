@@ -64,11 +64,16 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   // Inisialisasi state selectedSlotId untuk menyimpan ID slot yang diklik agar pop-up kamera pemantau terbuka
   const [selectedSlotId, setSelectedSlotId] = useState(null);
-  // Inisialisasi state status koneksi siaran langsung kamera Edge ALPR untuk modal kamera pemantau slot
-  const [slotCamAlprStatus, setSlotCamAlprStatus] = useState({ online: false, streamUrl: null, state: 'OFFLINE' });
+  // Inisialisasi state status koneksi siaran langsung kamera Edge ALPR untuk Monitor Gerbang Langsung & modal slot
+  const [slotCamAlprStatus, setSlotCamAlprStatus] = useState({ online: false, streamUrl: null, state: 'OFFLINE', activeCameraId: null });
   // Inisialisasi state penanda galat stream MJPEG dan versi cache-buster untuk muat ulang feed kamera
   const [slotCamStreamError, setSlotCamStreamError] = useState(false);
   const [slotCamStreamVersion, setSlotCamStreamVersion] = useState(1);
+  // State galat stream & versi khusus panel Live Gate Monitor di kolom kanan dashboard
+  const [gateStreamErrors, setGateStreamErrors] = useState({});
+  const [gateStreamVersion, setGateStreamVersion] = useState(1);
+  const prevDashboardAlprOnlineRef = useRef(false);
+  const gateFeedMode = (typeof window !== 'undefined' && localStorage.getItem('spct_gate_feed_mode')) || 'ACTIVE';
   // Inisialisasi state mode webcam perangkat lokal beserta pesan galat apabila izin kamera ditolak
   const [useLocalWebcam, setUseLocalWebcam] = useState(false);
   const [webcamError, setWebcamError] = useState('');
@@ -223,10 +228,8 @@ export default function DashboardPage() {
     };
   }, []);
 
-  // Polling status layanan live stream kamera ALPR dan memperbarui jam HUD setiap detik selama pop-up terbuka
+  // Polling kontinu status layanan live stream kamera Edge ALPR agar panel Monitor Gerbang Langsung & modal slot selalu live
   useEffect(() => {
-    if (!selectedSlotId) return;
-
     const fetchAlprCameraStatus = async () => {
       try {
         const savedLaptopUrl = localStorage.getItem('spct_laptop_url') || '';
@@ -234,12 +237,30 @@ export default function DashboardPage() {
         const res = await fetch(`${API_BASE}/api/gate/alpr-status${query}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
+          const nowOnline = Boolean(data.online);
+          if (nowOnline && !prevDashboardAlprOnlineRef.current) {
+            setGateStreamErrors({});
+            setSlotCamStreamError(false);
+            setGateStreamVersion(v => v + 1);
+            setSlotCamStreamVersion(v => v + 1);
+          }
+          prevDashboardAlprOnlineRef.current = nowOnline;
           setSlotCamAlprStatus(data);
         }
       } catch {
-        setSlotCamAlprStatus({ online: false, streamUrl: null, state: 'OFFLINE' });
+        prevDashboardAlprOnlineRef.current = false;
+        setSlotCamAlprStatus({ online: false, streamUrl: null, state: 'OFFLINE', activeCameraId: null });
       }
     };
+
+    fetchAlprCameraStatus();
+    const alprTimer = setInterval(fetchAlprCameraStatus, 3000);
+    return () => clearInterval(alprTimer);
+  }, []);
+
+  // Polling status kamera HP dan memperbarui jam HUD setiap detik selama pop-up slot terbuka
+  useEffect(() => {
+    if (!selectedSlotId) return;
 
     const fetchPhoneCameraStatus = async () => {
       try {
@@ -265,9 +286,7 @@ export default function DashboardPage() {
       }
     };
 
-    fetchAlprCameraStatus();
     fetchPhoneCameraStatus();
-    const alprTimer = setInterval(fetchAlprCameraStatus, 3000);
     const phoneTimer = setInterval(fetchPhoneCameraStatus, 2000);
     const clockTimer = setInterval(() => setCamClock(new Date().toLocaleTimeString('id-ID')), 1000);
     const handleKeyDown = (e) => {
@@ -276,7 +295,6 @@ export default function DashboardPage() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      clearInterval(alprTimer);
       clearInterval(phoneTimer);
       clearInterval(clockTimer);
       window.removeEventListener('keydown', handleKeyDown);
@@ -817,25 +835,51 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-3 flex-1">
                 {sortedKameraList.length > 0 ? sortedKameraList.map(cam => {
                   const camOn = isOn(cam.statusKamera);
+                  const activeCamId = slotCamAlprStatus?.activeCameraId || 'PG-IN-MOB';
+                  const isLiveHere = camOn
+                    && Boolean(slotCamAlprStatus?.online)
+                    && Boolean(slotCamAlprStatus?.streamUrl)
+                    && !gateStreamErrors[cam.idKamera]
+                    && (gateFeedMode === 'ALL' || cam.idKamera === activeCamId);
+                  const liveSrc = isLiveHere
+                    ? `${slotCamAlprStatus.streamUrl}?cam=${encodeURIComponent(cam.idKamera)}&v=${gateStreamVersion}`
+                    : null;
                   return (
-                    <div key={cam.idKamera} className={`relative bg-surface-container-lowest rounded-lg overflow-hidden border min-h-[120px] h-full flex flex-col group transition-all duration-500 ${camOn ? 'border-surface-variant' : 'border-red-700/50 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
+                    <div key={cam.idKamera} className={`relative bg-surface-container-lowest rounded-lg overflow-hidden border min-h-[120px] h-full flex flex-col group transition-all duration-500 ${camOn ? (isLiveHere ? 'border-eco-success/60' : 'border-surface-variant') : 'border-red-700/50 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
                       }`}>
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
-                        {!camOn
-                          ? <span className="material-symbols-outlined text-[40px] text-red-800 opacity-50">videocam_off</span>
-                          : <span className="material-symbols-outlined text-[40px] text-surface-variant opacity-30 group-hover:opacity-50 transition-opacity">local_parking</span>
-                        }
-                      </div>
+                      {isLiveHere ? (
+                        <img
+                          src={liveSrc}
+                          alt={cam.idKamera}
+                          onError={() => setGateStreamErrors(prev => ({ ...prev, [cam.idKamera]: true }))}
+                          className="absolute inset-0 w-full h-full object-cover bg-black"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
+                          {!camOn
+                            ? <span className="material-symbols-outlined text-[40px] text-red-800 opacity-50">videocam_off</span>
+                            : <span className="material-symbols-outlined text-[40px] text-surface-variant opacity-30 group-hover:opacity-50 transition-opacity">local_parking</span>
+                          }
+                        </div>
+                      )}
                       {!camOn && (
                         <div className="absolute inset-0 bg-red-950/20 pointer-events-none z-0" />
                       )}
                       {/* HUD Atas Kamera Mini */}
-                      <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10">
-                        <div className={`w-1.5 h-1.5 rounded-full ${camOn ? 'bg-eco-success animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
-                        <span className={`font-mono text-[9px] bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-sm border ${camOn ? 'text-white border-outline-variant/30' : 'text-red-300 border-red-700/40'
-                          }`}>
-                          {cam.idKamera}
-                        </span>
+                      <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 z-10">
+                        <div className="flex items-center gap-1.5">
+                          <div className={`w-1.5 h-1.5 rounded-full ${camOn ? 'bg-eco-success animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
+                          <span className={`font-mono text-[9px] bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-sm border ${camOn ? 'text-white border-outline-variant/30' : 'text-red-300 border-red-700/40'
+                            }`}>
+                            {cam.idKamera}
+                          </span>
+                        </div>
+                        {isLiveHere && (
+                          <span className="font-mono text-[8px] font-bold px-1.5 py-0.5 rounded bg-red-600/85 text-white border border-red-400/60 flex items-center gap-1">
+                            <span className="w-1 h-1 rounded-full bg-white animate-pulse"></span>
+                            LIVE
+                          </span>
+                        )}
                       </div>
                       {/* HUD Bawah Kamera Mini */}
                       <div className={`absolute bottom-0 left-0 right-0 backdrop-blur-md p-2 border-t flex justify-between items-center z-10 ${camOn ? 'bg-black/80 border-primary/30' : 'bg-red-950/80 border-red-700/50'
