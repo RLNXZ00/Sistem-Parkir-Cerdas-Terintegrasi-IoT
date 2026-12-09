@@ -10,6 +10,8 @@ import com.spct.repository.SlotParkirRepository;
 import com.spct.repository.TransaksiParkirRepository;
 // Import anotasi Autowired dari Spring Framework
 import org.springframework.beans.factory.annotation.Autowired;
+// Import anotasi Lazy dari Spring Framework untuk mencegah circular dependency saat injeksi layanan diorama
+import org.springframework.context.annotation.Lazy;
 // Import anotasi Service dari Spring Framework
 import org.springframework.stereotype.Service;
 // Import anotasi Transactional dari Spring Framework
@@ -41,6 +43,11 @@ public class TransaksiPembayaranService
     // Injeksi otomatis dependensi SimpMessagingTemplate untuk penyiaran pembaruan denah via WebSocket (opsional)
     @Autowired(required = false)
     private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+
+    // Injeksi opsional layanan diorama IoT secara lazy agar pembebasan slot otomatis membersihkan filler & mematikan LED
+    @Lazy
+    @Autowired(required = false)
+    private IotDioramaService iotDioramaService;
 
     // =====================================================================
     // Method Utama: Menghitung tagihan saat kendaraan tiba di gerbang keluar
@@ -211,6 +218,12 @@ public class TransaksiPembayaranService
                     "tingkatKeparahan", "INFO"
                 );
                 messagingTemplate.convertAndSend("/topic/monitoring", payload);
+            }
+
+            // Hook sinkronisasi diorama IoT setelah slot dibebaskan agar filler & LED MKH pulih otomatis (null-safe)
+            if (iotDioramaService != null)
+            {
+                iotDioramaService.sinkronkanDariSistemUtama();
             }
         }
     }

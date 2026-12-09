@@ -10,6 +10,8 @@ import com.spct.repository.SlotParkirRepository;
 import com.spct.repository.TransaksiParkirRepository;
 // Import anotasi Autowired dari Spring Framework
 import org.springframework.beans.factory.annotation.Autowired;
+// Import anotasi Lazy dari Spring Framework untuk mencegah circular dependency saat injeksi layanan diorama
+import org.springframework.context.annotation.Lazy;
 // Import kelas SimpMessagingTemplate untuk pengiriman pesan WebSocket STOMP
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 // Import anotasi Service dari Spring Framework
@@ -45,6 +47,11 @@ public class MonitoringFisikService
     // Injeksi otomatis komponen SimpMessagingTemplate untuk penyiaran pesan real-time WebSocket
     @Autowired
     private SimpMessagingTemplate messagingTemplate; // Deklarasi atribut messagingTemplate
+
+    // Injeksi opsional layanan diorama IoT secara lazy agar pembaruan status slot langsung menyinkronkan LED MKH & Auto-Full
+    @Lazy
+    @Autowired(required = false)
+    private IotDioramaService iotDioramaService; // Deklarasi atribut iotDioramaService
 
     // =====================================================================
     // Method Utama: Memproses setiap perubahan status yang dikirim sensor IoT
@@ -84,6 +91,12 @@ public class MonitoringFisikService
         {
             // Jalankan penanganan insiden anomali penyerobotan slot
             prosesKondisiAnomali(slotDiDatabase);
+        }
+
+        // Hook sinkronisasi diorama IoT apabila layanan tersedia (null-safe)
+        if (iotDioramaService != null)
+        {
+            iotDioramaService.sinkronkanDariSistemUtama();
         }
     }
 

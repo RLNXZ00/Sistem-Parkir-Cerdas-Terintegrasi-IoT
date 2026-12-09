@@ -24,6 +24,8 @@ import com.spct.repository.TransaksiParkirRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 // Import anotasi Value dari Spring Framework untuk membaca properti aplikasi
 import org.springframework.beans.factory.annotation.Value;
+// Import anotasi Lazy dari Spring Framework untuk mencegah circular dependency saat injeksi layanan diorama
+import org.springframework.context.annotation.Lazy;
 // Import anotasi Service dari Spring Framework
 import org.springframework.stereotype.Service;
 // Import anotasi Transactional dari Spring Framework
@@ -93,6 +95,11 @@ public class DeteksiPlatService
     // Injeksi otomatis dependensi LogDeteksiPlatRepository untuk mencatat riwayat pembacaan plat ke database
     @Autowired
     private LogDeteksiPlatRepository logDeteksiPlatRepository; // Deklarasi atribut logDeteksiPlatRepository
+
+    // Injeksi opsional layanan diorama IoT secara lazy agar alokasi & keluar kendaraan menyinkronkan LED/Auto-Full
+    @Lazy
+    @Autowired(required = false)
+    private IotDioramaService iotDioramaService; // Deklarasi atribut iotDioramaService
 
     // Injeksi alamat URL Edge ALPR Microservice dari application.properties
     @Value("${alpr.microservice.url:http://127.0.0.1:5001}")
@@ -226,6 +233,12 @@ public class DeteksiPlatService
 
         // Catat log deteksi plat berhasil pada kamera gerbang masuk agar tampil pada Operasional Gerbang
         catatLogDeteksiPlat("MASUK", jenisKendaraan, "BERHASIL", confidenceScore, kendaraan);
+
+        // Hook sinkronisasi diorama IoT setelah alokasi slot baru agar LED MKH langsung menyala KUNING
+        if (iotDioramaService != null)
+        {
+            iotDioramaService.sinkronkanDariSistemUtama();
+        }
 
         // Mengembalikan objek DTO HasilDeteksiMasukDto lengkap ke terminal Kiosk
         return new HasilDeteksiMasukDto(
