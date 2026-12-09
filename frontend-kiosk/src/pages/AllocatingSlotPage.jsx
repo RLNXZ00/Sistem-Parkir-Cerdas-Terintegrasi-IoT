@@ -4,6 +4,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
+// Import komponen IotModeBanner untuk menampilkan indikator mode IoT dan koneksi MQTT di sudut atas layar
+import IotModeBanner from '../components/IotModeBanner';
 
 // Deklarasi fungsi komponen publik AllocatingSlotPage untuk menampilkan animasi alokasi slot rute A*
 export default function AllocatingSlotPage() {
@@ -12,7 +14,16 @@ export default function AllocatingSlotPage() {
   const [slot, setSlot] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  const { platNomor = 'D 1234 SPCT', slotDialokasikan = null, error = null, jenisKendaraan = 'MOBIL' } = location.state || {};
+  // Membaca parameter state hasil deteksi plat, slot alokasi, jenis kendaraan, dan penanda pemicu tombol fisik IoT
+  const {
+    platNomor = 'D 1234 SPCT',
+    slotDialokasikan = null,
+    error = null,
+    jenisKendaraan = 'MOBIL',
+    fromIotButton = false,
+    gate = null,
+  } = location.state || {};
+  // Menentukan rute kembali ke gerbang masuk yang sesuai kategori kendaraan
   const jalurKembali = jenisKendaraan === 'MOTOR' ? '/motor' : '/';
 
   useEffect(() => {
@@ -58,6 +69,11 @@ export default function AllocatingSlotPage() {
         }`} />
       </div>
 
+      {/* Indikator mode simulasi / Diorama IoT melayang di sudut kanan atas layar alokasi */}
+      <div className="fixed top-4 right-5 z-20">
+        <IotModeBanner jenis={jenisKendaraan} />
+      </div>
+
       {/* Kartu alokasi slot modern */}
       <main className="kiosk-surface relative z-10 w-full max-w-xl rounded-3xl p-10 flex flex-col items-center text-center overflow-hidden">
         <div className={`absolute top-0 inset-x-12 h-[2px] bg-gradient-to-r from-transparent ${
@@ -99,6 +115,18 @@ export default function AllocatingSlotPage() {
           </div>
         )}
 
+        {/* Lencana penanda khusus apabila alokasi dipicu secara otomatis oleh Push Button fisik Diorama ESP32 */}
+        {fromIotButton && !errorMsg && (
+          <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[11px] font-semibold tracking-wide">
+            {/* Ikon mikrokontroler / pemicu tombol fisik */}
+            <span className="material-symbols-outlined text-[15px] text-sky-300">touch_app</span>
+            {/* Informasi gerbang fisik dan status palang servo terbuka */}
+            <span>
+              Dipicu Push Button Fisik Diorama{gate ? ` (Gate ${gate})` : ''} • Palang Servo Terbuka
+            </span>
+          </div>
+        )}
+
         {/* Lencana plat nomor kendaraan */}
         {slot && !errorMsg && (
           <div className="w-full mt-4 bg-slate-950/65 border border-white/10 rounded-2xl px-6 py-4 flex items-center justify-between">
@@ -121,7 +149,13 @@ export default function AllocatingSlotPage() {
               <span className="material-symbols-outlined text-[16px] text-emerald-400 animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>
                 progress_activity
               </span>
-              <span>{slot ? 'Menyiapkan peta rute A* menuju slot...' : 'Sinkronisasi basis data...'}</span>
+              <span>
+                {slot
+                  ? (fromIotButton
+                      ? 'Palang servo terbuka — menyiapkan peta rute A* & lampu LED Kuning...'
+                      : 'Menyiapkan peta rute A* menuju slot...')
+                  : 'Sinkronisasi basis data...'}
+              </span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
               <div className="h-full rounded-full bg-emerald-500 animate-progress-3s" />
