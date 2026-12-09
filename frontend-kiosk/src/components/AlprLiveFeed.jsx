@@ -21,6 +21,7 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
   });
   const [streamVersion, setStreamVersion] = useState(1);
   const [imgError, setImgError] = useState(false);
+  const imgErrorRef = useRef(false);
   // Timestamp tangkapan snapshot tunggal agar frame kamera tampak pause/freeze saat tombol pemindaian ditekan
   const [frozenStamp, setFrozenStamp] = useState(0);
   const prevReadyRef = useRef(false);
@@ -31,8 +32,10 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
   useEffect(() => {
     if (frozen && !prevFrozenRef.current) {
       setFrozenStamp(Date.now());
+      imgErrorRef.current = false;
       setImgError(false);
     } else if (!frozen && prevFrozenRef.current) {
+      imgErrorRef.current = false;
       setImgError(false);
       setStreamVersion((v) => v + 1);
     }
@@ -43,47 +46,80 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
     let active = true;
     const normalizedOverride = normalizeBaseUrl(laptopUrl);
 
-    const checkStatus = async () => {
-      let nextOnline = false;
-      let nextCameraOpen = false;
-      let nextStreamUrl = '';
-      let nextBaseUrl = '';
-
+    const checkViaBackend = async (override) => {
       try {
-        const query = normalizedOverride
-          ? `?laptopUrl=${encodeURIComponent(normalizedOverride)}`
-          : '';
+        const query = override ? `?laptopUrl=${encodeURIComponent(override)}` : '';
         const res = await fetch(`/api/gate/alpr-status${query}`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          nextOnline = Boolean(data.online);
-          nextCameraOpen = Boolean(data.cameraOpen);
-          nextStreamUrl = data.streamUrl || '';
-          nextBaseUrl = data.alprBaseUrl || '';
-        }
+        if (!res.ok) return null;
+        const data = await res.json();
+        return {
+          online: Boolean(data.online),
+          cameraOpen: Boolean(data.cameraOpen),
+          streamUrl: data.streamUrl || '',
+          alprBaseUrl: data.alprBaseUrl || '',
+        };
       } catch {
-        // Fallback langsung ke microservice lokal/override bila backend Spring Boot belum menyala
-        const fallbackBase = normalizedOverride || 'http://127.0.0.1:5001';
-        try {
-          const directRes = await fetch(`${fallbackBase}/api/alpr/status`, { cache: 'no-store' });
-          if (directRes.ok) {
-            const directData = await directRes.json();
-            nextOnline = directData.status === 'ONLINE';
-            nextCameraOpen = Boolean(directData.cameraOpen);
-            nextStreamUrl = `${fallbackBase}/api/alpr/video_feed`;
-            nextBaseUrl = fallbackBase;
+        return null;
+      }
+    };
+
+    const checkDirect = async (baseUrl) => {
+      try {
+        const directRes = await fetch(`${baseUrl}/api/alpr/status`, { cache: 'no-store' });
+        if (!directRes.ok) return null;
+        const directData = await directRes.json();
+        return {
+          online: directData.status === 'ONLINE',
+          cameraOpen: Boolean(directData.cameraOpen),
+          streamUrl: `${baseUrl}/api/alpr/video_feed`,
+          alprBaseUrl: baseUrl,
+        };
+      } catch {
+        return null;
+      }
+    };
+
+    const checkStatus = async () => {
+      let resolved = null;
+
+      // 1. Cek via backend Spring Boot (dengan laptopUrl override bila diisi)
+      if (normalizedOverride) {
+        const resOverride = await checkViaBackend(normalizedOverride);
+        if (resOverride?.online) resolved = resOverride;
+      }
+
+      // 2. Jika belum online (atau tanpa override), cek default backend Spring Boot (127.0.0.1:5001)
+      if (!resolved?.online) {
+        const resDefault = await checkViaBackend('');
+        if (resDefault?.online) resolved = resDefault;
+      }
+
+      // 3. Fallback langsung ke alpr_microservice.py jika Spring Boot sedang restart / error 5xx
+      if (!resolved?.online) {
+        const directCandidates = normalizedOverride
+          ? [normalizedOverride, 'http://127.0.0.1:5001']
+          : ['http://127.0.0.1:5001'];
+        for (const base of directCandidates) {
+          const direct = await checkDirect(base);
+          if (direct?.online) {
+            resolved = direct;
+            break;
           }
-        } catch {
-          // alpr_microservice.py belum dibuka/dijalankan
         }
       }
+
+      const nextOnline = Boolean(resolved?.online);
+      const nextCameraOpen = Boolean(resolved?.cameraOpen);
+      const nextStreamUrl = resolved?.streamUrl || '';
+      const nextBaseUrl = resolved?.alprBaseUrl || '';
 
       if (!active) return;
 
       const isNowReady = nextOnline && nextCameraOpen && Boolean(nextStreamUrl);
       const urlChanged = nextStreamUrl !== prevStreamUrlRef.current;
 
-      if (isNowReady && (!prevReadyRef.current || urlChanged)) {
+      if (isNowReady && (!prevReadyRef.current || urlChanged || imgErrorRef.current)) {
+        imgErrorRef.current = false;
         setImgError(false);
         setStreamVersion((v) => v + 1);
       }
@@ -127,7 +163,10 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
           key={`frozen-${frozenStamp}`}
           src={`${frameUrl}?t=${frozenStamp}`}
           alt="Snapshot Kamera ALPR Sedang Dipindai"
-          onError={() => setImgError(true)}
+          onError={() => {
+            imgErrorRef.current = true;
+            setImgError(true);
+          }}
           className="w-full h-full object-cover block brightness-90"
         />
         {/* Garis pemindai halus di atas foto yang dibekukan untuk menandakan ALPR sedang membaca plat */}
@@ -153,7 +192,10 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
         key={`${alprState.streamUrl}-${streamVersion}`}
         src={`${alprState.streamUrl}?v=${streamVersion}`}
         alt="Rekaman Langsung Kamera ALPR"
-        onError={() => setImgError(true)}
+        onError={() => {
+          imgErrorRef.current = true;
+          setImgError(true);
+        }}
         className="w-full h-full object-cover block"
       />
     );
