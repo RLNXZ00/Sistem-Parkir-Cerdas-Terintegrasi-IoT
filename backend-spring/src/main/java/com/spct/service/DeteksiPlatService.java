@@ -494,6 +494,14 @@ public class DeteksiPlatService
 
         // Menentukan base URL target: gunakan parameter override jika diisi, atau konfigurasi aplikasi
         String baseUrl = (laptopUrlOverride != null && !laptopUrlOverride.isBlank()) ? laptopUrlOverride.trim() : alprMicroserviceUrl;
+        if (baseUrl == null || baseUrl.isBlank()) 
+        {
+            baseUrl = "http://127.0.0.1:5001";
+        }
+        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) 
+        {
+            baseUrl = "http://" + baseUrl;
+        }
         if (baseUrl.endsWith("/")) 
         {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
@@ -714,6 +722,63 @@ public class DeteksiPlatService
         result.put("state", "OFFLINE");
         result.put("activeCameraId", null);
         result.put("pesan", "Edge ALPR Microservice tidak terjangkau di " + baseUrl);
+        return result;
+    }
+
+    // =====================================================================
+    // Method Verifikasi Keberadaan Plat Aktif di Database (Pra-Checkout Exit)
+    // =====================================================================
+
+    // Method cekPlatAktifDiDatabase untuk memverifikasi apakah plat terdeteksi terdaftar & aktif parkir di database
+    public Map<String, Object> cekPlatAktifDiDatabase(String platNomor, JenisKendaraan jenisKendaraan)
+    {
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (platNomor == null || platNomor.isBlank())
+        {
+            result.put("ditemukan", false);
+            result.put("status", "KENDARAAN_TIDAK_DITEMUKAN");
+            result.put("pesan", "Plat nomor kosong atau tidak valid.");
+            return result;
+        }
+
+        String platBaku = formatPlatNomorBaku(platNomor);
+        String platTanpaSpasi = platBaku.replace(" ", "");
+
+        TransaksiParkir transaksi = transaksiParkirRepository
+            .findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(platBaku, StatusPembayaran.BELUM_LUNAS)
+            .or(() -> transaksiParkirRepository.findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(
+                platTanpaSpasi, StatusPembayaran.BELUM_LUNAS))
+            .orElse(null);
+
+        if (transaksi == null)
+        {
+            result.put("ditemukan", false);
+            result.put("status", "KENDARAAN_TIDAK_DITEMUKAN");
+            result.put("platNomor", platBaku);
+            result.put("pesan", "Kendaraan dengan plat " + platBaku + " tidak ditemukan di database parkir aktif.");
+            return result;
+        }
+
+        String platResmi = transaksi.getKendaraan().getPlatNomor();
+        JenisKendaraan jenisTercatat = transaksi.getKendaraan().getJenisKendaraan();
+        if (jenisKendaraan != null && jenisTercatat != jenisKendaraan)
+        {
+            result.put("ditemukan", false);
+            result.put("status", "JENIS_KENDARAAN_MISMATCH");
+            result.put("platNomor", platResmi);
+            result.put("jenisKendaraan", jenisTercatat.name());
+            result.put("pesan", "Ketidaksesuaian gerbang: Kendaraan " + platResmi + " bertipe " + jenisTercatat + " bukan gerbang keluar " + jenisKendaraan + ".");
+            return result;
+        }
+
+        SlotParkir slot = transaksi.getSlotDipilih();
+        result.put("ditemukan", true);
+        result.put("status", "DITEMUKAN");
+        result.put("platNomor", platResmi);
+        result.put("jenisKendaraan", jenisTercatat.name());
+        result.put("idSlot", slot != null ? slot.getIdSlot() : "-");
+        result.put("waktuMasuk", transaksi.getWaktuMasuk() != null ? transaksi.getWaktuMasuk().toString() : null);
+        result.put("pesan", "Kendaraan ditemukan di database parkir aktif.");
         return result;
     }
 

@@ -31,7 +31,7 @@ public class LogDeteksiPlat
     @Column(name = "arah", nullable = false, length = 6) // Pemetaan kolom arah deteksi kendaraan (MASUK/KELUAR)
     private String arah; // Deklarasi atribut arah bertipe String untuk mencatat arah laju kendaraan
 
-    @Column(name = "hasil_deteksi", nullable = false, length = 7) // Pemetaan status keberhasilan pembacaan plat
+    @Column(name = "hasil_deteksi", nullable = false, length = 20) // Pemetaan status keberhasilan pembacaan plat (BERHASIL/GAGAL)
     private String hasilDeteksi; // Deklarasi atribut hasilDeteksi bertipe String (BERHASIL/GAGAL)
 
     @Column(name = "confidence_score", precision = 5, scale = 4) // Pemetaan nilai confidence model deteksi OCR
