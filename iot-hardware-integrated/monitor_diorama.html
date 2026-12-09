@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Sensor Ultrasonik &amp; Kontrol LED Diorama — SPCT IoT</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121c2e;
+      --card-inner: #0d1524;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    }
+    .title h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .title p { font-size: 12px; color: var(--muted); font-family: Consolas, monospace; margin-top: 3px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { filter: brightness(1.18); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+    .btn-green.active { background: var(--green); color: #052e16; border-color: var(--green); }
+    .btn-blue { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+    .btn-blue.active { background: var(--blue); color: #082f49; border-color: var(--blue); }
+    .btn-amber { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fcd34d; }
+    .btn-red { background: rgba(244,63,94,0.18); border-color: rgba(244,63,94,0.5); color: #fda4af; }
+
+    .status-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .panel-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: Consolas, monospace; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; font-family: Consolas, monospace; border: 1px solid var(--border);
+    }
+    .badge-ok { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    .badge-err { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+    .badge-warn { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot-off { background: #64748b; }
+    .dot-kuning { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
+    .dot-hijau { background: #34d399; box-shadow: 0 0 10px #34d399; }
+    .dot-merah { background: #f43f5e; box-shadow: 0 0 10px #f43f5e; animation: blink 0.45s infinite alternate; }
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.15; } }
+
+    input[type="text"], input[type="number"] {
+      background: var(--card-inner); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 10px; border-radius: 8px; font-family: Consolas, monospace; font-size: 13px; font-weight: 700;
+    }
+    .grid-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr)); gap: 14px; }
+    .slot-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px; transition: border-color 0.2s;
+    }
+    .slot-card.detected { border-color: rgba(16,185,129,0.65); }
+    .slot-card.anomali { border-color: rgba(244,63,94,0.8); box-shadow: 0 0 20px rgba(244,63,94,0.16); }
+    .dist-box {
+      background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .dist-val { font-size: 36px; font-weight: 800; font-family: Consolas, monospace; line-height: 1; }
+    .dist-unit { font-size: 14px; color: var(--muted); font-family: Consolas, monospace; }
+    .bar-wrap {
+      position: relative; height: 14px; width: 100%; background: #1e293b; border-radius: 999px;
+      overflow: hidden; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .bar-fill { height: 100%; transition: width 0.2s ease; }
+    .bar-thresh {
+      position: absolute; top: 0; bottom: 0; width: 3px; background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24; z-index: 2;
+    }
+    .bar-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: Consolas, monospace; }
+    .led-tests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .led-tests .btn { padding: 6px 4px; font-size: 11px; text-align: center; }
+
+    .grid-gates { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .oled-box {
+      background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
+      font-family: Consolas, monospace; font-size: 11px; color: #38bdf8; min-height: 54px;
+    }
+    #toast {
+      display: none; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .section-title { font-size: 15px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .section-title span.sub { font-size: 11px; color: var(--muted); font-family: Consolas, monospace; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header Utama & Switch Mode -->
+    <div class="header">
+      <div class="title">
+        <h1>Monitor Sensor Ultrasonik &amp; Kontrol LED Diorama (Standalone)</h1>
+        <p>SPCT IoT // Polling 500ms // 4x HC-SR04 + 12x LED MKH (74HC595N) + 4x Servo OLED</p>
+      </div>
+      <div class="controls">
+        <button id="btnModeFull" class="btn btn-blue" onclick="switchMode('FULL_APP')">Mode FULL_APP</button>
+        <button id="btnModeIot" class="btn btn-green" onclick="switchMode('IOT_DIORAMA')">Mode IOT_DIORAMA</button>
+        <button class="btn btn-red" onclick="resetDiorama()">Reset Bersih Diorama</button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- Baris Konfigurasi Backend, MQTT, & Kalibrasi Threshold -->
+    <div class="status-strip">
+      <div class="panel">
+        <div class="row">
+          <span class="panel-label">Koneksi Backend &amp; MQTT</span>
+          <span id="mqttBadge" class="badge badge-err">MQTT: MENUNGGU</span>
+        </div>
+        <div class="row">
+          <input id="backendUrl" type="text" value="http://localhost:8081" style="flex:1;" />
+          <button class="btn" onclick="fetchStatus()">Refresh</button>
+        </div>
+        <div class="row" style="font-size:11px; color:var(--muted); font-family:Consolas,monospace;">
+          <span>Broker: <strong id="brokerUrl" style="color:var(--text)">-</strong></span>
+          <span>Telemetri: <strong id="lastTelemetry" style="color:#6ee7b7">-</strong></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <span class="panel-label">Threshold Deteksi HC-SR04 (cm)</span>
+          <span id="threshBadge" class="badge badge-warn">6.0 cm</span>
+        </div>
+        <div class="row">
+          <input id="threshInput" type="number" step="0.5" min="1" max="100" value="6.0" style="width:90px;" />
+          <button class="btn btn-green" onclick="saveThreshold()">Simpan</button>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-left:auto;">
+            <button class="btn" onclick="saveThreshold(4.5)">4.5</button>
+            <button class="btn" onclick="saveThreshold(5.5)">5.5</button>
+            <button class="btn" onclick="saveThreshold(6.0)">6.0</button>
+            <button class="btn" onclick="saveThreshold(8.0)">8.0</button>
+            <button class="btn" onclick="saveThreshold(12.0)">12.0</button>
+          </div>
+        </div>
+        <div class="row" style="font-size:11px; color:var(--muted); font-family:Consolas,monospace;">
+          <span>Auto-Full Mobil: <strong id="fullMobil">-</strong></span>
+          <span>Auto-Full Motor: <strong id="fullMotor">-</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Kartu Sensor Ultrasonik & Uji LED MKH -->
+    <div class="section-title">
+      <span>Jarak Real-Time 4 Sensor HC-SR04 &amp; Status LED MKH</span>
+      <span class="sub">Garis kuning pada bar = batas threshold deteksi objek</span>
+    </div>
+    <div id="slotsGrid" class="grid-slots"></div>
+
+    <!-- 4 Kartu Servo & OLED -->
+    <div class="section-title">
+      <span>Status &amp; Uji 4 Servo Gerbang + Layar OLED</span>
+      <span class="sub">Buka otomatis menutup kembali setelah 5 detik</span>
+    </div>
+    <div id="gatesGrid" class="grid-gates"></div>
+  </div>
+
+  <script>
+    // Skala maksimum visualisasi progress bar jarak dalam sentimeter
+    const MAX_BAR_CM = 20;
+    let currentMode = 'IOT_DIORAMA';
+    let currentThreshold = 6.0;
+    let editingThreshold = false;
+
+    document.getElementById('threshInput').addEventListener('focus', () => { editingThreshold = true; });
+    document.getElementById('threshInput').addEventListener('blur', () => { editingThreshold = false; });
+
+    // Helper mengambil alamat dasar backend tanpa garis miring akhir
+    function getBaseUrl() {
+      return document.getElementById('backendUrl').value.trim().replace(/\/+$/, '');
+    }
+
+    // Helper menampilkan notifikasi singkat pada bagian atas halaman
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.style.display = 'block';
+      el.textContent = msg;
+      el.style.background = isError ? 'rgba(244,63,94,0.16)' : 'rgba(16,185,129,0.16)';
+      el.style.borderColor = isError ? 'rgba(244,63,94,0.5)' : 'rgba(16,185,129,0.5)';
+      el.style.color = isError ? '#fda4af' : '#6ee7b7';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    // Helper memetakan warna LED MKH ke class indikator titik visual
+    function getDotClass(led) {
+      if (led === 'KUNING') return 'dot dot-kuning';
+      if (led === 'HIJAU') return 'dot dot-hijau';
+      if (led === 'MERAH_KEDIP') return 'dot dot-merah';
+      return 'dot dot-off';
+    }
+
+    // Fungsi utama mengambil snapshot telemetri real-time dari GET /api/iot/status
+    async function fetchStatus() {
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/iot/status`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderAll(data);
+      } catch (err) {
+        const mb = document.getElementById('mqttBadge');
+        mb.className = 'badge badge-err';
+        mb.textContent = `BACKEND OFFLINE (${err.message})`;
+      }
+    }
+
+    // Fungsi merender seluruh indikator status, 4 kartu sensor ultrasonik, dan 4 kartu gerbang
+    function renderAll(data) {
+      currentMode = data.mode || 'FULL_APP';
+      currentThreshold = Number(data.ultrasonicThresholdCm ?? 6.0);
+
+      document.getElementById('btnModeFull').classList.toggle('active', currentMode === 'FULL_APP');
+      document.getElementById('btnModeIot').classList.toggle('active', currentMode === 'IOT_DIORAMA');
+
+      const mb = document.getElementById('mqttBadge');
+      if (data.mqttConnected) {
+        mb.className = 'badge badge-ok';
+        mb.textContent = 'MQTT TERHUBUNG';
+      } else {
+        mb.className = 'badge badge-err';
+        mb.textContent = 'MQTT TERPUTUS';
+      }
+
+      document.getElementById('brokerUrl').textContent = data.brokerUrl || '-';
+      document.getElementById('lastTelemetry').textContent = data.lastTelemetryAt
+        ? new Date(data.lastTelemetryAt).toLocaleTimeString('id-ID')
+        : 'Belum ada';
+
+      document.getElementById('threshBadge').textContent = `${currentThreshold.toFixed(1)} cm`;
+      if (!editingThreshold) {
+        document.getElementById('threshInput').value = currentThreshold;
+      }
+
+      const fm = document.getElementById('fullMobil');
+      fm.textContent = data.fullMobil ? 'PENUH' : 'TERSEDIA';
+      fm.style.color = data.fullMobil ? '#fda4af' : '#6ee7b7';
+      const fmt = document.getElementById('fullMotor');
+      fmt.textContent = data.fullMotor ? 'PENUH' : 'TERSEDIA';
+      fmt.style.color = data.fullMotor ? '#fda4af' : '#6ee7b7';
+
+      const threshPct = Math.min(100, Math.max(0, (currentThreshold / MAX_BAR_CM) * 100));
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+
+      document.getElementById('slotsGrid').innerHTML = slots.map((s) => {
+        const jarak = Number(s.jarakCm ?? -1);
+        const valid = s.usStatus === 'OK' && jarak > 0;
+        const detected = valid && jarak <= currentThreshold;
+        const barPct = valid ? Math.min(100, Math.max(2, (jarak / MAX_BAR_CM) * 100)) : 100;
+        const barColor = detected ? 'linear-gradient(90deg,#10b981,#2dd4bf)' : 'linear-gradient(90deg,#475569,#64748b)';
+        const ledTarget = s.led || 'OFF';
+        const ledHw = s.ledHardware || ledTarget;
+        const mismatch = ledTarget !== ledHw;
+        const cardCls = `slot-card ${s.anomali ? 'anomali' : (detected ? 'detected' : '')}`;
+
+        return `
+          <div class="${cardCls}">
+            <div class="row">
+              <div>
+                <div style="font-size:18px;font-weight:800;font-family:Consolas,monospace;">
+                  ${s.idSlot} <span style="font-size:11px;color:var(--muted);">[US${s.index} / LED${s.index}]</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);">
+                  ${s.jenis} &bull; Status DB: <strong style="color:var(--text);">${s.statusSlot}</strong>
+                </div>
+              </div>
+              <span class="badge ${detected ? 'badge-ok' : ''}">
+                ${detected ? 'TERDETEKSI' : 'KOSONG'}
+              </span>
+            </div>
+
+            <div class="dist-box">
+              <div class="row" style="align-items:baseline;">
+                <div>
+                  <span class="dist-val" style="color:${detected ? '#34d399' : '#e2e8f0'}">${valid ? jarak.toFixed(1) : '--'}</span>
+                  <span class="dist-unit">cm</span>
+                </div>
+                <span style="font-size:11px;font-family:Consolas,monospace;color:var(--muted);">
+                  Sensor: <strong style="color:var(--text);">${s.usStatus || '-'}</strong>
+                </span>
+              </div>
+              <div class="bar-wrap">
+                <div class="bar-fill" style="width:${barPct}%;background:${barColor};"></div>
+                <div class="bar-thresh" style="left:${threshPct}%;"></div>
+              </div>
+              <div class="bar-scale">
+                <span>0 cm</span>
+                <span style="color:#fbbf24;">Batas: ${currentThreshold.toFixed(1)} cm</span>
+                <span>${MAX_BAR_CM}+ cm</span>
+              </div>
+            </div>
+
+            <div class="row" style="font-size:11px;font-family:Consolas,monospace;">
+              <span class="badge">
+                <span class="${getDotClass(ledTarget)}"></span>
+                DB: ${ledTarget}
+              </span>
+              <span class="badge ${mismatch ? 'badge-warn' : ''}">
+                <span class="${getDotClass(ledHw)}"></span>
+                ESP32: ${ledHw}
+              </span>
+            </div>
+
+            <div class="led-tests">
+              <button class="btn" onclick="testLed(${s.index}, 'OFF')">OFF</button>
+              <button class="btn btn-amber" onclick="testLed(${s.index}, 'KUNING')">Kuning</button>
+              <button class="btn btn-green" onclick="testLed(${s.index}, 'HIJAU')">Hijau</button>
+              <button class="btn btn-red" onclick="testLed(${s.index}, 'MERAH_KEDIP')">Merah</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const gates = Array.isArray(data.gates) ? data.gates : [];
+      document.getElementById('gatesGrid').innerHTML = gates.map((g) => {
+        const lines = (g.oledText || 'STANDBY').split('|').map((l) => `<div>${l}</div>`).join('');
+        return `
+          <div class="panel">
+            <div class="row">
+              <div>
+                <div style="font-size:13px;font-weight:800;font-family:Consolas,monospace;">Gate ${g.index} &bull; ${g.idKamera}</div>
+                <div style="font-size:11px;color:var(--muted);">${g.arah} ${g.jenis} &bull; ${g.servoDeg}&deg;</div>
+              </div>
+              <span class="badge ${g.terbuka ? 'badge-ok' : ''}">${g.terbuka ? 'TERBUKA' : 'TERTUTUP'}</span>
+            </div>
+            <div class="oled-box">${lines}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="btn btn-green" onclick="testServo(${g.index}, 'BUKA')">Buka (5s)</button>
+              <button class="btn" onclick="testServo(${g.index}, 'TUTUP')">Tutup</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function switchMode(mode, threshold = null) {
+      try {
+        const body = { mode };
+        if (threshold !== null) body.ultrasonicThresholdCm = threshold;
+        const res = await fetch(`${getBaseUrl()}/api/iot/mode`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.pesan || res.status);
+        showToast(data.pesan || `Mode diubah ke ${mode}`);
+        fetchStatus();
+      } catch (err) {
+        showToast(`Gagal ganti mode: ${err.message}`, true);
+      }
+    }
+
+    function saveThreshold(preset = null) {
+      const val = Number(preset !== null ? preset : document.getElementById('threshInput').value);
+      if (!Number.isFinite(val) || val <= 0) {
+        showToast('Masukkan nilai cm yang valid (> 0)', true);
+        return;
+      }
+      editingThreshold = false;
+      document.getElementById('threshInput').value = val;
+      switchMode(currentMode, val);
+    }
+
+    async function resetDiorama() {
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/iot/reset-diorama`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.pesan || res.status);
+        showToast(data.pesan || 'Diorama berhasil di-reset bersih.');
+        fetchStatus();
+      } catch (err) {
+        showToast(`Gagal reset diorama: ${err.message}`, true);
+      }
+    }
+
+    async function testLed(slot, led) {
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/iot/test/led`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot, led })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.pesan || res.status);
+        showToast(data.pesan || `LED Slot ${slot} -> ${led}`);
+        fetchStatus();
+      } catch (err) {
+        showToast(`Gagal tes LED: ${err.message}`, true);
+      }
+    }
+
+    async function testServo(servo, action) {
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/iot/test/servo`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ servo, action, autoCloseMs: action === 'BUKA' ? 5000 : 0 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.pesan || res.status);
+        showToast(data.pesan || `Servo Gate ${servo} -> ${action}`);
+        fetchStatus();
+      } catch (err) {
+        showToast(`Gagal tes Servo: ${err.message}`, true);
+      }
+    }
+
+    // Jalankan pembacaan awal lalu polling berkala tiap 500 ms
+    fetchStatus();
+    setInterval(fetchStatus, 500);
+  </script>
+</body>
+</html>
