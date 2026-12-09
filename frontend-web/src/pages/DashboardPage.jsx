@@ -15,15 +15,12 @@ import {
   translateSlotStatus,
 } from '../i18n/i18nHelpers';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
-// Base URL aman untuk relay kamera HP (menggunakan proxy HTTPS Vite saat berjalan di HTTPS/LAN agar bebas mixed-content)
-const SLOT_CAM_API =
-  typeof window !== 'undefined' &&
-  window.location.protocol === 'http:' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? API_BASE
-    : '';
+// Mendefinisikan alamat dasar backend Spring Boot (otomatis pakai proxy Vite '/api' saat berjalan di HTTPS/LAN agar bebas mixed-content)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
+const SLOT_CAM_API = API_BASE;
 
 // Objek pemetaan kelas CSS untuk status masing-masing slot parkir
 const SLOT_STYLES = {
@@ -75,13 +72,14 @@ export default function DashboardPage() {
   // Inisialisasi state mode webcam perangkat lokal beserta pesan galat apabila izin kamera ditolak
   const [useLocalWebcam, setUseLocalWebcam] = useState(false);
   const [webcamError, setWebcamError] = useState('');
-  // State kamera HP (Opsi 2: langsung dari browser HP via relay Spring Boot)
-  const [phoneCamStatus, setPhoneCamStatus] = useState({ online: false, lanIp: '' });
+  // State kamera HP (Opsi 2: langsung dari browser HP via relay Spring Boot + DB bersama)
+  const [phoneCamStatus, setPhoneCamStatus] = useState({ online: false, lanIp: '', lanIps: [] });
   const [phoneCamStreamError, setPhoneCamStreamError] = useState(false);
   const [showPhoneConnectBox, setShowPhoneConnectBox] = useState(false);
   const [phoneQrDataUrl, setPhoneQrDataUrl] = useState('');
   const [copiedPhoneUrl, setCopiedPhoneUrl] = useState(false);
   const [activePhoneSlots, setActivePhoneSlots] = useState([]);
+  const [customPhoneHost, setCustomPhoneHost] = useState(() => localStorage.getItem('spct_phone_cam_host') || '');
   const prevPhoneOnlineRef = useRef(false);
   // Inisialisasi state jam waktu nyata untuk tampilan HUD CCTV di dalam pop-up kamera pemantau
   const [camClock, setCamClock] = useState(() => new Date().toLocaleTimeString('id-ID'));
@@ -255,7 +253,11 @@ export default function DashboardPage() {
             setShowPhoneConnectBox(false);
           }
           prevPhoneOnlineRef.current = nowOnline;
-          setPhoneCamStatus({ online: nowOnline, lanIp: data.lanIp || '' });
+          setPhoneCamStatus({
+            online: nowOnline,
+            lanIp: data.lanIp || '',
+            lanIps: Array.isArray(data.lanIps) ? data.lanIps : (data.lanIp ? [data.lanIp] : []),
+          });
         }
       } catch {
         prevPhoneOnlineRef.current = false;
@@ -318,10 +320,11 @@ export default function DashboardPage() {
     ? `${slotCamAlprStatus.streamUrl}?cam=${encodeURIComponent(`CCTV-${selectedSlotDisplayCode}`)}&v=${slotCamStreamVersion}`
     : null;
 
-  // URL HTTPS untuk dibuka di browser HP (otomatis memakai IP Wi-Fi LAN laptop dari backend)
-  const phoneConnectHost = phoneCamStatus.lanIp && phoneCamStatus.lanIp !== '127.0.0.1'
+  // URL HTTPS untuk dibuka di browser HP (otomatis memakai IP Wi-Fi LAN laptop dari backend, bisa disesuaikan bila ada >1 adapter)
+  const detectedHost = phoneCamStatus.lanIp && phoneCamStatus.lanIp !== '127.0.0.1'
     ? phoneCamStatus.lanIp
     : (typeof window !== 'undefined' ? window.location.hostname : 'localhost');
+  const phoneConnectHost = customPhoneHost.trim() || detectedHost;
   const phoneConnectPort = typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : ':5173';
   const phoneConnectUrl = selectedSlot
     ? `https://${phoneConnectHost}${phoneConnectPort}/cam-hp?slot=${encodeURIComponent(selectedSlot.idSlot)}`
@@ -1019,9 +1022,41 @@ export default function DashboardPage() {
                     </div>
                     <p className="text-[11px] text-text-muted leading-relaxed">
                       {lang === 'en'
-                        ? 'Scan this QR code (or open the HTTPS link below) on your phone browser on the same Wi-Fi. Accept the local HTTPS prompt once, then allow camera access.'
-                        : 'Scan QR Code ini (atau buka tautan HTTPS di bawah) lewat browser HP di Wi-Fi yang sama. Jika muncul peringatan sertifikat HTTPS lokal, pilih Lanjutkan → Izinkan Kamera.'}
+                        ? 'Scan this QR code (or open the HTTPS link below) on your phone browser on the same Wi-Fi. All teammates on the shared database will see this live feed.'
+                        : 'Scan QR Code ini (atau buka tautan HTTPS di bawah) lewat browser HP di Wi-Fi yang sama. Semua laptop tim di database bersama otomatis dapat melihat rekaman live ini.'}
                     </p>
+                    {/* Pilih/ubah IP Wi-Fi laptop jika terdeteksi lebih dari 1 adapter jaringan */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-mono text-text-muted uppercase">IP Host:</span>
+                      <input
+                        type="text"
+                        value={customPhoneHost}
+                        onChange={(e) => {
+                          setCustomPhoneHost(e.target.value);
+                          localStorage.setItem('spct_phone_cam_host', e.target.value);
+                        }}
+                        placeholder={detectedHost}
+                        className="w-36 text-[11px] font-mono bg-bg-primary text-on-surface px-2 py-1 rounded border border-outline-variant/50 focus:outline-none focus:border-emerald-500"
+                      />
+                      {phoneCamStatus.lanIps.length > 1 && phoneCamStatus.lanIps.map((ip) => (
+                        <button
+                          key={ip}
+                          type="button"
+                          onClick={() => {
+                            const val = ip === detectedHost ? '' : ip;
+                            setCustomPhoneHost(val);
+                            localStorage.setItem('spct_phone_cam_host', val);
+                          }}
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer transition-colors ${
+                            phoneConnectHost === ip
+                              ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/50 font-bold'
+                              : 'bg-bg-primary text-text-muted border-outline-variant/40 hover:text-on-surface'
+                          }`}
+                        >
+                          {ip}
+                        </button>
+                      ))}
+                    </div>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 text-[11px] font-mono bg-bg-primary text-emerald-500 px-2.5 py-1.5 rounded-lg border border-outline-variant/40 truncate">
                         {phoneConnectUrl}
