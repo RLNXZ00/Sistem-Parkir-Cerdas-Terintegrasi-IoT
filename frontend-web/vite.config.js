@@ -6,7 +6,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), basicSsl()],
   server: {
+    // Kunci port 5173 khusus untuk Dashboard Web agar tidak bentrok dengan Kiosk (5174)
     host: true,
+    port: 5173,
+    strictPort: true,
     https: true,
     proxy: {
       '/api': {
