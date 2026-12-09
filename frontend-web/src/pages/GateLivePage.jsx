@@ -7,8 +7,11 @@ import { useLanguage } from '../context/LanguageContext';
 // Import fungsi helper penerjemahan arah gerbang dan hasil deteksi OCR
 import { translateGateDirection, translateDetectionResult } from '../i18n/i18nHelpers';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
+// Mendefinisikan alamat dasar server backend Spring Boot (pakai proxy Vite '/api' saat berjalan di HTTPS agar bebas mixed-content)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
 
 // Pemetaan ID perangkat kamera backend ke label antarmuka dwibahasa dan arah gerbang
 const KAMERA_LABELS = {
