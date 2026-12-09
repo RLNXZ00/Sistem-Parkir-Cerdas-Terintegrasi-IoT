@@ -1,9 +1,13 @@
-// Import komponen BrowserRouter, Routes, Route, dan Navigate dari react-router-dom untuk routing aplikasi berbasis web
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+// Import hook useEffect dari react untuk menyinkronkan preferensi tema dan bahasa saat rute berubah
+import { useEffect } from 'react';
+// Import komponen BrowserRouter, Routes, Route, Navigate, dan hook useLocation dari react-router-dom
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 // Import LanguageProvider dari context/LanguageContext untuk menyediakan state internasionalisasi bahasa
 import { LanguageProvider } from './context/LanguageContext';
 // Import NotificationProvider dari context/NotificationContext untuk menyediakan state notifikasi sistem
 import { NotificationProvider } from './context/NotificationContext';
+// Import utilitas sinkronisasi tema & bahasa per akun/rute agar preferensi Manajer dan Petugas selalu terpisah
+import { EVENT_THEME_CHANGE, EVENT_USER_CHANGE, syncCurrentUserTheme } from './utils/userPreferences';
 
 // Import halaman LoginPage untuk antarmuka masuk autentikasi pengguna
 import LoginPage from './pages/LoginPage';
@@ -27,6 +31,19 @@ import SettingsPage from './pages/SettingsPage';
 // Import halaman PanduanPage untuk petunjuk operasional dan standar prosedur (SOP)
 import PanduanPage from './pages/PanduanPage';
 
+// Komponen pembantu internal untuk menyinkronkan tema dan bahasa sesuai akun/peran setiap kali rute berpindah
+function RoutePreferencesSync() {
+  const location = useLocation();
+
+  useEffect(() => {
+    syncCurrentUserTheme(null, location.pathname);
+    window.dispatchEvent(new Event(EVENT_THEME_CHANGE));
+    window.dispatchEvent(new Event(EVENT_USER_CHANGE));
+  }, [location.pathname]);
+
+  return null;
+}
+
 // Deklarasi fungsi komponen utama publik App sebagai pusat konfigurasi rute aplikasi web SPCT
 export default function App() {
   // Mengembalikan hierarki penyedia context dan routing React Router
@@ -37,6 +54,8 @@ export default function App() {
       <NotificationProvider>
         {/* Router berbasis peramban (BrowserRouter) untuk sinkronisasi URL dengan UI */}
         <BrowserRouter>
+          {/* Sinkronisasi otomatis tema & bahasa milik akun/peran saat berpindah halaman */}
+          <RoutePreferencesSync />
           {/* Wadah deklarasi kumpulan rute (Routes) */}
           <Routes>
             {/* Rute autentikasi: Halaman masuk login default */}

@@ -8,6 +8,14 @@ import { useLanguage } from '../context/LanguageContext';
 import { useNotification } from '../context/NotificationContext';
 // Import komponen NotificationPopover untuk menampilkan daftar notifikasi melayang
 import NotificationPopover from './NotificationPopover';
+// Import utilitas preferensi tema per akun agar perubahan tema akun lain tidak memengaruhi akun ini
+import {
+  EVENT_THEME_CHANGE,
+  EVENT_USER_CHANGE,
+  getActiveRoleScope,
+  getThemeStorageKey,
+  syncCurrentUserTheme,
+} from '../utils/userPreferences';
 
 // Deklarasi fungsi komponen publik TopBar untuk bilah navigasi bagian atas halaman aplikasi web
 export default function TopBar({ breadcrumb }) {
@@ -47,39 +55,42 @@ export default function TopBar({ breadcrumb }) {
   const userData = JSON.parse(sessionStorage.getItem('spct_user') || '{}');
   // Menentukan apakah pengguna sedang membuka rute modul manajerial (/dashboard-management atau /reports)
   const isManagementRoute = location.pathname.startsWith('/dashboard-management') || location.pathname.startsWith('/reports');
-  // Menentukan apakah pengguna berperan sebagai Manajer (ADMIN / Manajemen RS) atau berada pada rute manajemen
-  const isManager = userData.role === 'ADMIN' || userData.role === 'Manajemen RS' || isManagementRoute;
+  // Menentukan apakah pengguna berperan sebagai Manajer (ADMIN / Manajemen RS, rute manajemen, atau konteks peran tab)
+  const isManager =
+    userData.role === 'ADMIN' ||
+    userData.role === 'Manajemen RS' ||
+    isManagementRoute ||
+    (!userData.role && getActiveRoleScope(null, location.pathname) === 'manager');
 
   // Memilih daftar notifikasi dan penghitung badge sesuai peran aktif (Manajer vs Petugas Lapangan)
   const activeNotifications = isManager ? managerNotifications : notifications;
   const activeUnreadCount = isManager ? managerUnreadCount : unreadCount;
 
-  // Hook useEffect untuk menyelaraskan kelas root HTML dengan preferensi tema dari localStorage atau tab lain
+  // Hook useEffect untuk menyelaraskan kelas root HTML dengan preferensi tema milik akun/peran yang sedang aktif saja
   useEffect(() => {
-    // Fungsi pembantu untuk menerapkan kelas CSS tema pada elemen root HTML
-    const applyTheme = () => {
-      const current = localStorage.getItem('spct_theme') || 'dark';
-      if (current === 'light') {
-        document.documentElement.classList.add('light-theme');
-      } else {
-        document.documentElement.classList.remove('light-theme');
-      }
+    // Fungsi pembantu agar objek Event dari listener tidak diteruskan sebagai argumen ke syncCurrentUserTheme
+    const handleThemeChange = () => {
+      syncCurrentUserTheme(null, location.pathname);
     };
-    // Menerapkan preferensi tema tersimpan saat TopBar dimuat
-    applyTheme();
-    // Fungsi listener untuk event storage lintas tab pada kunci 'spct_theme'
+    // Menerapkan preferensi tema khusus akun aktif saat TopBar dimuat atau rute berubah
+    handleThemeChange();
+    // Fungsi listener untuk event storage lintas tab hanya jika kunci tema milik akun & peran yang sama persis berubah
     const handleStorage = (event) => {
-      if (event.key === 'spct_theme') applyTheme();
+      if (event.key === getThemeStorageKey(null, location.pathname)) {
+        handleThemeChange();
+      }
     };
     // Mendaftarkan listener perubahan tema lintas tab dan lintas komponen
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('spct_theme_change', applyTheme);
+    window.addEventListener(EVENT_THEME_CHANGE, handleThemeChange);
+    window.addEventListener(EVENT_USER_CHANGE, handleThemeChange);
     // Membersihkan event listener saat komponen TopBar dilepas (unmount)
     return () => {
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('spct_theme_change', applyTheme);
+      window.removeEventListener(EVENT_THEME_CHANGE, handleThemeChange);
+      window.removeEventListener(EVENT_USER_CHANGE, handleThemeChange);
     };
-  }, []);
+  }, [location.pathname]);
 
   // Deklarasi fungsi fetchWifiInfo untuk membaca nama jaringan (SSID) aktif dari backend server
   const fetchWifiInfo = useCallback(async (silent = false) => {
@@ -176,15 +187,15 @@ export default function TopBar({ breadcrumb }) {
     markAsRead(item.id);
   };
 
-  // Mengembalikan elemen JSX bilah atas (TopBar)
+  // Mengembalikan elemen JSX bilah atas (TopBar) bernuansa hijau eco membentang penuh di belakang lengkungan sudut sidebar
   return (
-    // Wadah header tetap (fixed) di bagian atas layar dengan penyesuaian margin kiri terhadap sidebar
-    <header className="bg-surface border-b border-surface-container flex justify-between items-center h-16 px-6 fixed top-0 right-0 z-40 left-20 lg:left-64">
+    // Wadah header tetap (fixed) penuh dari kiri ke kanan (z-30 di bawah sidebar z-40) agar sudut melengkung sidebar menyatu mulus
+    <header className="spct-topbar-green flex justify-between items-center h-16 pl-[104px] lg:pl-[280px] pr-6 fixed top-0 left-0 right-0 z-30">
       {/* Bagian jejak navigasi (Breadcrumb) halaman */}
-      <nav className="flex text-on-surface-variant font-mono text-sm items-center gap-1">
-        <span className="hover:text-primary transition-colors cursor-pointer">SPCT IoT</span>
-        <span className="mx-1 opacity-50">/</span>
-        <span className="text-primary font-semibold">{breadcrumb}</span>
+      <nav className="flex font-mono text-sm items-center gap-1">
+        <span className="text-emerald-100/90 hover:text-white transition-colors cursor-pointer">SPCT IoT</span>
+        <span className="mx-1 text-emerald-200/60">/</span>
+        <span className="text-white font-semibold">{breadcrumb}</span>
       </nav>
 
       {/* Bagian kontrol aksi di sisi kanan bilah atas */}
@@ -193,7 +204,7 @@ export default function TopBar({ breadcrumb }) {
         <div className="flex items-center gap-2">
           {/* Wadah pembungkus tombol lonceng dan popover notifikasi */}
           <div className="relative z-50" ref={notificationRef}>
-            {/* Tombol ikon lonceng notifikasi */}
+            {/* Tombol ikon lonceng notifikasi bergaya lingkaran transparan putih */}
             <button
               id="btn-topbar-notification"
               onClick={() => {
@@ -201,14 +212,14 @@ export default function TopBar({ breadcrumb }) {
                 setIsNotificationOpen((prev) => !prev);
               }}
               title={t('topbar.notifTooltip', 'Notifikasi Sistem')}
-              className={`text-on-surface-variant hover:text-primary transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full hover:bg-surface-container-high cursor-pointer relative ${
-                isNotificationOpen ? 'bg-surface-container-high text-primary' : ''
+              className={`text-white transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full cursor-pointer relative ${
+                isNotificationOpen ? 'bg-white/30 shadow-sm' : 'bg-white/20 hover:bg-white/30'
               }`}
             >
               <span className="material-symbols-outlined text-[20px]">notifications</span>
               {/* Lencana penanda jumlah notifikasi belum terbaca */}
               {activeUnreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ea580c] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-md animate-pulse">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#e11d48] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-md animate-pulse">
                   {activeUnreadCount > 9 ? '9+' : activeUnreadCount}
                 </span>
               )}
@@ -231,8 +242,8 @@ export default function TopBar({ breadcrumb }) {
               type="button"
               onClick={handleToggleWifi}
               title={t('topbar.wifiTooltip', 'Status Jaringan IoT')}
-              className={`text-on-surface-variant hover:text-primary transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full hover:bg-surface-container-high cursor-pointer ${
-                isWifiOpen ? 'bg-surface-container-high text-primary' : ''
+              className={`text-white transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full cursor-pointer ${
+                isWifiOpen ? 'bg-white/30 shadow-sm' : 'bg-white/20 hover:bg-white/30'
               }`}
             >
               <span className="material-symbols-outlined text-[20px]">

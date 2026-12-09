@@ -4,11 +4,20 @@ import { useState, useEffect } from 'react';
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari '../context/LanguageContext' untuk internasionalisasi multi-bahasa (ID/EN)
 import { useLanguage } from '../context/LanguageContext';
+// Import utilitas preferensi tema per akun agar perubahan mode terang/gelap hanya berlaku untuk akun yang sedang login
+import {
+  EVENT_THEME_CHANGE,
+  EVENT_USER_CHANGE,
+  getActiveRoleScope,
+  getCurrentUserTheme,
+  getThemeStorageKey,
+  setCurrentUserTheme,
+} from '../utils/userPreferences';
 
 // Deklarasi fungsi komponen publik SettingsPage untuk mengelola preferensi sistem, akun, tema, dan parameter IoT
 export default function SettingsPage() {
-  // Inisialisasi state theme bertipe string dengan nilai awal dari localStorage 'spct_theme' atau fallback 'dark'
-  const [theme, setTheme] = useState(() => localStorage.getItem('spct_theme') || 'dark');
+  // Inisialisasi state theme bertipe string dengan nilai awal milik akun aktif saat ini (atau fallback 'dark')
+  const [theme, setTheme] = useState(() => getCurrentUserTheme());
   // Destrukturisasi kode bahasa aktif lang, fungsi setLanguage, dan fungsi translasi t dari LanguageContext
   const { lang, setLanguage, t } = useLanguage();
   // Inisialisasi state activeTab bertipe string bernilai awal 'account' untuk menandai tab aktif yang sedang dibuka
@@ -16,10 +25,14 @@ export default function SettingsPage() {
   // Inisialisasi state toast bertipe objek/null dengan nilai awal null untuk menampilkan pesan notifikasi mengambang
   const [toast, setToast] = useState(null);
 
-  // Mengambil dan mem-parsing data akun operator yang sedang login dari sessionStorage atau fallback default
+  // Mengambil dan mem-parsing data akun operator/manajer yang sedang login dari sessionStorage atau fallback sesuai konteks peran tab
+  const rawStoredUser = sessionStorage.getItem('spct_user');
+  const activeRoleScope = getActiveRoleScope();
   const currentUser = JSON.parse(
-    sessionStorage.getItem('spct_user') ||
-    '{"username":"petugas01","namaLengkap":"Petugas Lapangan","role":"PETUGAS_LAPANGAN"}'
+    rawStoredUser ||
+    (activeRoleScope === 'manager'
+      ? '{"username":"manajemen","namaLengkap":"Manajemen RS","role":"Manajemen RS"}'
+      : '{"username":"petugas01","namaLengkap":"Petugas Lapangan","role":"PETUGAS_LAPANGAN"}')
   );
 
   // Inisialisasi state settings bertipe objek berisi parameter teknis konfigurasi SPCT IoT dan formulir kata sandi
@@ -53,57 +66,40 @@ export default function SettingsPage() {
   // Inisialisasi state showConfirmPassword bertipe boolean bernilai awal false untuk sakelar intip konfirmasi kata sandi
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Deklarasi fungsi handleThemeChange untuk mengubah tema tampilan dan menyinkronkannya ke DOM dan localStorage
+  // Deklarasi fungsi handleThemeChange untuk mengubah tema tampilan khusus milik akun aktif saat ini tanpa notifikasi toast
   const handleThemeChange = (newTheme) => {
-    // Perbarui nilai state theme
-    setTheme(newTheme);
-    // Simpan pilihan tema ke penyimpanan lokal peramban (localStorage)
-    localStorage.setItem('spct_theme', newTheme);
-    // Jika tema yang dipilih adalah tema terang, tambahkan kelas 'light-theme' pada elemen root HTML
-    if (newTheme === 'light') {
-      document.documentElement.classList.add('light-theme');
-    } else {
-      // Jika tema gelap, hapus kelas 'light-theme' dari elemen root HTML
-      document.documentElement.classList.remove('light-theme');
-    }
-    // Memancarkan custom event agar tombol pengalih tema pada TopBar langsung tersinkronisasi
-    window.dispatchEvent(new Event('spct_theme_change'));
-    // Tampilkan notifikasi toast umpan balik perubahan tema dalam bahasa yang sesuai
-    showToast(
-      lang === 'id'
-        ? `Tema berhasil diubah ke ${newTheme === 'light' ? 'Cerah (Light Mode)' : 'Gelap (Dark Mode)'}`
-        : `Theme successfully changed to ${newTheme === 'light' ? 'Light Mode' : 'Dark Mode'}`
-    );
+    // Simpan pilihan tema khusus untuk akun aktif, terapkan ke DOM, dan pancarkan event sinkronisasi
+    const appliedTheme = setCurrentUserTheme(newTheme);
+    // Perbarui nilai state theme lokal komponen
+    setTheme(appliedTheme);
   };
 
-  // Hook useEffect untuk menyinkronkan state theme saat tema diubah dari tombol cepat TopBar atau tab lain
+  // Hook useEffect untuk menyinkronkan state theme bila tema milik akun yang sama berubah di komponen atau tab lain
   useEffect(() => {
-    // Fungsi pembantu untuk membaca tema terbaru dari localStorage
+    // Fungsi pembantu untuk membaca tema terbaru milik akun aktif saat ini
     const syncTheme = () => {
-      setTheme(localStorage.getItem('spct_theme') || 'dark');
+      setTheme(getCurrentUserTheme());
     };
-    // Fungsi listener untuk event storage lintas tab pada kunci 'spct_theme'
+    // Fungsi listener untuk event storage lintas tab hanya jika kunci tema milik akun yang sama berubah
     const handleStorage = (event) => {
-      if (event.key === 'spct_theme') syncTheme();
+      if (event.key === getThemeStorageKey()) syncTheme();
     };
-    // Mendaftarkan listener perubahan tema lintas komponen dan lintas tab
-    window.addEventListener('spct_theme_change', syncTheme);
+    // Mendaftarkan listener perubahan tema lintas komponen, pergantian akun, dan lintas tab
+    window.addEventListener(EVENT_THEME_CHANGE, syncTheme);
+    window.addEventListener(EVENT_USER_CHANGE, syncTheme);
     window.addEventListener('storage', handleStorage);
     // Membersihkan event listener saat komponen SettingsPage dilepas (unmount)
     return () => {
-      window.removeEventListener('spct_theme_change', syncTheme);
+      window.removeEventListener(EVENT_THEME_CHANGE, syncTheme);
+      window.removeEventListener(EVENT_USER_CHANGE, syncTheme);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
-  // Deklarasi fungsi handleLanguageChange untuk memperbarui bahasa operasional sistem
+  // Deklarasi fungsi handleLanguageChange untuk memperbarui bahasa operasional sistem tanpa notifikasi toast
   const handleLanguageChange = (newLang) => {
     // Panggil fungsi setLanguage dari LanguageContext
     setLanguage(newLang);
-    // Tampilkan notifikasi toast konfirmasi perubahan bahasa antarmuka
-    showToast(
-      newLang === 'id' ? 'Bahasa berhasil diubah ke Bahasa Indonesia' : 'Language changed to English'
-    );
   };
 
   // Hook useEffect untuk memuat preferensi parameter teknis tersimpan dari localStorage saat halaman pertama kali dibuka
@@ -477,10 +473,10 @@ export default function SettingsPage() {
     // Evaluasi kecocokan kategori use case
     const matchesCategory =
       sopCategory === 'ALL' ? true :
-      sopCategory === 'ENTRY' ? item.category === 'ENTRY' :
-      sopCategory === 'EXIT' ? item.category === 'EXIT' :
-      sopCategory === 'OPS' ? (item.category === 'OPS' || item.category === 'IOT' || item.category === 'NAVIGATION') :
-      sopCategory === 'MGMT' ? item.category === 'MGMT' : true;
+        sopCategory === 'ENTRY' ? item.category === 'ENTRY' :
+          sopCategory === 'EXIT' ? item.category === 'EXIT' :
+            sopCategory === 'OPS' ? (item.category === 'OPS' || item.category === 'IOT' || item.category === 'NAVIGATION') :
+              sopCategory === 'MGMT' ? item.category === 'MGMT' : true;
 
     // Evaluasi pencarian string pada ID, judul, ringkasan, atau aktor yang terlibat
     const matchesSearch =
@@ -576,7 +572,7 @@ export default function SettingsPage() {
       <div className="p-6 max-w-7xl mx-auto flex flex-col gap-6">
 
         {/* Seksi Header Halaman Pengaturan (Judul, Deskripsi, dan Tombol Tindakan Cepat) */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface-container-low p-6 rounded-2xl border border-surface-container shadow-sm">
+        <div className="dashboard-card flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface-container-low p-6 rounded-2xl border border-surface-container">
           <div>
             <div className="flex items-center gap-3 mb-1">
               {/* Ikon penanda modul pengaturan sistem */}
@@ -619,11 +615,10 @@ export default function SettingsPage() {
 
         {/* Seksi Notifikasi Toast Pop-up Umpan Balik Pengguna */}
         {toast && (
-          <div className={`p-4 rounded-xl font-mono text-xs flex items-center justify-between border ${
-            toast.type === 'success' ? 'bg-eco-success/20 border-eco-success text-eco-success' :
+          <div className={`p-4 rounded-xl font-mono text-xs flex items-center justify-between border ${toast.type === 'success' ? 'bg-eco-success/20 border-eco-success text-eco-success' :
             toast.type === 'error' ? 'bg-alert-anomaly/20 border-alert-anomaly text-alert-anomaly' :
-            'bg-system-info/20 border-system-info text-system-info'
-          }`}>
+              'bg-system-info/20 border-system-info text-system-info'
+            }`}>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px]">
                 {toast.type === 'success' ? 'check_circle' : toast.type === 'error' ? 'error' : 'info'}
@@ -642,24 +637,20 @@ export default function SettingsPage() {
           <div className="col-span-12 lg:col-span-4 flex flex-col gap-3">
 
             {/* Lencana Konteks Peran Login Pengguna (Role Context Badge) */}
-            <div className={`p-3 rounded-xl border flex items-center gap-3 ${
-              isManager
-                ? 'bg-[#00BFFF]/10 border-[#00BFFF]/30'
-                : 'bg-eco-success/10 border-eco-success/30'
-            }`}>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                isManager ? 'bg-[#00BFFF]/20' : 'bg-eco-success/20'
+            <div className={`hover-float p-3 rounded-xl border flex items-center gap-3 ${isManager
+              ? 'bg-[#00BFFF]/10 border-[#00BFFF]/30'
+              : 'bg-eco-success/10 border-eco-success/30'
               }`}>
-                <span className={`material-symbols-outlined text-[18px] ${
-                  isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'bg-[#00BFFF]/20' : 'bg-eco-success/20'
                 }`}>
+                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                  }`}>
                   {isManager ? 'admin_panel_settings' : 'engineering'}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className={`text-xs font-bold leading-tight ${
-                  isManager ? 'text-[#00BFFF]' : 'text-eco-success'
-                }`}>
+                <p className={`text-xs font-bold leading-tight ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                  }`}>
                   {isManager
                     ? (lang === 'id' ? 'Manajer / Admin' : 'Manager / Admin')
                     : (lang === 'id' ? 'Petugas Lapangan' : 'Field Operator')}
@@ -683,11 +674,10 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-start gap-4 p-4 rounded-xl text-left transition-all border ${
-                      isActive
-                        ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
-                        : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
-                    }`}
+                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                      ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
+                      : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                      }`}
                   >
                     <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
                       {tab.icon}
@@ -703,9 +693,8 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Khusus Peran (Tengah): Sensor/ANPR untuk Operator, atau Eco/Retensi untuk Manajemen */}
             <div className="flex flex-col gap-1.5">
-              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${
-                isManager ? 'text-[#00BFFF]/70' : 'text-eco-success/70'
-              }`}>
+              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'text-[#00BFFF]/70' : 'text-eco-success/70'
+                }`}>
                 {isManager
                   ? (lang === 'id' ? 'Manajemen Data' : 'Data Management')
                   : (lang === 'id' ? 'Pemantauan Lapangan' : 'Field Monitoring')}
@@ -716,19 +705,17 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-start gap-4 p-4 rounded-xl text-left transition-all border ${
-                      isActive
-                        ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
-                        : isManager
-                          ? 'bg-[#00BFFF]/5 border-[#00BFFF]/15 hover:bg-[#00BFFF]/10 text-on-surface-variant hover:text-on-surface'
-                          : 'bg-eco-success/5 border-eco-success/15 hover:bg-eco-success/10 text-on-surface-variant hover:text-on-surface'
-                    }`}
+                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                      ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
+                      : isManager
+                        ? 'bg-[#00BFFF]/5 border-[#00BFFF]/15 hover:bg-[#00BFFF]/10 text-on-surface-variant hover:text-on-surface'
+                        : 'bg-eco-success/5 border-eco-success/15 hover:bg-eco-success/10 text-on-surface-variant hover:text-on-surface'
+                      }`}
                   >
-                    <span className={`material-symbols-outlined text-[24px] mt-0.5 ${
-                      isActive
-                        ? 'text-primary'
-                        : isManager ? 'text-[#00BFFF]/60' : 'text-eco-success/60'
-                    }`}>
+                    <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive
+                      ? 'text-primary'
+                      : isManager ? 'text-[#00BFFF]/60' : 'text-eco-success/60'
+                      }`}>
                       {tab.icon}
                     </span>
                     <div className="flex-1">
@@ -751,11 +738,10 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-start gap-4 p-4 rounded-xl text-left transition-all border ${
-                      isActive
-                        ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
-                        : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
-                    }`}
+                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                      ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
+                      : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                      }`}
                   >
                     <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
                       {tab.icon}
@@ -772,7 +758,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Kolom Kanan (8 Kolom pada Desktop): Konten Panel dari Tab yang Sedang Aktif */}
-          <div className="col-span-12 lg:col-span-8 bg-surface-container-low p-6 rounded-2xl border border-surface-container shadow-sm min-h-[500px]">
+          <div className="dashboard-card col-span-12 lg:col-span-8 bg-surface-container-low p-6 rounded-2xl border border-surface-container min-h-[500px]">
 
             {/* Panel Tab: Tampilan & Bahasa (Theme & Language) */}
             {activeTab === 'display' && (
@@ -798,11 +784,10 @@ export default function SettingsPage() {
                     {/* Kartu Pemilihan Tema Gelap (Dark Mode) */}
                     <div
                       onClick={() => handleThemeChange('dark')}
-                      className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-3 ${
-                        theme === 'dark'
-                          ? 'border-primary bg-surface-container shadow-md'
-                          : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
-                      }`}
+                      className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-3 ${theme === 'dark'
+                        ? 'border-primary bg-surface-container shadow-md'
+                        : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
+                        }`}
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
@@ -831,11 +816,10 @@ export default function SettingsPage() {
                     {/* Kartu Pemilihan Tema Cerah (Light Mode) */}
                     <div
                       onClick={() => handleThemeChange('light')}
-                      className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-3 ${
-                        theme === 'light'
-                          ? 'border-primary bg-surface-container shadow-md'
-                          : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
-                      }`}
+                      className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-3 ${theme === 'light'
+                        ? 'border-primary bg-surface-container shadow-md'
+                        : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
+                        }`}
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
@@ -872,11 +856,10 @@ export default function SettingsPage() {
                     {/* Opsi Bahasa Indonesia */}
                     <div
                       onClick={() => handleLanguageChange('id')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
-                        lang === 'id'
-                          ? 'border-primary bg-surface-container shadow-sm'
-                          : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
-                      }`}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${lang === 'id'
+                        ? 'border-primary bg-surface-container shadow-sm'
+                        : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">🇮🇩</span>
@@ -893,11 +876,10 @@ export default function SettingsPage() {
                     {/* Opsi English */}
                     <div
                       onClick={() => handleLanguageChange('en')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
-                        lang === 'en'
-                          ? 'border-primary bg-surface-container shadow-sm'
-                          : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
-                      }`}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${lang === 'en'
+                        ? 'border-primary bg-surface-container shadow-sm'
+                        : 'border-surface-variant bg-surface-container-lowest hover:border-outline'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">🇬🇧</span>
@@ -954,11 +936,10 @@ export default function SettingsPage() {
                       <button
                         key={cat.id}
                         onClick={() => setSopCategory(cat.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors ${
-                          sopCategory === cat.id
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
-                        }`}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors ${sopCategory === cat.id
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
+                          }`}
                       >
                         {cat.label}
                       </button>
@@ -988,11 +969,10 @@ export default function SettingsPage() {
                     return (
                       <div
                         key={item.id}
-                        className={`rounded-xl border transition-all duration-200 overflow-hidden ${
-                          isExpanded
-                            ? 'bg-surface-container border-primary/60 shadow-md'
-                            : 'bg-surface-container-lowest border-surface-container hover:border-surface-variant'
-                        }`}
+                        className={`rounded-xl border transition-all duration-200 overflow-hidden ${isExpanded
+                          ? 'bg-surface-container border-primary/60 shadow-md'
+                          : 'bg-surface-container-lowest border-surface-container hover:border-surface-variant'
+                          }`}
                       >
                         {/* Header Kartu Akordion Use Case (Bisa diklik) */}
                         <div
@@ -1012,9 +992,8 @@ export default function SettingsPage() {
                               {item.badge}
                             </span>
                             {/* Ikon panah rotasi penanda buka/tutup */}
-                            <span className={`material-symbols-outlined text-[18px] transition-transform duration-200 ${
-                              isExpanded ? 'rotate-180 text-primary' : 'text-on-surface-variant'
-                            }`}>
+                            <span className={`material-symbols-outlined text-[18px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-primary' : 'text-on-surface-variant'
+                              }`}>
                               expand_more
                             </span>
                           </div>
@@ -1449,7 +1428,7 @@ export default function SettingsPage() {
                       </span>
                     )}
                   </div>
-                  
+
                   {/* Grid Input Password Baru dan Konfirmasi Password */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Kolom Isian Password Baru */}

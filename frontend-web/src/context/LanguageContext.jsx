@@ -2,6 +2,14 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 // Import kamus terjemahan translations dari modul i18n
 import { translations } from '../i18n/translations';
+// Import utilitas preferensi bahasa per akun agar pilihan bahasa antar akun juga terisolasi
+import {
+  EVENT_LANGUAGE_CHANGE,
+  EVENT_USER_CHANGE,
+  getCurrentUserLanguage,
+  getLanguageStorageKey,
+  setCurrentUserLanguage,
+} from '../utils/userPreferences';
 
 // Membuat objek context LanguageContext untuk mendistribusikan preferensi bahasa ke seluruh pohon komponen
 const LanguageContext = createContext();
@@ -21,10 +29,8 @@ const interpolateParams = (text, params) => {
 
 // Deklarasi fungsi komponen publik LanguageProvider untuk membungkus komponen turunan dengan context bahasa
 export function LanguageProvider({ children }) {
-  // Inisialisasi state lang bertipe string dengan nilai awal dari localStorage atau default 'id'
-  const [lang, setLangState] = useState(() => {
-    return localStorage.getItem(STORAGE_KEY_LANG) || 'id';
-  });
+  // Inisialisasi state lang bertipe string dengan nilai awal milik akun aktif atau default 'id'
+  const [lang, setLangState] = useState(() => getCurrentUserLanguage());
 
   // Menyinkronkan atribut lang pada elemen root HTML agar peramban mengenali bahasa aktif
   useEffect(() => {
@@ -33,45 +39,38 @@ export function LanguageProvider({ children }) {
     }
   }, [lang]);
 
-  // Deklarasi fungsi callback setLanguage untuk mengubah bahasa aktif ('id' atau 'en')
+  // Deklarasi fungsi callback setLanguage untuk mengubah bahasa aktif ('id' atau 'en') khusus bagi akun yang sedang login
   const setLanguage = useCallback((newLang) => {
     // Validasi apakah kode bahasa yang dimasukkan adalah 'id' atau 'en'
     if (newLang !== 'id' && newLang !== 'en') return;
     // Memperbarui nilai state lang
     setLangState(newLang);
-    // Menyimpan preferensi bahasa ke localStorage peramban
-    localStorage.setItem(STORAGE_KEY_LANG, newLang);
-    // Memancarkan event kustom 'spct_language_change' agar komponen pendengar mengetahui perubahan bahasa
-    window.dispatchEvent(new Event('spct_language_change'));
+    // Menyimpan preferensi bahasa khusus untuk akun aktif dan memancarkan event pembaruan
+    setCurrentUserLanguage(newLang);
   }, []);
 
-  // Hook useEffect untuk mendengarkan perubahan preferensi bahasa antar tab dan event internal
+  // Hook useEffect untuk mendengarkan perubahan preferensi bahasa akun yang sama dan pergantian sesi login/logout
   useEffect(() => {
-    // Fungsi penanganan perubahan storage pada tab peramban yang berbeda
+    // Fungsi penanganan perubahan storage lintas tab hanya jika kunci bahasa akun yang sama berubah
     const handleStorageChange = (e) => {
-      // Jika perubahan terjadi pada kunci STORAGE_KEY_LANG dan bernilai valid
-      if (e.key === STORAGE_KEY_LANG && (e.newValue === 'id' || e.newValue === 'en')) {
-        // Sinkronkan state bahasa dengan nilai baru
+      if (e.key === getLanguageStorageKey() && (e.newValue === 'id' || e.newValue === 'en')) {
         setLangState(e.newValue);
       }
     };
-    // Fungsi penanganan event kustom perubahan bahasa dalam tab yang sama
-    const handleCustomChange = () => {
-      // Mengambil nilai bahasa terbaru dari localStorage
-      const stored = localStorage.getItem(STORAGE_KEY_LANG);
-      // Jika nilai tersimpan valid, perbarui state bahasa
-      if (stored && (stored === 'id' || stored === 'en')) {
-        setLangState(stored);
-      }
+    // Fungsi penanganan event kustom perubahan bahasa atau pergantian sesi akun dalam tab yang sama
+    const handleSyncLanguage = () => {
+      setLangState(getCurrentUserLanguage());
     };
 
     // Mendaftarkan event listener pada objek window peramban
     window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('spct_language_change', handleCustomChange);
+    window.addEventListener(EVENT_LANGUAGE_CHANGE, handleSyncLanguage);
+    window.addEventListener(EVENT_USER_CHANGE, handleSyncLanguage);
     // Membersihkan event listener saat komponen LanguageProvider di-unmount
     return () => {
       window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('spct_language_change', handleCustomChange);
+      window.removeEventListener(EVENT_LANGUAGE_CHANGE, handleSyncLanguage);
+      window.removeEventListener(EVENT_USER_CHANGE, handleSyncLanguage);
     };
   }, []);
 
@@ -107,8 +106,8 @@ export function useLanguage() {
   const context = useContext(LanguageContext);
   // Jika hook dipanggil di luar cakupan LanguageProvider, sediakan fallback yang aman
   if (!context) {
-    // Mengambil bahasa fallback dari localStorage atau 'id'
-    const fallbackLang = localStorage.getItem(STORAGE_KEY_LANG) || 'id';
+    // Mengambil bahasa fallback milik akun aktif atau 'id'
+    const fallbackLang = getCurrentUserLanguage();
     // Mengembalikan objek dummy dengan helper penerjemahan mandiri
     return {
       lang: fallbackLang,

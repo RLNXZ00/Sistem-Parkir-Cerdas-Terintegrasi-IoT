@@ -337,7 +337,7 @@ export default function DashboardPage() {
             { label: t('dash.sensorOnline', 'Sensor Online'), val: `${sensorOnline}/${sensorList.length}`, icon: 'sensors', color: 'text-[#ffd700]' },
             { label: t('dash.activeAlerts', 'Alert Aktif'), val: logBelumDitangani, icon: 'warning', color: 'text-warning-reserved' },
           ].map(s => (
-            <div key={s.label} className="bg-bg-primary rounded-xl border border-surface-variant p-4 flex flex-col gap-1">
+            <div key={s.label} className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4 flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 <span className={`material-symbols-outlined text-[18px] ${s.color}`}>{s.icon}</span>
                 <span className="text-xs font-mono text-text-muted uppercase tracking-wider">{s.label}</span>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
 
           {/* Kolom Kiri: Peta Real-Time Slot Parkir dan Status Perangkat Keras */}
           <div className="col-span-12 xl:col-span-8 flex flex-col gap-4">
-            <div className="map-shell bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
+            <div className="dashboard-card map-shell bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
 
               {/* Judul dan legenda status slot */}
               <div className="flex justify-between items-center gap-4 flex-wrap mb-2">
@@ -493,7 +493,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
               {/* Status Kamera ANPR (Dapat diklik untuk simulasi toggle Online/Offline) */}
-              <div className="bg-bg-primary rounded-xl border border-surface-variant p-4">
+              <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4">
                 <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
                     <span className="material-symbols-outlined text-[#7ad0ff] text-[18px]">videocam</span>
@@ -537,7 +537,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Status Sensor IoT (Grid rapi 8 kolom sejajar, klik langsung mengubah warna hijau <-> merah di kartu yang sama) */}
-              <div className="bg-bg-primary rounded-xl border border-surface-variant p-4">
+              <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4">
                 <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
                     <span className="material-symbols-outlined text-[#ffd700] text-[18px]">sensors</span>
@@ -579,7 +579,7 @@ export default function DashboardPage() {
           <div className="col-span-12 xl:col-span-4 flex flex-col gap-4">
 
             {/* Panel Active Alerts */}
-            <div className="bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col flex-1">
+            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col flex-1">
               <div className="flex justify-between items-center mb-4 border-b border-surface-variant pb-3">
                 <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2">
                   <span className="material-symbols-outlined text-warning-reserved">warning</span>
@@ -640,7 +640,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Panel Mini Live Gate Monitor */}
-            <div className="bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
+            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
               <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2 mb-3">
                 <span className="material-symbols-outlined text-primary">videocam</span>
                 {t('dash.liveGateMonitor', 'Live Gate Monitor')}
