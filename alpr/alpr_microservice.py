@@ -140,7 +140,8 @@ DEFAULT_CONFIG = {
     "yolo_conf_threshold": 0.45,
     "yolo_imgsz": 384,
     "default_flip_mode": None,
-    "show_opencv_window": True
+    "show_opencv_window": False,
+    "show_hud_overlay": False
 }
 
 def load_config():
@@ -521,6 +522,8 @@ class AlprMicroserviceEngine:
 
 # Instansiasi singleton engine ALPR
 ALPR_ENGINE = AlprMicroserviceEngine()
+# Sinyal penghentian bersih lintas-thread (Ctrl+C pada mode headless tanpa jendela OpenCV)
+SHUTDOWN_EVENT = threading.Event()
 
 
 # ─── 6. HANDLER SERVER HTTP REST API (THREADING) ──────────────────────────────
@@ -584,7 +587,7 @@ class AlprHttpHandler(BaseHTTPRequestHandler):
 
             last_sent_time = 0.0
             try:
-                while True:
+                while not SHUTDOWN_EVENT.is_set():
                     jpeg_bytes, frame_time = ALPR_ENGINE.get_latest_jpeg()
                     if jpeg_bytes is not None and frame_time != last_sent_time:
                         last_sent_time = frame_time
@@ -597,7 +600,7 @@ class AlprHttpHandler(BaseHTTPRequestHandler):
                         self.wfile.write(jpeg_bytes)
                         self.wfile.write(b"\r\n")
                         self.wfile.flush()
-                    time.sleep(0.035)
+                    time.sleep(0.025)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 # Klien browser menutup tab atau memutus koneksi stream secara normal
                 pass
@@ -680,10 +683,11 @@ def _open_high_fps_camera(cam_index):
 
 
 def opencv_camera_worker():
-    """Worker multi-thread berkecepatan tinggi: reader kamera, inferensi AI GPU async, encoder MJPEG async, dan tampilan HUD."""
+    """Worker multi-thread berkecepatan tinggi: reader kamera, inferensi AI GPU async, dan encoder MJPEG headless."""
     cam_index = APP_CONFIG.get("camera_index", 0)
     flip_mode = APP_CONFIG.get("default_flip_mode", None)
-    show_window = APP_CONFIG.get("show_opencv_window", True)
+    show_window = APP_CONFIG.get("show_opencv_window", False)
+    show_hud = APP_CONFIG.get("show_hud_overlay", False)
     conf_thresh = APP_CONFIG.get("yolo_conf_threshold", 0.25)
     imgsz = APP_CONFIG.get("yolo_imgsz", 384)
     auto_off_delay = APP_CONFIG.get("auto_off_delay_sec", 3.0)
@@ -713,12 +717,27 @@ def opencv_camera_worker():
     enc_lock = threading.Lock()
     enc_state = {"frame": None, "seq": 0}
 
-    # ── Thread A: Pembaca frame webcam kontinu agar loop tampilan tidak menunggu I/O USB ──
+    # ── Thread A: Pembaca frame webcam kontinu + auto-reconnect jika kamera sempat dipakai browser ──
     def camera_reader_loop():
-        while not stop_workers.is_set() and is_cam_open and cap is not None:
+        nonlocal cap, is_cam_open
+        while not stop_workers.is_set() and not SHUTDOWN_EVENT.is_set():
+            if not is_cam_open or cap is None:
+                time.sleep(1.5)
+                if stop_workers.is_set() or SHUTDOWN_EVENT.is_set():
+                    break
+                new_cap, opened = _open_high_fps_camera(cam_index)
+                if opened and new_cap is not None:
+                    cap = new_cap
+                    is_cam_open = True
+                    with ALPR_ENGINE.state_lock:
+                        ALPR_ENGINE.camera_open = True
+                        ALPR_ENGINE.camera_active = True
+                    print("[CAMERA] ✅ Webcam berhasil tersambung otomatis dan siap streaming.")
+                continue
+
             ret, frm = cap.read()
             if not ret:
-                time.sleep(0.01)
+                time.sleep(0.02)
                 continue
             with raw_lock:
                 raw_state["frame"] = frm
@@ -816,22 +835,21 @@ def opencv_camera_worker():
                             candidate_plate = None
                             candidate_count = 0
 
-    # ── Thread C: Encoder JPEG MJPEG asinkron hingga ~25 FPS agar tidak membebani loop tampilan ──
+    # ── Thread C: Encoder JPEG MJPEG asinkron hingga ~30 FPS agar tidak membebani loop kamera ──
     def stream_encoder_loop():
         last_enc_seq = 0
-        while not stop_workers.is_set():
+        while not stop_workers.is_set() and not SHUTDOWN_EVENT.is_set():
             with enc_lock:
                 cur_seq = enc_state["seq"]
                 frm = enc_state["frame"]
             if frm is not None and cur_seq != last_enc_seq:
                 last_enc_seq = cur_seq
-                ALPR_ENGINE.update_stream_frame(frm, quality=68)
-                time.sleep(0.035)
+                ALPR_ENGINE.update_stream_frame(frm, quality=75)
+                time.sleep(0.025)
             else:
-                time.sleep(0.01)
+                time.sleep(0.008)
 
-    if is_cam_open:
-        threading.Thread(target=camera_reader_loop, daemon=True).start()
+    threading.Thread(target=camera_reader_loop, daemon=True).start()
     threading.Thread(target=ai_inference_loop, daemon=True).start()
     threading.Thread(target=stream_encoder_loop, daemon=True).start()
 
@@ -846,25 +864,30 @@ def opencv_camera_worker():
     print("🚀 EDGE ALPR MICROSERVICE AKTIF & SIAP MENERIMA PERMINTAAN!")
     print(f"   REST API Server : http://{APP_CONFIG['server_host']}:{APP_CONFIG['server_port']}")
     print(f"   Live Video Feed : http://{APP_CONFIG['server_host']}:{APP_CONFIG['server_port']}/api/alpr/video_feed")
-    print(f"    Akselerasi AI  : {ALPR_ENGINE.gpu_name or ALPR_ENGINE.device.upper()} (Async Multi-Thread Pipeline)")
-    print("   Shortcut Konsol:")
-    print("     [SPACE] : Simulasi pemicu tombol tiket (Manual Trigger)")
-    print("     [F]     : Balik Orientasi Kamera (Flip)")
-    print("     [Q]     : Berhenti / Tutup Layanan")
+    print(f"   Mode Kamera     : {'Jendela OpenCV Aktif' if show_window else 'Headless (Tanpa UI OpenCV — Langsung ke Kiosk)'}")
+    print(f"   Akselerasi AI   : {ALPR_ENGINE.gpu_name or ALPR_ENGINE.device.upper()} (Async Multi-Thread Pipeline)")
+    if show_window:
+        print("   Shortcut Jendela:")
+        print("     [SPACE] : Simulasi pemicu tombol tiket (Manual Trigger)")
+        print("     [F]     : Balik Orientasi Kamera (Flip)")
+        print("     [Q]     : Berhenti / Tutup Layanan")
+    else:
+        print("   Tekan [Ctrl+C] di terminal untuk menghentikan layanan.")
     print("=" * 65 + "\n")
 
     try:
-        while True:
+        while not SHUTDOWN_EVENT.is_set():
             if is_cam_open:
                 with raw_lock:
                     cur_seq = raw_state["seq"]
                     raw_frm = raw_state["frame"]
                 if raw_frm is None or cur_seq == last_disp_seq:
-                    key = cv2.waitKey(1) & 0xFF if show_window else 255
-                    if key in [ord('q'), ord('Q'), 27]:
-                        print("\n[ALPR] Menghentikan loop kamera...")
-                        break
-                    time.sleep(0.002)
+                    if show_window:
+                        key = cv2.waitKey(1) & 0xFF
+                        if key in [ord('q'), ord('Q'), 27]:
+                            print("\n[ALPR] Menghentikan loop kamera...")
+                            break
+                    time.sleep(0.003)
                     continue
                 last_disp_seq = cur_seq
                 frame = cv2.flip(raw_frm, flip_mode) if flip_mode is not None else raw_frm.copy()
@@ -904,67 +927,60 @@ def opencv_camera_worker():
                     success_hold_until = 0
                     print("💤 [STANDBY] Kamera kembali ke status standby (hemat daya & siap pemicu berikutnya).")
 
-            # Ambil bounding box deteksi terbaru dari thread AI GPU tanpa memblokir
-            with det_lock:
-                detections = list(shared_detections) if state == "SCANNING" else []
+            # Gambar overlay HUD hanya bila diaktifkan secara eksplisit di konfigurasi (default False: video kamera bersih tanpa UI)
+            if show_hud:
+                with det_lock:
+                    detections = list(shared_detections) if state == "SCANNING" else []
 
-            # ─── MENGGAMBAR OVERLAY HUD FUTURISTIK (ROI-ONLY BLEND ~10x LEBIH CEPAT) ───
-            h, w = frame.shape[:2]
-            if dark_bar_cache is None or dark_bar_width != w:
-                dark_bar_cache = np.full((65, w, 3), (15, 20, 28), dtype=np.uint8)
-                dark_bar_width = w
+                h, w = frame.shape[:2]
+                if dark_bar_cache is None or dark_bar_width != w:
+                    dark_bar_cache = np.full((65, w, 3), (15, 20, 28), dtype=np.uint8)
+                    dark_bar_width = w
 
-            # Blend hanya pita header 65px teratas tanpa menyalin seluruh frame 1280x720
-            roi = frame[0:65, :]
-            cv2.addWeighted(dark_bar_cache, 0.85, roi, 0.15, 0, roi)
-            cv2.line(frame, (0, 65), (w, 65), (0, 230, 150), 2)
+                roi = frame[0:65, :]
+                cv2.addWeighted(dark_bar_cache, 0.85, roi, 0.15, 0, roi)
+                cv2.line(frame, (0, 65), (w, 65), (0, 230, 150), 2)
 
-            # Judul dan Status Operasional
-            cv2.putText(frame, "SPCT IOT — EDGE ALPR MICROSERVICE", (20, 28),
-                        cv2.FONT_HERSHEY_DUPLEX, 0.65, (255, 255, 255), 1, cv2.LINE_AA)
+                cv2.putText(frame, "SPCT IOT — EDGE ALPR MICROSERVICE", (20, 28),
+                            cv2.FONT_HERSHEY_DUPLEX, 0.65, (255, 255, 255), 1, cv2.LINE_AA)
 
-            # State Badge
-            color_map = {
-                "STANDBY": (180, 180, 180),
-                "SCANNING": (0, 215, 255),
-                "SUCCESS": (0, 255, 120),
-                "TIMEOUT": (0, 100, 255)
-            }
-            state_color = color_map.get(state, (255, 255, 255))
-            cv2.putText(frame, f"STATUS: {state} [{gate} - {vtype}]", (20, 52),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.50, state_color, 2, cv2.LINE_AA)
+                color_map = {
+                    "STANDBY": (180, 180, 180),
+                    "SCANNING": (0, 215, 255),
+                    "SUCCESS": (0, 255, 120),
+                    "TIMEOUT": (0, 100, 255)
+                }
+                state_color = color_map.get(state, (255, 255, 255))
+                cv2.putText(frame, f"STATUS: {state} [{gate} - {vtype}]", (20, 52),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.50, state_color, 2, cv2.LINE_AA)
 
-            # FPS dan Sisa Waktu Pemindaian
-            cv2.putText(frame, f"FPS: {smooth_fps:.1f} | {ALPR_ENGINE.device.upper()}", (w - 200, 28),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 230, 150), 1, cv2.LINE_AA)
+                cv2.putText(frame, f"FPS: {smooth_fps:.1f} | {ALPR_ENGINE.device.upper()}", (w - 200, 28),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 230, 150), 1, cv2.LINE_AA)
 
-            if state == "SCANNING":
-                sisa_waktu = max(0.0, timeout_s - (cur_time - start_t))
-                cv2.putText(frame, f"TIMEOUT: {sisa_waktu:.1f}s", (w - 200, 52),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.50, (0, 215, 255), 1, cv2.LINE_AA)
+                if state == "SCANNING":
+                    sisa_waktu = max(0.0, timeout_s - (cur_time - start_t))
+                    cv2.putText(frame, f"TIMEOUT: {sisa_waktu:.1f}s", (w - 200, 52),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.50, (0, 215, 255), 1, cv2.LINE_AA)
 
-            # Bounding Box Deteksi Plat
-            if state == "SCANNING":
-                for det in detections:
-                    x1, y1, x2, y2 = det['xyxy']
-                    conf = det['conf']
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 120), 2)
-                    cv2.putText(frame, f"PLAT [{conf:.2f}]", (x1, max(15, y1 - 8)),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 120), 1, cv2.LINE_AA)
+                    for det in detections:
+                        x1, y1, x2, y2 = det['xyxy']
+                        conf = det['conf']
+                        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 120), 2)
+                        cv2.putText(frame, f"PLAT [{conf:.2f}]", (x1, max(15, y1 - 8)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 120), 1, cv2.LINE_AA)
 
-            # Popup Hasil Deteksi Terakhir (Sukses)
-            if state in ["SUCCESS", "STANDBY"] and last_res is not None:
-                card_w, card_h = 420, 90
-                card_x, card_y = 20, h - card_h - 20
-                cv2.rectangle(frame, (card_x, card_y), (card_x + card_w, card_y + card_h), (20, 24, 30), -1)
-                cv2.rectangle(frame, (card_x, card_y), (card_x + card_w, card_y + card_h), (0, 255, 120), 2)
+                if state in ["SUCCESS", "STANDBY"] and last_res is not None:
+                    card_w, card_h = 420, 90
+                    card_x, card_y = 20, h - card_h - 20
+                    cv2.rectangle(frame, (card_x, card_y), (card_x + card_w, card_y + card_h), (20, 24, 30), -1)
+                    cv2.rectangle(frame, (card_x, card_y), (card_x + card_w, card_y + card_h), (0, 255, 120), 2)
 
-                cv2.putText(frame, "PLAT NOMOR TERKONFIRMASI:", (card_x + 15, card_y + 24),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 230, 150), 1, cv2.LINE_AA)
-                cv2.putText(frame, last_res["formatted"], (card_x + 15, card_y + 60),
-                            cv2.FONT_HERSHEY_DUPLEX, 0.95, (255, 255, 255), 2, cv2.LINE_AA)
-                cv2.putText(frame, f"Akurasi: {last_res['confidence']*100:.0f}% | {last_res['timestamp']}",
-                            (card_x + 15, card_y + 80), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (180, 180, 180), 1, cv2.LINE_AA)
+                    cv2.putText(frame, "PLAT NOMOR TERKONFIRMASI:", (card_x + 15, card_y + 24),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 230, 150), 1, cv2.LINE_AA)
+                    cv2.putText(frame, last_res["formatted"], (card_x + 15, card_y + 60),
+                                cv2.FONT_HERSHEY_DUPLEX, 0.95, (255, 255, 255), 2, cv2.LINE_AA)
+                    cv2.putText(frame, f"Akurasi: {last_res['confidence']*100:.0f}% | {last_res['timestamp']}",
+                                (card_x + 15, card_y + 80), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (180, 180, 180), 1, cv2.LINE_AA)
 
             # Kirim frame terbaru ke thread encoder MJPEG asinkron (non-blocking)
             with enc_lock:
@@ -973,31 +989,28 @@ def opencv_camera_worker():
 
             if show_window:
                 cv2.imshow(window_name, frame)
-
-            # Tangani input tombol keyboard
-            key = cv2.waitKey(1) & 0xFF
-            if key in [ord('q'), ord('Q'), 27]:
-                print("\n[ALPR] Menghentikan loop kamera...")
-                break
-            elif key == ord(' '):
-                # Manual trigger pemicu tiket langsung dari laptop
-                print("\n[MANUAL TRIGGER] Tombol [SPACE] ditekan di laptop.")
-                threading.Thread(target=ALPR_ENGINE.start_scan_trigger, kwargs={"gerbang": "MASUK", "jenis": "MOBIL"}, daemon=True).start()
-            elif key in [ord('f'), ord('F')]:
-                flip_cycle = [0, -1, 1, None]
-                cur_idx = flip_cycle.index(flip_mode) if flip_mode in flip_cycle else -1
-                flip_mode = flip_cycle[(cur_idx + 1) % len(flip_cycle)]
-                print(f"[CAMERA] Flip mode diubah ke: {flip_mode}")
+                key = cv2.waitKey(1) & 0xFF
+                if key in [ord('q'), ord('Q'), 27]:
+                    print("\n[ALPR] Menghentikan loop kamera...")
+                    break
+                elif key == ord(' '):
+                    print("\n[MANUAL TRIGGER] Tombol [SPACE] ditekan di laptop.")
+                    threading.Thread(target=ALPR_ENGINE.start_scan_trigger, kwargs={"gerbang": "MASUK", "jenis": "MOBIL"}, daemon=True).start()
+                elif key in [ord('f'), ord('F')]:
+                    flip_cycle = [0, -1, 1, None]
+                    cur_idx = flip_cycle.index(flip_mode) if flip_mode in flip_cycle else -1
+                    flip_mode = flip_cycle[(cur_idx + 1) % len(flip_cycle)]
+                    print(f"[CAMERA] Flip mode diubah ke: {flip_mode}")
 
     finally:
         stop_workers.set()
-        # Tandai kamera tidak lagi aktif saat worker dihentikan
         with ALPR_ENGINE.state_lock:
             ALPR_ENGINE.camera_open = False
             ALPR_ENGINE.camera_active = False
         if cap is not None:
             cap.release()
-        cv2.destroyAllWindows()
+        if show_window:
+            cv2.destroyAllWindows()
         print("[CAMERA] Kamera berhasil dilepas.")
 
 
@@ -1035,10 +1048,13 @@ def main():
 
     try:
         while server_thread.is_alive() and cam_thread.is_alive():
-            cam_thread.join(timeout=1.0)
+            cam_thread.join(timeout=0.5)
     except KeyboardInterrupt:
         print("\n[SERVER] Menutup microservice ALPR...")
+        SHUTDOWN_EVENT.set()
+        cam_thread.join(timeout=3.0)
     finally:
+        SHUTDOWN_EVENT.set()
         httpd.server_close()
         print("[SERVER] Microservice ALPR selesai dimatikan.")
 

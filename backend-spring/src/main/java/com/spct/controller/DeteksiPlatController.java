@@ -374,6 +374,33 @@ public class DeteksiPlatController
     }
 
     // =====================================================================
+    // Endpoint GET: Verifikasi Keberadaan Plat Aktif di Database (Exit ALPR)
+    // =====================================================================
+
+    // Method GET cekPlatAktif untuk memeriksa apakah plat terdeteksi kamera keluar ada di database parkir aktif
+    @GetMapping("/cek-plat")
+    public ResponseEntity<Map<String, Object>> cekPlatAktif(
+        @RequestParam String platNomor,
+        @RequestParam(name = "jenisKendaraan", required = false) String jenisKendaraanParam)
+    {
+        JenisKendaraan jenisFilter = null;
+        if (jenisKendaraanParam != null && !jenisKendaraanParam.isBlank())
+        {
+            try
+            {
+                jenisFilter = JenisKendaraan.valueOf(jenisKendaraanParam.trim().toUpperCase());
+            }
+            catch (IllegalArgumentException ignored)
+            {
+                jenisFilter = null;
+            }
+        }
+
+        Map<String, Object> hasil = deteksiPlatService.cekPlatAktifDiDatabase(platNomor, jenisFilter);
+        return ResponseEntity.ok(hasil);
+    }
+
+    // =====================================================================
     // Endpoint GET: Mengambil antrean kendaraan yang sedang parkir (FIFO)
     // =====================================================================
 
