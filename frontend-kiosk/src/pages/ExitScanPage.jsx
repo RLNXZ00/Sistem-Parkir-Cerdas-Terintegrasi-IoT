@@ -636,7 +636,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       setScanStatusText('MEMINDAI KAMERA ALPR...');
 
       try {
-        let baseUrl = (laptopUrl || '').trim() || alprStatusRef.current.alprBaseUrl || 'http://127.0.0.1:5001';
+        let baseUrl = (alprStatusRef.current.alprBaseUrl || laptopUrl || '').trim() || 'http://127.0.0.1:5001';
         if (!/^https?:\/\//i.test(baseUrl)) baseUrl = 'http://' + baseUrl;
         baseUrl = baseUrl.replace(/\/+$/, '');
 

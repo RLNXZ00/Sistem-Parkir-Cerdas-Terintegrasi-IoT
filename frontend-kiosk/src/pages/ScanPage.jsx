@@ -227,7 +227,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
       setScanStatusText('MEMINDAI KAMERA...');
 
       try {
-        let normalizedLaptopUrl = laptopUrl.trim();
+        let normalizedLaptopUrl = (alprStatusRef.current.alprBaseUrl || laptopUrl || '').trim();
         if (normalizedLaptopUrl && !normalizedLaptopUrl.startsWith('http://') && !normalizedLaptopUrl.startsWith('https://')) {
           normalizedLaptopUrl = 'http://' + normalizedLaptopUrl;
         }
