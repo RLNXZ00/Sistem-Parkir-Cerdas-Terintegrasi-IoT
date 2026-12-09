@@ -102,7 +102,7 @@ export default function LoginPage() {
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-bold tracking-tight text-white auth-title">Selamat Datang</h1>
               <p className="text-xs text-[#9bb0c1] auth-subtitle leading-relaxed">
-                Masukkan kredensial atau NIP Anda untuk mengakses Sistem Parkir Cerdas Terintegrasi IoT.
+                Masukkan username atau NIP Anda untuk mengakses Sistem Parkir Cerdas Terintegrasi IoT.
               </p>
             </div>
 
