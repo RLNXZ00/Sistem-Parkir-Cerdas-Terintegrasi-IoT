@@ -3,110 +3,76 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Konstanta kunci sessionStorage untuk menyimpan koordinat posisi panel yang dapat digeser
 const KUNCI_POSISI = 'spct_kiosk_panel_exit_pos';
-// Konstanta lebar default panel simulasi sebesar 288 pixel (setara kelas Tailwind w-72)
-const LEBAR_PANEL = 288;
+// Konstanta lebar default panel simulasi sebesar 296 pixel
+const LEBAR_PANEL = 296;
 
 // Fungsi helper batasi untuk menjaga posisi panel tetap berada di dalam batas viewport peramban
 const batasi = (pos, panel) => {
-  // Mengambil lebar elemen panel aktual atau menggunakan konstanta default LEBAR_PANEL
   const lebar = panel?.offsetWidth || LEBAR_PANEL;
-  // Mengambil tinggi elemen panel aktual atau menggunakan tinggi default 220 pixel
-  const tinggi = panel?.offsetHeight || 220;
-  // Mengembalikan objek koordinat x dan y yang telah dibatasi di dalam area jendela peramban
+  const tinggi = panel?.offsetHeight || 236;
   return {
-    // Membatasi koordinat x agar tidak keluar dari sisi kiri (0) maupun sisi kanan layar
-    x: Math.min(Math.max(0, pos.x), Math.max(0, window.innerWidth - lebar)),
-    // Membatasi koordinat y agar tidak keluar dari sisi atas (0) maupun sisi bawah layar
-    y: Math.min(Math.max(0, pos.y), Math.max(0, window.innerHeight - tinggi)),
+    x: Math.min(Math.max(12, pos.x), Math.max(12, window.innerWidth - lebar - 12)),
+    y: Math.min(Math.max(84, pos.y), Math.max(84, window.innerHeight - tinggi - 12)),
   };
 };
 
 // Deklarasi fungsi komponen publik PanelSimulasiExit untuk mengatur parameter simulasi saldo dan durasi
 export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }) {
-  // Inisialisasi ref panelRef untuk mereferensikan elemen DOM kontainer panel
   const panelRef = useRef(null);
-  // Inisialisasi ref dragRef untuk menyimpan jarak offset kursor mouse saat mulai digeser
   const dragRef = useRef(null);
-  // Inisialisasi state pos untuk menyimpan koordinat posisi x dan y panel
   const [pos, setPos] = useState(null);
-  // Inisialisasi state sedangGeser bertipe boolean untuk menandai aktivitas dragging
   const [sedangGeser, setSedangGeser] = useState(false);
 
-  // Hook useLayoutEffect untuk menghitung posisi awal panel sebelum render pertama tampil
+  // Hitung posisi awal panel: ambil dari sessionStorage jika ada, atau tempatkan di sisi kiri agar tidak menutupi kartu utama
   useLayoutEffect(() => {
-    // Inisialisasi variabel awal dengan nilai null
     let awal = null;
-    // Blok try-catch untuk membaca koordinat tersimpan dari sessionStorage
     try {
-      // Membaca data posisi tersimpan dari sessionStorage
       awal = JSON.parse(sessionStorage.getItem(KUNCI_POSISI) || 'null');
     } catch {
-      // Jika terjadi kegagalan parsing JSON, setel awal ke null
       awal = null;
     }
-    // Jika tidak ada data tersimpan, hitung posisi tengah layar secara otomatis:
     if (!awal || typeof awal.x !== 'number' || typeof awal.y !== 'number') {
       const el = panelRef.current;
-      // Menghitung koordinat x dan y agar panel berada tepat di tengah layar
       awal = {
-        x: (window.innerWidth - (el?.offsetWidth || LEBAR_PANEL)) / 2,
-        y: (window.innerHeight - (el?.offsetHeight || 220)) / 2,
+        x: 28,
+        y: Math.max(96, (window.innerHeight - (el?.offsetHeight || 236)) / 2),
       };
     }
-    // Menyimpan koordinat yang telah dibatasi ke dalam state pos
     setPos(batasi(awal, panelRef.current));
   }, []);
 
-  // Hook useEffect untuk menyesuaikan posisi panel saat ukuran jendela peramban diubah (resize)
+  // Sesuaikan posisi panel saat jendela di-resize agar tetap berada di dalam layar
   useEffect(() => {
-    // Handler event resize untuk memastikan panel tidak terpotong keluar layar
-    const onResize = () => setPos(prev => (prev ? batasi(prev, panelRef.current) : prev));
-    // Mendaftarkan event listener resize pada objek window
+    const onResize = () => setPos((prev) => (prev ? batasi(prev, panelRef.current) : prev));
     window.addEventListener('resize', onResize);
-    // Membersihkan event listener saat komponen di-unmount
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Fungsi handler mulaiGeser saat pengguna menekan pointer pada header panel
+  // Handler drag header panel
   const mulaiGeser = (e) => {
-    // Jika posisi belum terhitung, batalkan aksi
     if (!pos) return;
-    // Mengunci event pointer ke elemen header
     e.currentTarget.setPointerCapture(e.pointerId);
-    // Menyimpan selisih jarak kursor mouse terhadap posisi sudut kiri atas panel
     dragRef.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
-    // Mengaktifkan status sedangGeser
     setSedangGeser(true);
   };
 
-  // Fungsi handler geser saat pointer digerakkan
   const geser = (e) => {
-    // Jika tidak dalam kondisi menggeser, abaikan event
     if (!dragRef.current) return;
-    // Memperbarui posisi koordinat panel secara dinamis mengikuti pergerakan pointer
     setPos(batasi({ x: e.clientX - dragRef.current.dx, y: e.clientY - dragRef.current.dy }, panelRef.current));
   };
 
-  // Fungsi handler selesaiGeser saat pointer dilepaskan
   const selesaiGeser = (e) => {
-    // Jika ref drag kosong, abaikan event
     if (!dragRef.current) return;
-    // Mereset referensi drag ke null
     dragRef.current = null;
-    // Menonaktifkan status sedangGeser
     setSedangGeser(false);
-    // Melepaskan pointer capture jika masih aktif
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    // Menyimpan posisi terakhir panel ke sessionStorage agar persisten selama sesi
-    setPos(prev => {
+    setPos((prev) => {
       if (prev) sessionStorage.setItem(KUNCI_POSISI, JSON.stringify(prev));
       return prev;
     });
   };
 
-  // Mengembalikan elemen JSX antarmuka panel kontrol simulasi
   return (
-    // Elemen kontainer fixed panel dengan posisi dinamis
     <div
       id="panel-simulasi-exit"
       ref={panelRef}
@@ -117,62 +83,71 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
         width: LEBAR_PANEL,
         visibility: pos ? 'visible' : 'hidden',
       }}
-      className={`p-4 border bg-slate-900/95 backdrop-blur-md rounded-xl shadow-xl z-30 ${
-        sedangGeser ? 'border-amber-400/60 shadow-[0_0_25px_rgba(251,191,36,0.2)]' : 'border-slate-700'
+      className={`kiosk-surface p-4 rounded-2xl z-30 transition-shadow duration-200 ${
+        sedangGeser
+          ? 'ring-1 ring-rose-400/60 shadow-[0_20px_50px_rgba(244,63,94,0.22)]'
+          : ''
       }`}
     >
-      {/* Header panel sebagai pegangan drag untuk memindahkan posisi panel */}
+      {/* Header panel sebagai pegangan drag */}
       <div
         onPointerDown={mulaiGeser}
         onPointerMove={geser}
         onPointerUp={selesaiGeser}
         onPointerCancel={selesaiGeser}
         style={{ touchAction: 'none' }}
-        className={`flex items-center gap-2 mb-2 pb-1 border-b border-slate-800 select-none ${
+        className={`flex items-center gap-2 mb-3.5 pb-2.5 border-b border-white/[0.08] select-none ${
           sedangGeser ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         title="Tarik untuk memindahkan panel"
       >
-        {/* Ikon instrumen penyetelan */}
-        <span className="material-symbols-outlined text-amber-400 text-sm">tune</span>
-        {/* Judul teks header panel */}
-        <span className="text-xs font-semibold text-slate-300 font-['Space_Grotesk'] tracking-wider">PANEL SIMULASI EXIT</span>
-        {/* Ikon indikator drag pegangan */}
-        <span className="material-symbols-outlined text-slate-500 text-sm ml-auto">drag_indicator</span>
+        <div className="w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-400/30 flex items-center justify-center">
+          <span className="material-symbols-outlined text-rose-300 text-[16px]">tune</span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[11px] font-semibold text-slate-100 tracking-wider uppercase leading-tight">
+            Simulasi Exit
+          </span>
+          <span className="text-[10px] text-slate-400 leading-tight">Saldo & Durasi Parkir</span>
+        </div>
+        <span className="material-symbols-outlined text-slate-500 text-[18px] ml-auto">drag_indicator</span>
       </div>
 
-      {/* Label input simulasi saldo e-wallet */}
-      <label className="text-[11px] text-slate-400 block mb-1">Simulasi Saldo E-Wallet (Rp)</label>
-      {/* Input nomor untuk mengisi nilai saldo e-wallet */}
-      <input
-        type="number"
-        value={saldo}
-        onChange={e => setSaldo(e.target.value)}
-        className="bg-slate-800 text-white p-2 rounded border border-slate-600 w-full text-sm font-mono mb-3 focus:outline-none focus:border-red-400"
-        placeholder="Contoh: 2000 atau 50000"
-      />
+      {/* Input simulasi saldo e-wallet */}
+      <div className="mb-3.5">
+        <label className="text-[11px] font-medium text-slate-300 block mb-1.5">
+          Saldo E-Wallet (Rp)
+        </label>
+        <div className="relative flex items-center">
+          <span className="absolute left-3 text-xs font-mono font-semibold text-slate-400">Rp</span>
+          <input
+            type="number"
+            value={saldo}
+            onChange={(e) => setSaldo(e.target.value)}
+            className="bg-slate-950/75 text-white pl-9 pr-3 py-2 rounded-xl border border-white/10 w-full text-sm font-mono tabular-nums focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all"
+            placeholder="50000"
+          />
+        </div>
+      </div>
 
-      {/* Label dropdown simulasi durasi parkir */}
-      <label className="text-[11px] text-slate-400 block mb-1">Simulasi Durasi Parkir</label>
-      {/* Dropdown pilihan skenario durasi waktu tinggal parkir */}
-      <select
-        value={durasi}
-        onChange={e => setDurasi(Number(e.target.value))}
-        className="bg-slate-800 text-white p-2 rounded border border-slate-600 w-full text-xs font-mono focus:outline-none focus:border-red-400"
-      >
-        {/* Opsi durasi waktu nyata */}
-        <option value="0">Real-time (Waktu Sebenarnya)</option>
-        {/* Opsi durasi 1 jam tarif flat */}
-        <option value="60">1 Jam (Tarif Flat Rp 5.000)</option>
-        {/* Opsi durasi 5 menit bebas biaya grace period */}
-        <option value="5">5 Menit (Grace Period / Gratis Rp 0)</option>
-        {/* Opsi durasi 5 jam tarif flat */}
-        <option value="300">5 Jam (Tarif Flat Rp 5.000)</option>
-        {/* Opsi durasi 10 jam dengan biaya jam tambahan */}
-        <option value="600">10 Jam (Tarif Rp 9.000)</option>
-        {/* Opsi durasi 14 jam tarif rawat inap maksimal */}
-        <option value="800">14 Jam (Rawat Inap / Rp 10.000)</option>
-      </select>
+      {/* Dropdown simulasi durasi parkir */}
+      <div>
+        <label className="text-[11px] font-medium text-slate-300 block mb-1.5">
+          Simulasi Durasi Parkir
+        </label>
+        <select
+          value={durasi}
+          onChange={(e) => setDurasi(Number(e.target.value))}
+          className="bg-slate-950/75 text-slate-100 px-3 py-2 rounded-xl border border-white/10 w-full text-xs font-medium focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all cursor-pointer"
+        >
+          <option value="0" className="bg-slate-900">Real-time (Waktu Sebenarnya)</option>
+          <option value="5" className="bg-slate-900">5 Menit (Grace Period / Gratis Rp 0)</option>
+          <option value="60" className="bg-slate-900">1 Jam (Tarif Flat Rp 5.000)</option>
+          <option value="300" className="bg-slate-900">5 Jam (Tarif Flat Rp 5.000)</option>
+          <option value="600" className="bg-slate-900">10 Jam (Tarif Rp 9.000)</option>
+          <option value="800" className="bg-slate-900">14 Jam (Rawat Inap / Rp 10.000)</option>
+        </select>
+      </div>
     </div>
   );
 }

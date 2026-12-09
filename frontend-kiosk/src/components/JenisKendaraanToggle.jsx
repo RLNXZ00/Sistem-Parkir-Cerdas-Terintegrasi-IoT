@@ -8,24 +8,20 @@ const OPSI = [
 
 // Deklarasi fungsi komponen publik JenisKendaraanToggle dengan parameter props jenis, onChange, dan accent
 export default function JenisKendaraanToggle({ jenis, onChange, accent = 'sky' }) {
-  // Menentukan kelas CSS warna aktif berdasarkan nilai prop accent (merah untuk exit, sky untuk entry)
+  // Menentukan kelas CSS warna aktif berdasarkan nilai prop accent (rose untuk exit, emerald-sky untuk entry)
   const warnaAktif = accent === 'red'
-    ? 'bg-red-500/15 text-red-300 border-red-400/50'
-    : 'bg-sky-500/15 text-sky-300 border-sky-400/50';
+    ? 'bg-rose-500/20 text-rose-200 border-rose-400/50 shadow-[0_0_16px_rgba(244,63,94,0.25)]'
+    : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.22)]';
 
-  // Mengembalikan elemen JSX antarmuka tombol sakelar jenis kendaraan berbentuk kapsul
+  // Mengembalikan elemen JSX antarmuka tombol sakelar jenis kendaraan berbentuk kapsul modern
   return (
-    // Kontainer pembungkus tablist dengan latar belakang gelap transparan dan efek backdrop blur
     <div
       role="tablist"
       aria-label="Pilih jenis kendaraan"
-      className="flex items-center gap-1 bg-[#0B1526]/80 backdrop-blur-md p-1 rounded-full border border-slate-700/60"
+      className="kiosk-pill flex items-center gap-1 p-1 rounded-full"
     >
-      {/* Looping untuk merender masing-masing tombol opsi jenis kendaraan */}
-      {OPSI.map(o => {
-        // Memeriksa apakah opsi saat ini adalah jenis yang sedang aktif
+      {OPSI.map((o) => {
         const aktif = o.key === jenis;
-        // Mengembalikan elemen tombol untuk opsi jenis kendaraan
         return (
           <button
             key={o.key}
@@ -33,16 +29,15 @@ export default function JenisKendaraanToggle({ jenis, onChange, accent = 'sky' }
             type="button"
             role="tab"
             aria-selected={aktif}
-            // Menjalankan fungsi callback onChange jika tombol yang diklik belum aktif
             onClick={() => !aktif && onChange(o.key)}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-sm font-['Space_Grotesk'] transition-all duration-200 cursor-pointer ${
-              aktif ? warnaAktif : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
+              aktif
+                ? warnaAktif
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:bg-white/[0.06]'
             }`}
           >
-            {/* Menampilkan ikon kendaraan dari Material Symbols */}
-            <span className="material-symbols-outlined text-[18px]">{o.icon}</span>
-            {/* Menampilkan label teks nama jenis kendaraan */}
-            {o.label}
+            <span className="material-symbols-outlined text-[17px]">{o.icon}</span>
+            <span>{o.label}</span>
           </button>
         );
       })}

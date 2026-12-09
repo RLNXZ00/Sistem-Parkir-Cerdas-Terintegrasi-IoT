@@ -1,9 +1,13 @@
 // Import hook useNavigate dari react-router-dom untuk navigasi antar halaman
 import { useNavigate } from 'react-router-dom';
-// Import hook useState dari react untuk mengelola state lokal komponen
-import { useState } from 'react';
+// Import hook useCallback, useRef, dan useState dari react untuk mengelola state dan status ALPR
+import { useCallback, useRef, useState } from 'react';
 // Import komponen JenisKendaraanToggle dari folder components untuk tombol pengubah tipe kendaraan
 import JenisKendaraanToggle from '../components/JenisKendaraanToggle';
+// Import komponen AlprLiveFeed untuk menampilkan siaran langsung kamera dari alpr_microservice.py
+import AlprLiveFeed from '../components/AlprLiveFeed';
+// Import logo resmi Smart Parking
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik ScanPage untuk antarmuka pemindaian gerbang masuk
 export default function ScanPage({ jenis = 'MOBIL' }) {
@@ -13,7 +17,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   const isMotor = jenis === 'MOTOR';
   // Penentuan label kamera siaran langsung berdasarkan tipe gerbang masuk
   const labelKamera = isMotor ? 'GATE_IN_02' : 'GATE_IN_01';
-  
+
   // Inisialisasi state isScanning bertipe boolean untuk status proses pemindaian aktif
   const [isScanning, setIsScanning] = useState(false);
   // Inisialisasi state errorMsg bertipe string atau null untuk menyimpan pesan galat
@@ -27,6 +31,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   const [laptopUrl, setLaptopUrl] = useState(() => localStorage.getItem('spct_laptop_url') || '');
   // State untuk menampilkan modal konfigurasi IP laptop
   const [showConfigModal, setShowConfigModal] = useState(false);
+
+  // Referensi status koneksi alpr_microservice.py
+  const alprStatusRef = useRef({ checked: false, online: false, cameraOpen: false });
+  const handleAlprStatusChange = useCallback((st) => {
+    alprStatusRef.current = st;
+  }, []);
 
   // Inisialisasi state customPlate bertipe string dengan nilai acak awal berformat plat nomor Indonesia
   const [customPlate, setCustomPlate] = useState(() => `B ${Math.floor(1000 + Math.random() * 9000)} SPCT`);
@@ -64,10 +74,16 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
     setErrorMsg(null);
 
     // ─────────────────────────────────────────────────────────────────
-    // SKENARIO 1: MODE EDGE ALPR MICROSERVICE (KAMERA LAPTOP ON-DEMAND)
+    // SKENARIO 1: MODE EDGE ALPR MICROSERVICE (YOLOv11s + TrOCR GPU)
     // ─────────────────────────────────────────────────────────────────
     if (scanMode === 'ALPR') {
-      setScanStatusText("KAMERA LAPTOP DIAKTIFKAN... SILAKAN HADAPKAN PLAT");
+      if (alprStatusRef.current.checked && !alprStatusRef.current.online) {
+        setErrorMsg("alpr_microservice.py belum dibuka atau belum aktif. Silakan jalankan 'jalankan_microservice_alpr.bat' terlebih dahulu.");
+        setIsScanning(false);
+        return;
+      }
+
+      setScanStatusText('MEMINDAI KAMERA...');
 
       try {
         let normalizedLaptopUrl = laptopUrl.trim();
@@ -86,13 +102,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         });
 
         const resData = await response.json();
-        console.log("[ALPR RESPONSE]", resData);
+        console.log('[ALPR RESPONSE]', resData);
 
-        // Jika deteksi dan alokasi slot berhasil
         if (response.ok && resData.status === 'SUKSES' && resData.data) {
           const deteksiData = resData.data;
-          navigate('/allocating', { 
-            state: { 
+          navigate('/allocating', {
+            state: {
               platNomor: deteksiData.platNomor,
               jenisKendaraan: jenis,
               slotDialokasikan: deteksiData.slotDialokasikan,
@@ -100,52 +115,46 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                 idSlotDialokasikan: deteksiData.slotDialokasikan,
                 urutan: deteksiData.jalurRuteGraf
               }
-            } 
+            }
           });
           return;
         }
 
-        // Penanganan kasus kamera gerbang sedang offline di sistem
         if (resData.status === 'KAMERA_OFFLINE') {
-          setErrorMsg(resData.pesan || "Kamera ANPR gerbang ini sedang NON-AKTIF / OFFLINE di Dashboard. Silakan aktifkan kamera terlebih dahulu.");
+          setErrorMsg(resData.pesan || 'Kamera ANPR gerbang ini sedang NON-AKTIF / OFFLINE di Dashboard. Silakan aktifkan kamera terlebih dahulu.');
           setIsScanning(false);
           return;
         }
 
-        // Penanganan kasus batas waktu kamera habis (Timeout 15 detik)
         if (resData.status === 'TIMEOUT') {
-          setErrorMsg("Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop. Silakan coba lagi.");
+          setErrorMsg('Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop. Silakan coba lagi.');
           setIsScanning(false);
           return;
         }
 
-        // Penanganan kasus Edge ALPR microservice di laptop belum menyala / beda Wi-Fi
         if (resData.status === 'MICROSERVICE_UNREACHABLE') {
-          setErrorMsg(resData.pesan || "Kamera laptop belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' di laptop sudah dijalankan.");
+          setErrorMsg(resData.pesan || "alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sudah dijalankan.");
           setIsScanning(false);
           return;
         }
 
-        // Penanganan kasus kendaraan dengan plat yang sama masih berada di dalam basement
         if (resData.status === 'KENDARAAN_SUDAH_DI_DALAM') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || "Akses ditolak: Kendaraan dengan plat nomor ini masih berada di dalam basement dan belum keluar/lunas.");
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Akses ditolak: Kendaraan dengan plat nomor ini masih berada di dalam basement dan belum keluar/lunas.');
           setIsScanning(false);
           return;
         }
 
-        // Penanganan kasus basement penuh
         if (resData.status === 'BASEMENT_PENUH') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || "Maaf, seluruh slot parkir sedang penuh.");
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Maaf, seluruh slot parkir sedang penuh.');
           setIsScanning(false);
           return;
         }
 
         setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || resData.pesanKeterangan || `Gagal memproses kedatangan: ${resData.status}`);
         setIsScanning(false);
-
       } catch (err) {
-        console.error("Gagal terhubung ke server:", err);
-        setErrorMsg("Koneksi ke backend Spring Boot gagal. Pastikan server aktif.");
+        console.error('Gagal terhubung ke server:', err);
+        setErrorMsg('Koneksi ke backend Spring Boot gagal. Pastikan server aktif.');
         setIsScanning(false);
       }
       return;
@@ -154,27 +163,25 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
     // ─────────────────────────────────────────────────────────────────
     // SKENARIO 2: MODE SIMULASI VIRTUAL (PLAT ACAK TANPA KAMERA LAPTOP)
     // ─────────────────────────────────────────────────────────────────
-    setScanStatusText("MEMINDAI PLAT SIMULASI...");
+    setScanStatusText('MEMINDAI PLAT...');
     const activePlate = customPlate || `B ${Math.floor(1000 + Math.random() * 9000)} SPCT`;
 
     try {
       const response = await fetch(`/api/gate/masuk?platNomor=${encodeURIComponent(activePlate)}&jenisKendaraan=${jenis}&confidence=1.0`, {
         method: 'POST',
       });
-      
-      // Mengurai payload JSON respons backend secara aman
-      const data = await response.json().catch(() => null);
-      console.log("Response dari Backend:", data);
 
-      // Jika respons HTTP gagal atau status operasi tidak bernilai SUKSES, tampilkan pesan penolakan server
+      const data = await response.json().catch(() => null);
+      console.log('Response dari Backend:', data);
+
       if (!response.ok || (data && data.status && data.status !== 'SUKSES')) {
         setErrorMsg(data?.pesanKeterangan || data?.pesan || `Akses ditolak oleh server (HTTP ${response.status}).`);
         setIsScanning(false);
         return;
       }
-      
-      navigate('/allocating', { 
-        state: { 
+
+      navigate('/allocating', {
+        state: {
           platNomor: activePlate,
           jenisKendaraan: jenis,
           slotDialokasikan: data.slotDialokasikan,
@@ -182,32 +189,44 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             idSlotDialokasikan: data.slotDialokasikan,
             urutan: data.jalurRuteGraf
           }
-        } 
+        }
       });
-
     } catch (error) {
-      console.error("Gagal terhubung ke server:", error);
-      setErrorMsg("Koneksi ke Server SPCT Gagal. Pastikan Backend menyala.");
+      console.error('Gagal terhubung ke server:', error);
+      setErrorMsg('Koneksi ke Server SPCT Gagal. Pastikan Backend menyala.');
       setIsScanning(false);
     }
   };
 
-  // Mengembalikan elemen JSX antarmuka pemindaian kamera gerbang masuk
   return (
-    <div className="bg-[#050B14] min-h-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100">
-      {/* Header bagian atas berisi status operasional sistem IoT dan kontrol navigasi */}
-      <header className="absolute top-0 left-0 w-full px-container-margin py-gutter flex justify-between items-start z-10 mt-4 px-8">
-        {/* Kontrol mode pemindaian dan konfigurasi kamera laptop */}
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen w-screen flex flex-col relative overflow-hidden text-slate-100 select-none">
+      {/* Cahaya latar ambient halus bertema hijau-biru eco-tech */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute -top-32 left-1/4 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.09] blur-[120px]" />
+        <div className="absolute -bottom-32 right-1/4 w-[480px] h-[480px] rounded-full bg-sky-500/[0.09] blur-[120px]" />
+      </div>
+
+      {/* Header navigasi modern dengan kaca buram (frosted glass) */}
+      <header className="kiosk-header relative z-20 w-full px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        {/* Identitas brand & sakelar mode pemindaian */}
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 pr-3 border-r border-white/10">
+            <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
+            <div className="hidden sm:flex flex-col leading-tight">
+              <span className="text-sm font-bold tracking-tight text-white">Smart Parking</span>
+              <span className="text-[10px] font-medium text-emerald-400 tracking-wider uppercase">Gerbang Masuk</span>
+            </div>
+          </div>
+
           {/* Toggle Pilihan Mode: Kamera ALPR Laptop vs Simulasi Virtual */}
-          <div className="flex items-center bg-slate-900/80 p-1 rounded-full border border-slate-700/60 backdrop-blur-md text-xs font-['Space_Grotesk']">
+          <div className="kiosk-pill flex items-center p-1 rounded-full text-xs">
             <button
               type="button"
               onClick={() => toggleScanMode('ALPR')}
-              className={`px-3 py-1 rounded-full flex items-center gap-1.5 transition-all ${
-                scanMode === 'ALPR' 
-                  ? 'bg-sky-500 text-white font-bold shadow-[0_0_10px_rgba(14,165,233,0.5)]' 
-                  : 'text-slate-400 hover:text-slate-200'
+              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+                scanMode === 'ALPR'
+                  ? 'bg-emerald-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.35)]'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">videocam</span>
@@ -216,10 +235,10 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             <button
               type="button"
               onClick={() => toggleScanMode('VIRTUAL')}
-              className={`px-3 py-1 rounded-full flex items-center gap-1.5 transition-all ${
-                scanMode === 'VIRTUAL' 
-                  ? 'bg-slate-700 text-sky-300 font-bold' 
-                  : 'text-slate-400 hover:text-slate-200'
+              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+                scanMode === 'VIRTUAL'
+                  ? 'bg-white/15 text-sky-200 border border-sky-400/30'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">shuffle</span>
@@ -228,170 +247,217 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           </div>
         </div>
 
-        {/* Bagian kontrol switch jenis kendaraan, tombol keluar, dan label kamera */}
-        <div className="flex items-center gap-4">
-          {/* Tombol Konfigurasi IP Laptop (hanya tampil jika mode ALPR) */}
+        {/* Kontrol konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
+        <div className="flex items-center gap-2.5 flex-wrap">
           {scanMode === 'ALPR' && (
             <button
               type="button"
               onClick={() => setShowConfigModal(true)}
-              className="flex items-center gap-1.5 bg-[#0B1526]/70 hover:bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full border border-slate-700 text-xs font-['Space_Grotesk'] transition-all"
+              className="kiosk-pill hover:bg-white/[0.08] text-slate-300 hover:text-white px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
               title="Atur Alamat IP Laptop"
             >
-              <span className="material-symbols-outlined text-[16px]">settings_ethernet</span>
-              <span>{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP Laptop: Default'}</span>
+              <span className="material-symbols-outlined text-[16px] text-sky-400">settings_ethernet</span>
+              <span className="font-mono text-[11px]">{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP Laptop: Default'}</span>
             </button>
           )}
 
-          {/* Komponen pengganti jenis kendaraan mobil atau motor */}
           <JenisKendaraanToggle jenis={jenis} onChange={(j) => navigate(j === 'MOTOR' ? '/motor' : '/')} />
-          {/* Tombol navigasi untuk berpindah ke gerbang keluar */}
-          <button 
+
+          <button
+            type="button"
             onClick={() => navigate(isMotor ? '/exit/motor' : '/exit')}
-            className="flex items-center gap-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 px-4 py-1.5 rounded-full border border-slate-600 transition-colors cursor-pointer text-sm font-['Space_Grotesk']"
+            className="kiosk-pill hover:bg-white/[0.09] text-slate-200 hover:text-white px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer text-xs font-semibold"
           >
-            <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
-            Switch to Exit
+            <span className="material-symbols-outlined text-[17px] text-rose-400">swap_horiz</span>
+            <span>Switch to Exit</span>
           </button>
-          {/* Indikator nama feed video kamera gerbang masuk aktif */}
-          <div className="flex items-center gap-2 text-slate-400 font-['Space_Grotesk'] text-[14px] bg-[#0B1526]/50 px-3 py-1 rounded-full border border-slate-800">
-            <span className="material-symbols-outlined text-[18px]">videocam</span>
+
+          <div className="kiosk-pill flex items-center gap-2 text-slate-200 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
+            <span className="material-symbols-outlined text-[16px] text-emerald-400">videocam</span>
             <span>{labelKamera}</span>
           </div>
         </div>
       </header>
 
-      {/* Konten utama antarmuka pemindaian plat nomor */}
-      <main className="flex flex-col items-center justify-center w-full max-w-lg mx-auto px-container-margin z-10 relative">
-        {/* Bingkai visual bidikan kamera (scanner reticle UI) */}
-        <div className="relative w-full max-w-[320px] aspect-[16/9] border border-slate-700/50 rounded-xl bg-[#0B1526]/30 backdrop-blur-sm mb-12 flex items-center justify-center shadow-lg">
-          <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-sky-400 rounded-tl-xl opacity-80"></div>
-          <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-sky-400 rounded-tr-xl opacity-80"></div>
-          <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-sky-400 rounded-bl-xl opacity-80"></div>
-          <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-sky-400 rounded-br-xl opacity-80"></div>
-          
-          {/* Garis pemindai horizontal aktif */}
-          {isScanning && <div className="absolute top-1/3 left-0 w-full h-[2px] bg-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.9)] animate-[pulse_1s_ease-in-out_infinite]"></div>}
-          
-          <div className="absolute inset-0 bg-gradient-to-b from-sky-500/5 via-transparent to-transparent rounded-xl"></div>
-          
-          <span className="material-symbols-outlined text-[64px] text-sky-500/30" style={{ fontVariationSettings: "'FILL' 1" }}>
-            {isMotor ? 'two_wheeler' : 'directions_car'}
-          </span>
-        </div>
+      {/* Konten utama kartu terminal kiosk */}
+      <main className="flex-1 flex items-center justify-center px-6 py-8 relative z-10">
+        <div className="kiosk-surface relative w-full max-w-[540px] rounded-3xl p-8 flex flex-col items-center overflow-hidden">
+          {/* Aksen garis tipis bercahaya di bagian atas kartu */}
+          <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
 
-        {/* Bagian teks instruksi dan tombol aksi */}
-        <div className="text-center flex flex-col gap-6 w-full">
-          {/* Judul status instruksi kedatangan */}
-          <h1 className="text-[40px] font-bold text-slate-100 tracking-tight drop-shadow-md text-glow">
-            {isScanning ? scanStatusText : "SILAKAN MAJU"}
-          </h1>
-          
-          {/* Tampilan pesan galat */}
-          {errorMsg && (
-            <div className="text-red-300 font-semibold bg-red-950/60 p-4 rounded-xl border border-red-500/40 text-sm flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-red-400">warning</span>
-                <span>{errorMsg}</span>
+          {/* Label konteks gerbang & kendaraan */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-semibold tracking-widest uppercase mb-6">
+            <span className="material-symbols-outlined text-[15px]">
+              {isMotor ? 'two_wheeler' : 'directions_car'}
+            </span>
+            <span>Gerbang Masuk • {isMotor ? 'Motor' : 'Mobil'}</span>
+          </div>
+
+          {/* Bingkai visual bidikan kamera pemindai (scanner viewport) */}
+          <div className={`relative w-full aspect-[16/9] rounded-2xl bg-slate-950/75 border border-white/[0.08] mb-7 flex items-center justify-center overflow-hidden shadow-inner ${
+            scanMode === 'ALPR' ? '' : 'kiosk-scan-grid'
+          }`}>
+            {scanMode === 'ALPR' ? (
+              <AlprLiveFeed
+                laptopUrl={laptopUrl}
+                isMotor={isMotor}
+                accent="emerald"
+                onStatusChange={handleAlprStatusChange}
+              />
+            ) : (
+              <>
+                {/* Garis laser pemindai bergerak saat aktif di mode virtual */}
+                {isScanning && (
+                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_18px_rgba(52,211,153,0.95)] animate-scan-sweep z-20" />
+                )}
+
+                {/* Latar gradasi halus di dalam viewport */}
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.12)_0%,transparent_70%)] pointer-events-none" />
+
+                {/* Konten visual di dalam viewport pemindai mode simulasi plat acak */}
+                <div className="relative z-10 flex flex-col items-center gap-2 px-5 text-center">
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
+                    isScanning
+                      ? 'bg-emerald-500/20 border-emerald-400/50 shadow-[0_0_25px_rgba(16,185,129,0.3)] scale-105'
+                      : 'bg-white/[0.04] border-white/10'
+                  }`}>
+                    <span className={`material-symbols-outlined text-[38px] ${isScanning ? 'text-emerald-300' : 'text-emerald-400/90'}`}>
+                      {isMotor ? 'two_wheeler' : 'directions_car'}
+                    </span>
+                  </div>
+                  <span className="text-xs font-medium text-slate-300 mt-1">
+                    {isScanning ? 'Memproses alokasi slot parkir...' : 'Mode simulasi plat nomor acak siap digunakan'}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Bagian teks instruksi, error, simulasi plat, dan tombol aksi */}
+          <div className="text-center flex flex-col gap-5 w-full">
+            <div>
+              <h1 className="text-4xl font-extrabold tracking-tight text-white">
+                {isScanning ? scanStatusText : 'SILAKAN MAJU'}
+              </h1>
+              <p className="text-xs text-slate-400 mt-1.5">
+                {isScanning
+                  ? 'Mohon tunggu, sistem sedang memverifikasi kendaraan Anda'
+                  : 'Posisikan kendaraan di depan kamera lalu tekan tombol pemindaian'}
+              </p>
+            </div>
+
+            {/* Tampilan pesan galat */}
+            {errorMsg && (
+              <div className="text-rose-200 bg-rose-500/10 p-3.5 rounded-2xl border border-rose-400/30 text-xs flex flex-col items-center gap-2.5 text-center">
+                <div className="flex items-start gap-2">
+                  <span className="material-symbols-outlined text-rose-400 text-[18px] shrink-0 mt-0.5">warning</span>
+                  <span className="font-medium leading-relaxed">{errorMsg}</span>
+                </div>
+                {scanMode === 'ALPR' && (
+                  <button
+                    type="button"
+                    onClick={() => toggleScanMode('VIRTUAL')}
+                    className="text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 px-3.5 py-1.5 rounded-full border border-rose-400/40 transition-all cursor-pointer"
+                  >
+                    Gunakan Mode Plat Acak (Offline)
+                  </button>
+                )}
               </div>
-              {/* Opsi tombol cepat beralih ke simulasi acak jika microservice laptop offline */}
-              {scanMode === 'ALPR' && (
+            )}
+
+            {/* Kartu lencana plat nomor simulasi (hanya tampil jika mode VIRTUAL) */}
+            {scanMode === 'VIRTUAL' && (
+              <div className="flex items-center justify-between bg-slate-950/60 border border-white/10 rounded-2xl px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="material-symbols-outlined text-emerald-400 text-[18px]">badge</span>
+                  <span className="text-xs font-medium text-slate-400">Plat Simulasi:</span>
+                  <span className="font-mono font-bold text-white text-sm tracking-wider bg-white/[0.06] px-2.5 py-0.5 rounded-lg border border-white/10">
+                    {customPlate}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => { toggleScanMode('VIRTUAL'); }}
-                  className="mt-1 text-xs bg-red-800/80 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg border border-red-400/50 transition-all font-mono"
+                  onClick={generateNewPlate}
+                  className="text-xs font-semibold text-sky-300 hover:text-white flex items-center gap-1 transition-colors px-3 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/25 border border-sky-400/25 cursor-pointer"
+                  title="Acak Plat Lain"
                 >
-                  Gunakan Mode Plat Acak (Offline)
+                  <span className="material-symbols-outlined text-[15px]">autorenew</span>
+                  <span>Acak</span>
                 </button>
-              )}
-            </div>
-          )}
-
-          {/* Kartu lencana plat nomor simulasi (hanya tampil jika mode VIRTUAL) */}
-          {scanMode === 'VIRTUAL' && (
-            <div className="flex items-center justify-between bg-slate-900/60 border border-slate-700/60 rounded-xl px-4 py-2.5 backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-sky-400 text-sm">tag</span>
-                <span className="text-xs uppercase tracking-wider text-slate-400 font-['Space_Grotesk']">Plat Simulasi:</span>
-                <span className="font-mono font-bold text-sky-300 text-sm">{customPlate}</span>
               </div>
-              <button
-                type="button"
-                onClick={generateNewPlate}
-                className="text-xs text-slate-400 hover:text-sky-300 flex items-center gap-1 transition-colors px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700"
-                title="Acak Plat Lain"
-              >
-                <span className="material-symbols-outlined text-xs">autorenew</span>
-                <span>Acak</span>
-              </button>
-            </div>
-          )}
+            )}
 
-          {/* Tombol pemicu pemindaian kendaraan */}
-          <button 
-            onClick={simulateCarArrival}
-            disabled={isScanning}
-            className="glass-button px-8 py-4 rounded-xl w-full flex items-center justify-center gap-3 cursor-pointer shadow-[0_0_20px_rgba(14,165,233,0.3)] hover:shadow-[0_0_30px_rgba(14,165,233,0.6)] transition-all"
-          >
-            <span className={`material-symbols-outlined ${isScanning ? 'animate-spin' : ''}`}>
-              {scanMode === 'ALPR' ? 'photo_camera' : 'radar'}
-            </span>
-            <span className="font-['Space_Grotesk'] font-bold text-base tracking-wide">
-              {isScanning 
-                ? "Memindai Plat Kendaraan..." 
-                : (scanMode === 'ALPR'
-                    ? (isMotor ? "Tekan Tombol / Scan Motor (Kamera)" : "Tekan Tombol / Scan Mobil (Kamera)")
-                    : (isMotor ? "Simulasi Motor Datang (Acak)" : "Simulasi Mobil Datang (Acak)"))
-              }
-            </span>
-          </button>
+            {/* Tombol pemicu pemindaian kendaraan */}
+            <button
+              type="button"
+              onClick={simulateCarArrival}
+              disabled={isScanning}
+              className="kiosk-btn-entry px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+            >
+              <span className={`material-symbols-outlined text-[22px] ${isScanning ? 'animate-spin' : ''}`}>
+                {isScanning ? 'progress_activity' : (scanMode === 'ALPR' ? 'photo_camera' : 'radar')}
+              </span>
+              <span className="font-bold text-sm tracking-wide uppercase">
+                {isScanning
+                  ? 'Memindai Plat Kendaraan...'
+                  : (scanMode === 'ALPR'
+                      ? (isMotor ? 'Scan Plat Motor Masuk (Kamera)' : 'Scan Plat Mobil Masuk (Kamera)')
+                      : (isMotor ? 'Simulasi Motor Masuk (Acak)' : 'Simulasi Mobil Masuk (Acak)'))}
+              </span>
+            </button>
+          </div>
         </div>
       </main>
 
       {/* Modal Pengaturan Alamat IP Edge ALPR Laptop */}
       {showConfigModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="bg-[#0B1526] border border-slate-700 rounded-2xl p-6 w-full max-w-md shadow-2xl text-slate-100">
-            <div className="flex items-center justify-between mb-4 border-b border-slate-700 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-sky-400">lan</span>
-                <h3 className="font-['Space_Grotesk'] font-bold text-lg">Konfigurasi Kamera Laptop</h3>
+        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-50 p-4">
+          <div className="kiosk-surface rounded-3xl p-6 w-full max-w-md text-slate-100">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-sky-400 text-[18px]">lan</span>
+                </div>
+                <h3 className="font-bold text-base">Konfigurasi Kamera Laptop</h3>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setShowConfigModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined">close</span>
+                <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
             <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Jika kamera dijalankan di laptop lain dalam satu Wi-Fi, masukkan alamat IP laptop tersebut (port 5001). Contoh: <code className="text-sky-300 font-mono">http://192.168.1.15:5001</code>.
+              Jika kamera dijalankan di laptop lain dalam satu Wi-Fi, masukkan alamat IP laptop tersebut (port 5001). Contoh:{' '}
+              <code className="text-sky-300 font-mono bg-white/[0.06] px-1.5 py-0.5 rounded">http://192.168.1.15:5001</code>.
             </p>
 
             <form onSubmit={simpanPengaturanLaptop} className="flex flex-col gap-4">
               <div>
-                <label className="text-xs font-mono text-slate-300 block mb-1">URL Edge ALPR Laptop:</label>
+                <label className="text-xs font-medium text-slate-300 block mb-1.5">URL Edge ALPR Laptop</label>
                 <input
                   type="text"
                   placeholder="http://127.0.0.1:5001 (Kosongkan untuk default)"
                   value={laptopUrl}
                   onChange={(e) => setLaptopUrl(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm font-mono text-sky-300 focus:outline-none focus:border-sky-400"
+                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-sky-300 focus:outline-none focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 mt-2">
+              <div className="flex justify-end gap-2.5 mt-2">
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-['Space_Grotesk'] bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-['Space_Grotesk'] font-bold bg-sky-500 hover:bg-sky-400 text-white shadow-lg"
+                  className="kiosk-btn-entry px-5 py-2 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   Simpan Pengaturan
                 </button>

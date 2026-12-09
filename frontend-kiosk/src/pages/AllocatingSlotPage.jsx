@@ -2,115 +2,133 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 // Import hook useEffect dan useState dari React untuk mengelola siklus hidup komponen dan data slot
 import { useEffect, useState } from 'react';
+// Import logo resmi Smart Parking
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik AllocatingSlotPage untuk menampilkan animasi alokasi slot rute A*
 export default function AllocatingSlotPage() {
-  // Inisialisasi hook navigate untuk mengarahkan pengguna ke halaman berikutnya
   const navigate = useNavigate();
-  // Inisialisasi hook location untuk membaca parameter yang dikirim dari ScanPage
   const location = useLocation();
-  // Inisialisasi state slot bertipe objek untuk menyimpan informasi slot parkir yang dialokasikan
   const [slot, setSlot] = useState(null);
-  // Inisialisasi state errorMsg bertipe string untuk menyimpan pesan kesalahan jika ada
   const [errorMsg, setErrorMsg] = useState(null);
 
-  // Mengambil data parameter yang dikirim dari ScanPage melalui location.state
-  const { platNomor = "D 1234 SPCT", slotDialokasikan = null, jalurRuteGraf = null, error = null, jenisKendaraan = 'MOBIL' } = location.state || {};
-  // Menentukan jalur rute gerbang kembali berdasarkan jenis kendaraan ('/motor' atau '/')
+  const { platNomor = 'D 1234 SPCT', slotDialokasikan = null, error = null, jenisKendaraan = 'MOBIL' } = location.state || {};
   const jalurKembali = jenisKendaraan === 'MOTOR' ? '/motor' : '/';
 
-  // Hook useEffect untuk memproses data alokasi slot dan mengatur jeda transisi ke halaman navigasi
   useEffect(() => {
-    // Flag penanda apakah komponen masih terpasang (mounted) di DOM
     let isMounted = true;
 
-    // Jika terdapat pesan error dari halaman sebelumnya, tampilkan pesan error dan kembali setelah 3 detik
     if (error) {
       setErrorMsg(error);
-      setTimeout(() => navigate(jalurKembali), 3000);
-      return;
+      const errTimer = setTimeout(() => {
+        if (isMounted) navigate(jalurKembali);
+      }, 3000);
+      return () => {
+        clearTimeout(errTimer);
+        isMounted = false;
+      };
     }
 
-    // Jika data slot yang dialokasikan tersedia, simpan ke state slot:
     if (slotDialokasikan) {
       setSlot({ idSlot: slotDialokasikan });
-      
-      // Mengatur timer jeda 3 detik untuk menampilkan kode slot sebelum berpindah ke peta rute
+
       const timer = setTimeout(() => {
-        // Jika komponen masih terpasang, lanjutkan navigasi ke layar peta rute
         if (isMounted) {
           navigate('/navigation', { state: location.state });
         }
       }, 3000);
-      
-      // Membersihkan timer saat dependensi berubah atau komponen di-unmount
+
       return () => {
         clearTimeout(timer);
         isMounted = false;
       };
     } else {
-      // Jika tidak terdapat data alokasi yang valid, alihkan kembali ke gerbang standby
       navigate(jalurKembali);
     }
 
-    // Fungsi pembersih untuk menandai komponen telah di-unmount
     return () => { isMounted = false; };
   }, [navigate, slotDialokasikan, error, location.state, jalurKembali]);
 
-  // Mengembalikan elemen antarmuka JSX layar alokasi slot
   return (
-    // Kontainer layar penuh berlatar gelap pekat dengan perataan tengah
-    <div className="bg-[#050B14] h-screen w-screen overflow-hidden flex items-center justify-center font-['Outfit'] text-slate-100">
-      {/* Kontainer konten utama */}
-      <main className="flex flex-col items-center justify-center text-center space-y-12 p-8 w-full max-w-7xl mx-auto z-10">
-        
-        {/* Indikator status sistem di bagian atas */}
-        <div className="text-sky-400 font-['Space_Grotesk'] uppercase tracking-[0.3em] font-semibold animate-pulse">
-          {errorMsg ? "SYSTEM ERROR" : (slot ? "SLOT DITEMUKAN" : "MENCARI SLOT TERDEKAT...")}
+    <div className="h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative text-slate-100 select-none px-6">
+      {/* Cahaya latar ambient emerald & sky */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full blur-[130px] ${
+          errorMsg ? 'bg-rose-500/15' : 'bg-emerald-500/15'
+        }`} />
+      </div>
+
+      {/* Kartu alokasi slot modern */}
+      <main className="kiosk-surface relative z-10 w-full max-w-xl rounded-3xl p-10 flex flex-col items-center text-center overflow-hidden">
+        <div className={`absolute top-0 inset-x-12 h-[2px] bg-gradient-to-r from-transparent ${
+          errorMsg ? 'via-rose-400/75' : 'via-emerald-400/75'
+        } to-transparent`} />
+
+        {/* Logo & status badge */}
+        <div className="flex items-center gap-2.5 mb-6">
+          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <span className={`px-3.5 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase border ${
+            errorMsg
+              ? 'bg-rose-500/15 border-rose-400/30 text-rose-300'
+              : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+          }`}>
+            {errorMsg ? 'Alokasi Gagal' : (slot ? 'Slot Parkir Ditemukan' : 'Mencari Slot Terdekat...')}
+          </span>
         </div>
 
-        {/* Tampilan utama kode identitas slot parkir */}
-        <div className="flex flex-col items-center justify-center space-y-6">
-          {/* Jika terdapat error, tampilkan pesan error: */}
-          {errorMsg ? (
-             <h1 className="text-[64px] leading-none font-bold tracking-tighter text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.8)]">
-                {errorMsg}
-             </h1>
-          ) : (
-            // Jika berhasil menemukan slot, tampilkan kode slot dengan ukuran besar 140px:
-            <>
-              <h1 className="text-[140px] leading-none font-extrabold tracking-tighter text-green-400 drop-shadow-[0_0_30px_rgba(74,222,128,0.6)] animate-pulse">
-                {slot ? slot.idSlot.replace(/^M(\d+)/, "B$1") : "..."}
+        {/* Kode identitas slot parkir utama */}
+        {errorMsg ? (
+          <div className="py-6 flex flex-col items-center gap-4">
+            <div className="w-20 h-20 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[48px] text-rose-400">error</span>
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-rose-300">
+              {errorMsg}
+            </h1>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center my-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400 mb-2">
+              Slot Parkir Anda
+            </span>
+            <div className="relative px-10 py-5 rounded-3xl bg-emerald-500/[0.08] border border-emerald-400/30 shadow-[0_0_50px_rgba(16,185,129,0.2)] mb-4">
+              <h1 className="font-mono text-7xl sm:text-8xl leading-none font-extrabold tracking-tight text-emerald-400">
+                {slot ? slot.idSlot.replace(/^M(\d+)/, 'B$1') : '...'}
               </h1>
-              <h2 className="text-2xl text-slate-300 tracking-[0.2em] uppercase font-light">
-                SLOT PARKIR ANDA
-              </h2>
-            </>
-          )}
-        </div>
-
-        {/* Kotak sub-informasi nomor plat kendaraan pengemudi */}
-        {slot && (
-          <div className="glass-panel px-10 py-6 rounded-2xl">
-            <p className="font-['Space_Grotesk'] text-sky-300 text-xl tracking-widest font-semibold">
-              PLAT NOMOR: {platNomor}
-            </p>
+            </div>
           </div>
         )}
 
-        {/* Indikator loading sinkronisasi di bagian bawah */}
-        {!errorMsg && (
-          <div className="flex items-center space-x-3 text-slate-400 font-['Space_Grotesk'] text-sm mt-16 opacity-70">
-            <span className="material-symbols-outlined text-xl animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>
-              sync
+        {/* Lencana plat nomor kendaraan */}
+        {slot && !errorMsg && (
+          <div className="w-full mt-4 bg-slate-950/65 border border-white/10 rounded-2xl px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-2.5 text-slate-400 text-xs font-medium uppercase tracking-wider">
+              <span className="material-symbols-outlined text-[18px] text-sky-400">
+                {jenisKendaraan === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
+              </span>
+              <span>Plat Terdeteksi</span>
+            </div>
+            <span className="font-mono text-lg font-bold tracking-widest text-white">
+              {platNomor}
             </span>
-            <span className="tracking-widest uppercase">{slot ? "Menyiapkan rute peta..." : "Sinkronisasi Database..."}</span>
+          </div>
+        )}
+
+        {/* Indikator progres persiapan peta rute A* */}
+        {!errorMsg && (
+          <div className="w-full mt-7 flex flex-col gap-2.5">
+            <div className="flex items-center justify-center gap-2 text-slate-400 text-xs font-medium">
+              <span className="material-symbols-outlined text-[16px] text-emerald-400 animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>
+                progress_activity
+              </span>
+              <span>{slot ? 'Menyiapkan peta rute A* menuju slot...' : 'Sinkronisasi basis data...'}</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+              <div className="h-full rounded-full bg-emerald-500 animate-progress-3s" />
+            </div>
           </div>
         )}
       </main>
-
-      {/* Dekorasi latar belakang gradasi radial */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-sky-900/20 via-[#050B14] to-[#050B14] pointer-events-none"></div>
     </div>
   );
 }
