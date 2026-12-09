@@ -77,11 +77,13 @@ export default {
         "on-error-container": "#ffdad6",
       },
       fontFamily: {
-        "display-lg": ["Inter", "sans-serif"],
-        "headline-md": ["Inter", "sans-serif"],
-        "body-base": ["Inter", "sans-serif"],
-        "terminal-status": ["Inter", "sans-serif"],
-        "tech-mono": ["Space Grotesk", "monospace"],
+        sans: ["Poppins", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        "display-lg": ["Poppins", "sans-serif"],
+        "headline-md": ["Poppins", "sans-serif"],
+        "body-base": ["Poppins", "sans-serif"],
+        "terminal-status": ["Poppins", "sans-serif"],
+        "tech-mono": ["JetBrains Mono", "monospace"],
       },
       fontSize: {
         "display-lg": ["48px", { lineHeight: "1.2", fontWeight: "700" }],
@@ -89,12 +91,6 @@ export default {
         "body-base": ["16px", { lineHeight: "1.6", fontWeight: "400" }],
         "terminal-status": ["32px", { lineHeight: "1.1", fontWeight: "800" }],
         "tech-mono": ["18px", { lineHeight: "1.2", letterSpacing: "0.05em", fontWeight: "500" }],
-      },
-      borderRadius: {
-        "DEFAULT": "0.125rem",
-        "lg": "0.25rem",
-        "xl": "0.5rem",
-        "full": "0.75rem",
       },
       spacing: {
         "unit": "4px",

@@ -2,358 +2,334 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 // Import hook useEffect, useState, dan useRef dari react untuk lifecycle, state, dan referensi mutable
 import { useEffect, useState, useRef } from 'react';
+// Import logo resmi Smart Parking
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik NavigationPage untuk visualisasi rute graf A* dan panduan slot parkir
 export default function NavigationPage() {
-  // Inisialisasi fungsi navigate menggunakan hook useNavigate
   const navigate = useNavigate();
-  // Inisialisasi objek lokasi menggunakan hook useLocation untuk membaca parameter perpindahan rute
   const location = useLocation();
-  
-  // Destrukturisasi data state navigasi meliputi slotData, platNomor, dan jenisKendaraan (default: 'MOBIL')
+
   const { slotData, platNomor, jenisKendaraan = 'MOBIL' } = location.state || {};
-  // Menentukan kode slot target yang dialokasikan atau fallback ke nilai default 'B1-01'
-  const targetSlot = slotData?.idSlotDialokasikan || "B1-01";
-  // Mengekstraksi prefix kode zona lantai (contoh: 'B1' atau 'M1') dari kode slot target
+  const targetSlot = slotData?.idSlotDialokasikan || 'B1-01';
   const prefixZona = targetSlot.split('-')[0] || 'B1';
-  // Menentukan URL rute kembali ke kiosk gerbang masuk asal sesuai jenis kendaraan
   const jalurKembali = jenisKendaraan === 'MOTOR' ? '/motor' : '/';
-  // Mengambil daftar titik koordinat rute graf dari data alokasi rute algoritma A*
   const ruteKoordinat = slotData?.urutan || [];
 
-  // Fungsi format pembantu untuk menampilkan kode slot parkir motor tetap berawalan 'B' (contoh: B1-01)
   const formatSlotDisplay = (id) => (id ? id.replace(/^M(\d+)/, 'B$1') : '');
 
-  // Inisialisasi state elapsedSeconds bertipe number dengan nilai awal 0 untuk menghitung waktu tempuh perjalanan
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  // Inisialisasi state isParked bertipe boolean dengan nilai awal false untuk status kedatangan kendaraan di slot
   const [isParked, setIsParked] = useState(false);
-  // Inisialisasi state copied bertipe boolean dengan nilai awal false untuk status penyalinan teks curl
   const [copied, setCopied] = useState(false);
-  // Inisialisasi ref timerRef menggunakan hook useRef untuk menyimpan referensi instance timer
   const timerRef = useRef(null);
 
-  // Hook useEffect untuk menjalankan timer stopwatch perhitungan durasi perjalanan menuju slot parkir
+  // Timer stopwatch durasi perjalanan menuju slot parkir
   useEffect(() => {
-    // Jika kendaraan sudah dinyatakan parkir, hentikan penambahan waktu
     if (isParked) return;
-    // Mengaktifkan interval pencatat waktu setiap 1000 milidetik (1 detik)
     const interval = setInterval(() => {
-      // Menambahkan nilai detik sebelumnya sebanyak 1 satuan
-      setElapsedSeconds(prev => prev + 1);
+      setElapsedSeconds((prev) => prev + 1);
     }, 1000);
-    // Membersihkan interval timer saat komponen di-unmount atau kendaraan telah parkir
     return () => clearInterval(interval);
   }, [isParked]);
 
-  // Hook useEffect untuk polling status slot ke backend guna mendeteksi sinyal sensor IoT secara berkala
+  // Polling status slot ke backend untuk mendeteksi sinyal sensor IoT secara berkala
   useEffect(() => {
-    // Jika kendaraan sudah terdeteksi parkir, jangan lakukan polling lebih lanjut
     if (isParked) return;
 
-    // Deklarasi fungsi asinkron checkSlotStatus untuk mengecek status slot parkir saat ini
     const checkSlotStatus = async () => {
       try {
-        // Mengirimkan permintaan HTTP GET ke endpoint monitoring seluruh slot parkir
         const res = await fetch('/api/monitoring/slots');
-        // Jika respons berhasil, periksa apakah slot target sudah berstatus 'TERISI'
         if (res.ok) {
-          // Mengurai data JSON daftar slot
           const slots = await res.json();
-          // Mencari data slot yang sesuai dengan ID targetSlot
-          const target = slots.find(s => s.idSlot === targetSlot);
-          // Jika slot target ditemukan dan status sensor berubah menjadi TERISI
+          const target = slots.find((s) => s.idSlot === targetSlot);
           if (target && target.statusSlot === 'TERISI') {
-            // Memperbarui state isParked menjadi true
             setIsParked(true);
           }
         }
       } catch (e) {
-        // Menampilkan pesan kesalahan jika polling slot mengalami kegagalan
-        console.error("Gagal polling status slot:", e);
+        console.error('Gagal polling status slot:', e);
       }
     };
 
-    // Menjalankan polling setiap 1500 milidetik (1.5 detik)
     const pollInterval = setInterval(checkSlotStatus, 1500);
-    // Membersihkan interval polling saat komponen di-unmount
     return () => clearInterval(pollInterval);
   }, [targetSlot, isParked]);
 
-  // Deklarasi fungsi pembantu formatTime untuk mengubah jumlah total detik ke format string MM:SS
   const formatTime = (secs) => {
-    // Menghitung jumlah menit pembulatan ke bawah
     const mins = Math.floor(secs / 60);
-    // Menghitung sisa detik setelah dikurangi menit
     const remainingSecs = secs % 60;
-    // Mengembalikan representasi waktu dengan penambahan angka nol di depan (padding 2 digit)
     return `${mins.toString().padStart(2, '0')}:${remainingSecs.toString().padStart(2, '0')}`;
   };
 
-  // Membuat string perintah cURL webhook untuk simulasi penembakan sinyal sensor IoT secara manual
   const curlCommand = `curl -X POST "http://localhost:8081/api/monitoring/webhook?idSlot=${targetSlot}&statusSensor=TERISI"`;
 
-  // Deklarasi fungsi copyCurl untuk menyalin perintah cURL ke clipboard sistem
   const copyCurl = () => {
-    // Menulis perintah teks curl ke clipboard pengguna
     navigator.clipboard.writeText(curlCommand);
-    // Mengubah state copied menjadi true untuk menampilkan label konfirmasi tersalin
     setCopied(true);
-    // Mengembalikan status copied menjadi false setelah jeda 2500 milidetik
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Deklarasi fungsi asinkron triggerWebhookDirectly untuk menembak webhook backend secara langsung dari UI
   const triggerWebhookDirectly = async () => {
     try {
-      // Mengirim permintaan HTTP POST langsung ke endpoint webhook sensor IoT
       await fetch(`/api/monitoring/webhook?idSlot=${encodeURIComponent(targetSlot)}&statusSensor=TERISI`, {
         method: 'POST'
       });
-      // Mengubah status kendaraan menjadi sudah parkir (isParked = true)
       setIsParked(true);
     } catch (e) {
-      // Menampilkan log galat ke konsol jika trigger webhook gagal
-      console.error("Gagal trigger webhook langsung:", e);
+      console.error('Gagal trigger webhook langsung:', e);
     }
   };
 
-  // Membuat daftar 16 slot parkir statis sebagai latar belakang denah visualisasi denah parkir
-  const allSlots = Array.from({length: 16}, (_, i) => {
-    // Nomor urut indeks slot dari 1 hingga 16
+  // Daftar 16 slot parkir sebagai latar belakang denah visualisasi parkir
+  const allSlots = Array.from({ length: 16 }, (_, i) => {
     const id = i + 1;
-    // Menghitung posisi kolom koordinat horizontal slot
     const col = Math.floor((id + 1) / 2);
-    // Koordinat sumbu X pada canvas SVG denah
     const x = 20 * col;
-    // Koordinat sumbu Y (baris atas nilai 30, baris bawah nilai 70)
     const y = (id % 2 !== 0) ? 30 : 70;
-    // Format penggabungan ID slot (contoh: B1-01, B1-02, dst.)
     const slotId = `${prefixZona}-${id.toString().padStart(2, '0')}`;
-    // Mengembalikan objek slot berisikan identitas, koordinat, dan tanda apakah slot tersebut adalah target
     return { id: slotId, x, y, isTarget: slotId === targetSlot };
   });
 
-  // Deklarasi fungsi buildSvgPath untuk membentuk string perintah 'd' lintasan SVG dari koordinat rute graf
   const buildSvgPath = () => {
-    // Jika tidak ada data koordinat rute, kembalikan string kosong
-    if (!ruteKoordinat || ruteKoordinat.length === 0) return "";
-    // Memetakan array koordinat menjadi instruksi jalur SVG Move to (M) dan Line to (L)
-    return `M ${ruteKoordinat.map(p => `${p.x} ${p.y}`).join(' L ')}`;
+    if (!ruteKoordinat || ruteKoordinat.length === 0) return '';
+    return `M ${ruteKoordinat.map((p) => `${p.x} ${p.y}`).join(' L ')}`;
   };
 
-  // Mengembalikan elemen antarmuka JSX untuk denah peta navigasi dan panduan pengemudi
   return (
-    // Wadah layar penuh halaman peta navigasi dengan styling futuristik gelap
-    <div className="bg-[#050B14] h-screen w-screen flex flex-col overflow-hidden select-none text-slate-100 font-['Outfit']">
-      {/* Definisi styling CSS kustom untuk grid denah, animasi garis bercahaya, dan pergerakan mobil */}
+    <div className="h-screen w-screen flex flex-col overflow-hidden select-none text-slate-100 relative">
+      {/* Animasi SVG lintasan rute A* dan pergerakan kendaraan */}
       <style>{`
         .map-grid {
-            background-image: 
-                linear-gradient(to right, rgba(14,165,233,0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(14,165,233,0.05) 1px, transparent 1px);
-            background-size: 20px 20px;
+          background-image:
+            linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+          background-size: 24px 24px;
         }
         .glowing-route {
-            filter: drop-shadow(0 0 6px #4ade80);
-            stroke-dasharray: 500;
-            stroke-dashoffset: 500;
-            animation: dash 3s ease-out forwards;
+          filter: drop-shadow(0 0 6px #34d399);
+          stroke-dasharray: 500;
+          stroke-dashoffset: 500;
+          animation: dash 3s ease-out forwards;
         }
         @keyframes dash {
-            to { stroke-dashoffset: 0; }
+          to { stroke-dashoffset: 0; }
         }
         .pulse-glow {
-            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+          animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
         @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
-            70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+          0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+          70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
         }
         .car-anim {
-            offset-path: path('${buildSvgPath()}');
-            animation: move-car 4s ease-in-out forwards;
+          offset-path: path('${buildSvgPath()}');
+          animation: move-car 4s ease-in-out forwards;
         }
         @keyframes move-car {
-            0% { offset-distance: 0%; opacity: 0; }
-            5% { opacity: 1; }
-            100% { offset-distance: 100%; opacity: 1; }
+          0% { offset-distance: 0%; opacity: 0; }
+          5% { opacity: 1; }
+          100% { offset-distance: 100%; opacity: 1; }
         }
       `}</style>
 
-      {/* Header navigasi dengan judul peta alokasi, stopwatch durasi, nomor plat, dan target slot */}
-      <header className="glass-panel flex justify-between items-center w-full px-8 py-4 border-b border-sky-500/20 relative z-10">
-        {/* Judul dan ikon fitur peta rute graf A* */}
-        <div className="flex items-center gap-4 text-sky-400 font-bold">
-          <span className="material-symbols-outlined text-sky-400" style={{ fontVariationSettings: "'FILL' 1" }}>map</span>
-          <span className="font-['Space_Grotesk'] font-bold tracking-[0.2em]">PETA ALOKASI A* GRAPH</span>
+      {/* Header navigasi peta modern */}
+      <header className="kiosk-header flex flex-wrap justify-between items-center gap-3 w-full px-6 py-3.5 relative z-10">
+        <div className="flex items-center gap-3">
+          <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
+          <div className="flex flex-col leading-tight">
+            <span className="text-sm font-bold text-white tracking-tight">Peta Navigasi Rute A*</span>
+            <span className="text-[11px] text-emerald-400 font-medium">Panduan Slot Parkir Real-Time</span>
+          </div>
         </div>
-        
-        {/* Informasi stopwatch waktu riil, plat nomor kendaraan, dan slot target */}
-        <div className="flex items-center gap-4">
-          {/* Lencana penampil stopwatch waktu tempuh perjalanan */}
-          <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full border ${isParked ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300' : 'bg-amber-950/60 border-amber-500/50 text-amber-300 animate-pulse'}`}>
-            <span className="material-symbols-outlined text-lg">timer</span>
-            <span className="font-mono font-bold text-sm tracking-widest">{formatTime(elapsedSeconds)}</span>
-            <span className="text-xs uppercase">{isParked ? '(PARKIR TIBA)' : '(BERJALAN)'}</span>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Lencana stopwatch perjalanan */}
+          <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
+            isParked
+              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+              : 'bg-amber-500/15 border-amber-400/35 text-amber-300'
+          }`}>
+            <span className="material-symbols-outlined text-[16px]">timer</span>
+            <span className="font-mono font-bold tabular-nums">{formatTime(elapsedSeconds)}</span>
+            <span className="text-[10px] uppercase tracking-wider">
+              {isParked ? 'Tiba' : 'Menuju Slot'}
+            </span>
           </div>
 
-          {/* Kotak informasi plat kendaraan dan target slot tujuan */}
-          <div className="text-slate-100 font-medium flex items-center bg-sky-900/40 border border-sky-500/30 px-5 py-1.5 rounded-full shadow-[0_0_15px_rgba(14,165,233,0.2)]">
-            <span className="tracking-wider text-sm">Plat: <strong className="text-sky-300">{platNomor || "D 1234 SPCT"}</strong> | Slot: <strong className="text-green-400">{formatSlotDisplay(targetSlot)}</strong></span>
+          {/* Info plat nomor & target slot */}
+          <div className="kiosk-pill flex items-center gap-3 px-4 py-1.5 rounded-full text-xs">
+            <span className="text-slate-400">
+              Plat: <strong className="font-mono text-sky-300 ml-1">{platNomor || 'D 1234 SPCT'}</strong>
+            </span>
+            <span className="w-px h-3.5 bg-white/15" />
+            <span className="text-slate-400">
+              Slot: <strong className="font-mono text-emerald-400 ml-1">{formatSlotDisplay(targetSlot)}</strong>
+            </span>
           </div>
 
-          {/* Tombol navigasi untuk kembali ke halaman gerbang masuk */}
+          {/* Tombol kembali */}
           <button
+            type="button"
             onClick={() => navigate(jalurKembali)}
-            className="flex items-center gap-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full border border-slate-600 transition-colors text-xs font-['Space_Grotesk'] cursor-pointer"
+            className="kiosk-pill hover:bg-white/[0.1] text-slate-200 hover:text-white px-3.5 py-1.5 rounded-full transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-sm">close</span>
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
             <span>Kembali</span>
           </button>
         </div>
       </header>
 
       {/* Konten utama denah visualisasi SVG interaktif */}
-      <main className="flex-1 relative overflow-hidden flex items-center justify-center p-6">
-        {/* Pola grid latar belakang denah parkir */}
-        <div className="absolute inset-0 map-grid flex items-center justify-center pointer-events-none"></div>
-        
-        {/* Wadah pembungkus canvas peta dengan efek kaca (glassmorphism) */}
-        <div className="relative w-full max-w-5xl aspect-video glass-panel rounded-3xl p-4 overflow-hidden z-10 border border-sky-500/30 flex items-center justify-center bg-[#071324]/80">
-          
-          {/* Elemen SVG vektor untuk merender koridor jalan, slot parkir, dan lintasan rute optimal */}
+      <main className="flex-1 relative overflow-hidden flex items-center justify-center p-5">
+        <div className="absolute inset-0 map-grid pointer-events-none" />
+
+        <div className="kiosk-surface relative w-full max-w-5xl aspect-video rounded-3xl p-5 overflow-hidden z-10 flex items-center justify-center">
+          {/* Legenda ringkas di sudut kanan atas peta */}
+          <div className="absolute top-4 right-5 flex items-center gap-4 text-[11px] text-slate-400 z-20 bg-slate-950/65 px-3.5 py-1.5 rounded-full border border-white/[0.08]">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+              Gerbang
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400/70 border border-emerald-400" />
+              Slot Tujuan
+            </span>
+          </div>
+
           <svg className="w-full h-full overflow-visible" viewBox="-10 10 190 80" xmlns="http://www.w3.org/2000/svg">
-            
-            {/* Menggambar garis koridor jalan raya utama di lantai parkir */}
-            <path d="M 0 50 L 160 50" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="15" strokeLinecap="round" />
-            
-            {/* Melakukan iterasi untuk menggambar seluruh kotak slot parkir beserta garis konektor */}
-            {allSlots.map(slot => (
+            {/* Koridor jalan utama */}
+            <path d="M 0 50 L 160 50" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="15" strokeLinecap="round" />
+            <path d="M 0 50 L 160 50" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="0.6" strokeDasharray="3 3" />
+
+            {/* Seluruh kotak slot parkir */}
+            {allSlots.map((slot) => (
               <g key={slot.id}>
-                {/* Garis penghubung koridor jalan ke masing-masing slot */}
-                <line x1={slot.x} y1={50} x2={slot.x} y2={slot.y} stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
-                {/* Kotak persegi penanda area parkir slot */}
-                <rect 
-                  x={slot.x - 6} 
-                  y={slot.y === 30 ? 15 : 65} 
-                  width="12" 
-                  height="20" 
-                  rx="1"
-                  fill={slot.isTarget ? (isParked ? "rgba(16,185,129,0.4)" : "rgba(74,222,128,0.2)") : "rgba(30,41,59,0.8)"}
-                  stroke={slot.isTarget ? (isParked ? "#10b981" : "#4ade80") : "rgba(100,116,139,0.5)"}
-                  strokeWidth={slot.isTarget ? "1.5" : "0.5"}
-                  className={slot.isTarget ? "pulse-glow" : ""}
+                <line x1={slot.x} y1={50} x2={slot.x} y2={slot.y} stroke="rgba(148,163,184,0.08)" strokeWidth="8" />
+                <rect
+                  x={slot.x - 6}
+                  y={slot.y === 30 ? 15 : 65}
+                  width="12"
+                  height="20"
+                  rx="2"
+                  fill={slot.isTarget ? (isParked ? 'rgba(16,185,129,0.38)' : 'rgba(52,211,153,0.18)') : 'rgba(15,23,42,0.85)'}
+                  stroke={slot.isTarget ? (isParked ? '#10b981' : '#34d399') : 'rgba(148,163,184,0.28)'}
+                  strokeWidth={slot.isTarget ? '1.4' : '0.5'}
+                  className={slot.isTarget ? 'pulse-glow' : ''}
                 />
-                {/* Label teks identitas ID slot parkir */}
-                <text 
-                  x={slot.x} 
-                  y={slot.y === 30 ? 26 : 76} 
-                  fontSize="3" 
-                  fill={slot.isTarget ? (isParked ? "#10b981" : "#4ade80") : "#64748b"} 
-                  textAnchor="middle" 
-                  fontFamily="Space Grotesk" 
-                  fontWeight="bold"
+                <text
+                  x={slot.x}
+                  y={slot.y === 30 ? 26 : 76}
+                  fontSize="3"
+                  fill={slot.isTarget ? (isParked ? '#6ee7b7' : '#34d399') : '#64748b'}
+                  textAnchor="middle"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
                 >
                   {formatSlotDisplay(slot.id)}
                 </text>
               </g>
             ))}
 
-            {/* Titik lingkaran penanda posisi gerbang masuk utama (GATE) */}
-            <circle cx="0" cy="50" r="3" fill="#0ea5e9" stroke="#38bdf8" strokeWidth="1" />
-            <text x="0" y="56" fontSize="3" fill="#38bdf8" textAnchor="middle" fontWeight="bold">GATE</text>
+            {/* Titik gerbang masuk */}
+            <circle cx="0" cy="50" r="3.2" fill="#0ea5e9" stroke="#7dd3fc" strokeWidth="1" />
+            <text x="0" y="57" fontSize="3" fill="#7dd3fc" textAnchor="middle" fontFamily="Poppins, sans-serif" fontWeight="700">GATE</text>
 
-            {/* Jalur rute lintasan A* bercahaya hijau dari gerbang menuju slot parkir tujuan */}
+            {/* Lintasan rute optimal A* */}
             {ruteKoordinat && ruteKoordinat.length > 0 && (
-              <path 
-                className="glowing-route" 
-                d={buildSvgPath()} 
-                fill="none" 
-                stroke="#4ade80" 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                strokeWidth="2"
+              <path
+                className="glowing-route"
+                d={buildSvgPath()}
+                fill="none"
+                stroke="#34d399"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.2"
               />
             )}
           </svg>
 
-          {/* Ikon penunjuk mobil navigasi yang bergerak otomatis menyusuri lintasan SVG */}
+          {/* Ikon penunjuk kendaraan bergerak menyusuri rute */}
           {ruteKoordinat && ruteKoordinat.length > 0 && (
-            <div className="absolute car-anim w-4 h-4 rounded-full bg-white shadow-[0_0_10px_white] z-50 pointer-events-none flex items-center justify-center mix-blend-screen" style={{ marginTop: '-2px', marginLeft: '-2px' }}>
-                <span className="material-symbols-outlined text-green-500 text-[10px]">my_location</span>
+            <div className="absolute car-anim w-4 h-4 rounded-full bg-white shadow-[0_0_12px_#34d399] z-50 pointer-events-none flex items-center justify-center mix-blend-screen" style={{ marginTop: '-2px', marginLeft: '-2px' }}>
+              <span className="material-symbols-outlined text-emerald-500 text-[10px]">my_location</span>
             </div>
           )}
-
         </div>
       </main>
 
-      {/* Bagian bawah antarmuka yang menampilkan status kedatangan atau kotak bantuan webhook simulasi */}
-      <footer className="w-full pb-6 pt-2 flex flex-col items-center gap-3 relative z-10 px-6">
-        {/* Kondisi percabangan tampilan footer: apakah kendaraan sudah tiba atau masih dalam perjalanan */}
+      {/* Footer status kedatangan atau instruksi & simulasi sensor webhook */}
+      <footer className="w-full pb-5 pt-1 flex flex-col items-center gap-2.5 relative z-10 px-6">
         {isParked ? (
-          // Kondisi 1: Tampilan konfirmasi kendaraan telah terdeteksi parkir di slot
-          <div className="w-full max-w-4xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 py-3.5 px-6 rounded-2xl flex items-center justify-between shadow-[0_0_25px_rgba(16,185,129,0.3)] backdrop-blur-xl animate-fade-in">
-            <div className="flex items-center gap-4">
-              <span className="material-symbols-outlined text-3xl text-emerald-400">check_circle</span>
+          <div className="w-full max-w-5xl bg-emerald-500/15 border border-emerald-400/45 text-emerald-200 py-3.5 px-6 rounded-2xl flex items-center justify-between gap-4 shadow-[0_12px_32px_rgba(16,185,129,0.22)] backdrop-blur-xl">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[24px] text-emerald-300">check_circle</span>
+              </div>
               <div>
-                <div className="text-lg font-bold">KENDARAAN TELAH TIBA DI SLOT {formatSlotDisplay(targetSlot)}!</div>
-                <div className="text-xs text-emerald-200/80">
-                  Waktu tempuh aktual: <strong>{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)} menit) telah dicatat ke database & diakumulasikan ke metrik reduksi CO2.
+                <div className="text-base font-bold text-white">
+                  Kendaraan Telah Tiba di Slot {formatSlotDisplay(targetSlot)}!
+                </div>
+                <div className="text-xs text-emerald-200/85">
+                  Waktu tempuh aktual: <strong className="font-mono">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}) tercatat & diakumulasikan ke metrik reduksi CO₂.
                 </div>
               </div>
             </div>
-            {/* Tombol kembali ke beranda setelah selesai parkir */}
             <button
+              type="button"
               onClick={() => navigate(jalurKembali)}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2 rounded-xl text-sm transition-all shadow-md cursor-pointer flex items-center gap-1.5"
+              className="kiosk-btn-entry px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0"
             >
-              <span>Selesai (Kembali)</span>
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              <span>Selesai</span>
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
             </button>
           </div>
         ) : (
-          // Kondisi 2: Tampilan instruksi mengikuti rute dan kotak bantuan pengujian sensor webhook
-          <div className="w-full max-w-4xl flex flex-col gap-2">
-            <div className="bg-green-500/20 border border-green-400/50 text-green-300 py-2.5 px-6 rounded-2xl flex items-center justify-between shadow-[0_0_20px_rgba(74,222,128,0.2)] backdrop-blur-xl">
+          <div className="w-full max-w-5xl flex flex-col gap-2">
+            <div className="kiosk-surface py-3 px-5 rounded-2xl flex items-center justify-between gap-4 border-emerald-400/30">
               <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-2xl animate-bounce" style={{ fontVariationSettings: "'FILL' 1" }}>arrow_forward</span>
-                <span className="text-lg font-bold tracking-wider">SILAKAN IKUTI RUTE HIJAU MENUJU {formatSlotDisplay(targetSlot)}</span>
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px] text-emerald-300">directions</span>
+                </div>
+                <span className="text-sm sm:text-base font-bold text-white tracking-wide">
+                  Silakan ikuti rute hijau menuju slot{' '}
+                  <span className="font-mono text-emerald-300">{formatSlotDisplay(targetSlot)}</span>
+                </span>
               </div>
-              <div className="flex items-center gap-2 text-xs bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-700/80">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                <span>Waktu berjalan: <strong className="text-amber-300 font-mono text-sm">{formatTime(elapsedSeconds)}</strong></span>
+              <div className="flex items-center gap-2 text-xs bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-white/10 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                <span className="text-slate-400">Durasi:</span>
+                <strong className="text-amber-300 font-mono tabular-nums text-sm">{formatTime(elapsedSeconds)}</strong>
               </div>
             </div>
 
-            {/* Kotak bantuan pengembang berisikan perintah cURL webhook untuk simulasi sensor parkir */}
-            <div className="bg-slate-900/80 border border-slate-700/70 rounded-xl px-4 py-2 flex items-center justify-between gap-4 text-xs backdrop-blur-md">
+            {/* Kotak bantuan simulasi webhook sensor IoT */}
+            <div className="kiosk-pill rounded-2xl px-4 py-2 flex items-center justify-between gap-4 text-xs">
               <div className="flex items-center gap-2 overflow-hidden text-slate-300">
-                <span className="material-symbols-outlined text-sky-400 text-sm">terminal</span>
-                <span className="text-slate-400 font-['Space_Grotesk'] font-semibold shrink-0">cURL Webhook:</span>
-                <code className="text-sky-300 font-mono truncate bg-black/40 px-2 py-0.5 rounded border border-slate-800">
+                <span className="material-symbols-outlined text-sky-400 text-[16px]">terminal</span>
+                <span className="text-slate-400 font-semibold shrink-0">Webhook:</span>
+                <code className="text-sky-300 font-mono text-[11px] truncate bg-slate-950/70 px-2.5 py-1 rounded-lg border border-white/[0.06]">
                   {curlCommand}
                 </code>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {/* Tombol salin perintah cURL */}
                 <button
+                  type="button"
                   onClick={copyCurl}
-                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-lg border border-slate-600 transition-colors flex items-center gap-1 cursor-pointer font-['Space_Grotesk']"
+                  className="bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 px-3 py-1.5 rounded-xl border border-white/10 transition-colors flex items-center gap-1 cursor-pointer font-semibold"
                   title="Salin Perintah cURL"
                 >
-                  <span className="material-symbols-outlined text-xs">{copied ? "done" : "content_copy"}</span>
-                  <span>{copied ? "Tersalin!" : "Salin"}</span>
+                  <span className="material-symbols-outlined text-[14px]">{copied ? 'done' : 'content_copy'}</span>
+                  <span>{copied ? 'Tersalin' : 'Salin'}</span>
                 </button>
-                {/* Tombol memicu webhook langsung dari antarmuka web */}
                 <button
+                  type="button"
                   onClick={triggerWebhookDirectly}
-                  className="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer font-['Space_Grotesk'] font-semibold shadow-sm"
+                  className="kiosk-btn-entry px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer font-semibold"
                   title="Klik untuk simulasi tiba tanpa buka terminal"
                 >
-                  <span className="material-symbols-outlined text-xs">sensors</span>
-                  <span>Simulasi Tiba (Sensor)</span>
+                  <span className="material-symbols-outlined text-[15px]">sensors</span>
+                  <span>Simulasi Tiba</span>
                 </button>
               </div>
             </div>

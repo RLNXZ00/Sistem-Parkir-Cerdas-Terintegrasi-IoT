@@ -2,109 +2,109 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 // Import hook useEffect dari React untuk mengatur timer otomatis kembali ke standby
 import { useEffect } from 'react';
+// Import logo resmi Smart Parking
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik ExitFailedPage untuk menampilkan antarmuka notifikasi pembayaran gagal
 export default function ExitFailedPage() {
-  // Inisialisasi hook location untuk mengambil data respon kesalahan dari state rute
   const location = useLocation();
-  // Inisialisasi hook navigate untuk mengarahkan pengguna
   const navigate = useNavigate();
-  // Mengambil data respon kegagalan dari location state
   const data = location.state?.data || {};
-  // Menentukan jalur rute gerbang asal berdasarkan jenis kendaraan ('/exit/motor' atau '/exit')
   const jalurKembali = location.state?.jenisKendaraan === 'MOTOR' ? '/exit/motor' : '/exit';
 
-  // Hook useEffect untuk timer pengalihan kembali otomatis ke layar standby
   useEffect(() => {
-    // Mengatur timer 15 detik sebelum otomatis kembali ke terminal standby keluar
     const timer = setTimeout(() => {
       navigate(jalurKembali);
     }, 15000);
 
-    // Membersihkan timer saat komponen di-unmount
     return () => clearTimeout(timer);
   }, [navigate, jalurKembali]);
 
-  // Mengembalikan elemen JSX antarmuka kesalahan pembayaran saldo kurang
   return (
-    // Kontainer layar penuh berlatar gelap pekat dengan posisi relatif
-    <div className="bg-[#121212] text-[#dee3e8] h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative">
-      
-      {/* Elemen latar belakang dekoratif gradasi radial merah menyala */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-10" 
-           style={{ backgroundImage: 'radial-gradient(circle at center, rgba(255, 69, 0, 0.3) 0%, transparent 70%)' }}></div>
-      {/* Garis-garis pemindai CRT dekoratif */}
-      <div className="absolute inset-0 z-0 pointer-events-none" 
-           style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px)' }}></div>
+    <div className="min-h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative text-slate-100 select-none px-6 py-8">
+      {/* Cahaya latar ambient rose-merah halus */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-rose-500/15 blur-[130px]" />
+      </div>
 
-      {/* Kontainer konten utama di tengah layar */}
-      <main className="w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-12 mt-24 px-6 z-10 relative">
-        
-        {/* Ikon peringatan tanda seru berukuran besar */}
-        <div className="relative">
-          {/* Efek pendaran merah blur berdenyut di latar ikon */}
-          <div className="absolute inset-0 bg-[#FF4500] opacity-20 blur-3xl rounded-full scale-150 animate-pulse"></div>
-          {/* Ikon error merah dari Material Symbols */}
-          <span className="material-symbols-outlined text-[120px] text-[#FF4500] relative z-10" style={{ fontVariationSettings: "'FILL' 1" }}>
-            error
+      {/* Kartu peringatan saldo kurang modern */}
+      <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-3xl p-8 flex flex-col items-center text-center overflow-hidden">
+        <div className="absolute top-0 inset-x-12 h-[2px] bg-gradient-to-r from-transparent via-rose-400/80 to-transparent" />
+
+        {/* Identitas brand & lencana peringatan */}
+        <div className="flex items-center gap-2.5 mb-6">
+          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <span className="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-300 text-[11px] font-semibold tracking-widest uppercase">
+            Pembayaran Tertunda
           </span>
         </div>
 
-        {/* Teks status peringatan utama */}
-        <div className="text-center flex flex-col gap-4">
-          {/* Judul peringatan merah SALDO KURANG */}
-          <h2 className="font-['Inter'] text-[48px] font-bold text-[#FF4500] animate-[pulse_1s_cubic-bezier(0.4,0,0.6,1)_infinite] uppercase tracking-widest drop-shadow-[0_0_15px_rgba(255,69,0,0.8)]">
-            SALDO KURANG
-          </h2>
-          {/* Instruksi bagi pengemudi untuk mengisi saldo atau mengganti metode bayar */}
-          <p className="font-['Inter'] text-[24px] font-semibold text-white opacity-90 max-w-2xl mx-auto leading-relaxed">
-            Mohon lakukan pengisian saldo atau gunakan metode pembayaran lain
-          </p>
+        {/* Ikon peringatan */}
+        <div className="w-20 h-20 rounded-full bg-rose-500/15 border border-rose-400/40 shadow-[0_0_40px_rgba(244,63,94,0.28)] flex items-center justify-center mb-4">
+          <span className="material-symbols-outlined text-[46px] text-rose-400">account_balance_wallet</span>
         </div>
 
-        {/* Kartu rincian identitas kendaraan, total tagihan, dan aksi pengemudi */}
-        <div className="rounded-xl p-8 w-full max-w-xl flex flex-col items-center gap-6 mt-8" 
-             style={{ background: 'rgba(30, 30, 30, 0.7)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255, 69, 0, 0.2)', boxShadow: '0 0 40px rgba(255, 69, 0, 0.4)' }}>
-          <span className="font-['Space_Grotesk'] text-[16px] text-[#9E9E9E] uppercase tracking-wider">
-            Detected License Plate
+        <h1 className="text-4xl font-extrabold tracking-tight text-rose-400">
+          SALDO KURANG
+        </h1>
+        <p className="text-sm text-slate-300 mt-2 mb-6 max-w-sm leading-relaxed">
+          Mohon lakukan pengisian saldo e-wallet atau gunakan metode pembayaran lainnya
+        </p>
+
+        {/* Rincian plat nomor, total biaya, dan durasi */}
+        <div className="w-full bg-slate-950/65 border border-white/10 rounded-2xl p-5 flex flex-col items-center gap-4">
+          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">
+            Plat Nomor Terdeteksi
           </span>
-          {/* Kotak penampilan plat nomor kendaraan */}
-          <div className="rounded-lg px-8 flex items-center justify-center w-full bg-[#dee3e8]/5 border border-[#dee3e8]/10 py-6">
-            <span className="font-['Space_Grotesk'] text-[40px] font-bold tracking-[0.2em] text-white">
-              {data.platNomor || "AB 1234 CD"}
+          <div className="bg-white/[0.04] border border-rose-400/30 rounded-xl px-8 py-3 w-full">
+            <span className="font-mono text-3xl sm:text-4xl font-bold tracking-[0.18em] text-white">
+              {data.platNomor || 'AB 1234 CD'}
             </span>
           </div>
 
-          {/* Informasi rincian nominal tagihan biaya dan durasi parkir */}
-          <div className="w-full text-center mt-2 flex flex-col gap-2">
-            <p className="text-lg text-slate-300">Biaya: Rp {data.totalBiaya?.toLocaleString()}</p>
-            <p className="text-sm text-slate-400">Durasi: {data.durasiJam} Jam</p>
-          </div>
-
-          {/* Tombol aksi pemulihan transaksi */}
-          <div className="flex w-full gap-4 mt-4">
-            {/* Tombol coba ulang scan kartu e-toll / QRIS */}
-            <button 
-              onClick={() => navigate(jalurKembali)}
-              className="flex-1 hover:bg-[#343a3e] text-[#dee3e8] font-['Inter'] text-[16px] py-4 rounded-lg transition-colors border border-[#3d4850] flex items-center justify-center gap-2 bg-white/10"
-            >
-              <span className="material-symbols-outlined">refresh</span>
-              <span className="font-['Space_Grotesk'] uppercase tracking-widest font-semibold">RETRY CARD</span>
-            </button>
-            {/* Tombol panggil bantuan petugas pos keluar rumah sakit */}
-            <button className="flex-1 bg-[#FF4500]/20 hover:bg-[#FF4500]/30 text-[#FF4500] font-['Inter'] text-[16px] py-4 rounded-lg transition-colors border border-[#FF4500] flex items-center justify-center gap-2">
-              <span className="material-symbols-outlined">support_agent</span>
-              <span className="font-['Space_Grotesk'] uppercase tracking-widest font-semibold">CALL ASSISTANCE</span>
-            </button>
+          <div className="w-full grid grid-cols-2 gap-3 pt-1">
+            <div className="bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-3 flex flex-col">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400">Total Tagihan</span>
+              <span className="font-mono text-sm font-bold text-rose-300 mt-0.5">
+                Rp {data.totalBiaya !== undefined ? Number(data.totalBiaya).toLocaleString('id-ID') : '-'}
+              </span>
+            </div>
+            <div className="bg-white/[0.03] border border-white/[0.08] rounded-xl py-2.5 px-3 flex flex-col">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400">Durasi Parkir</span>
+              <span className="font-mono text-sm font-bold text-slate-200 mt-0.5">
+                {data.durasiJam !== undefined ? `${data.durasiJam} Jam` : '-'}
+              </span>
+            </div>
           </div>
         </div>
-      </main>
 
-      {/* Indikator status sistem online di bagian footer */}
-      <div className="absolute bottom-8 flex items-center gap-2 text-[#bcc8d1]">
-        <span className="material-symbols-outlined text-[#00BFFF]" style={{ fontSize: '18px' }}>cloud_done</span>
-        <span className="font-['Space_Grotesk'] text-[14px] tracking-widest opacity-80 uppercase">SISTEM ONLINE</span>
-      </div>
+        {/* Tombol aksi pemulihan transaksi */}
+        <div className="flex w-full gap-3 mt-6">
+          <button
+            type="button"
+            onClick={() => navigate(jalurKembali)}
+            className="flex-1 kiosk-pill hover:bg-white/[0.1] text-slate-100 text-xs font-bold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
+          >
+            <span className="material-symbols-outlined text-[18px]">refresh</span>
+            <span>Coba Lagi</span>
+          </button>
+          <button
+            type="button"
+            className="flex-1 kiosk-btn-exit text-xs font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
+          >
+            <span className="material-symbols-outlined text-[18px]">support_agent</span>
+            <span>Panggil Petugas</span>
+          </button>
+        </div>
+
+        {/* Progres auto-return 15 detik */}
+        <div className="w-full mt-4 flex flex-col gap-1.5">
+          <div className="w-full h-1 rounded-full bg-white/[0.07] overflow-hidden">
+            <div className="h-full rounded-full bg-rose-500 animate-progress-15s" />
+          </div>
+          <span className="text-[11px] text-slate-500">Otomatis kembali dalam 15 detik</span>
+        </div>
+      </main>
     </div>
   );
 }

@@ -2,107 +2,118 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 // Import hook useEffect dan useState dari React untuk mengelola state waktu dan timer
 import { useEffect, useState } from 'react';
+// Import logo resmi Smart Parking
+import logoSmartParking from '../assets/Logo.png';
 
 // Deklarasi fungsi komponen publik ExitSuccessPage untuk menampilkan konfirmasi sukses pembayaran keluar
 export default function ExitSuccessPage() {
-  // Inisialisasi hook location untuk membaca data navigasi yang dikirim dari halaman sebelumnya
   const location = useLocation();
-  // Inisialisasi hook navigate untuk mengarahkan pengguna kembali ke halaman utama
   const navigate = useNavigate();
-  // Mengambil data respon transaksi pembayaran dari state location
   const data = location.state?.data || {};
-  // Menentukan rute gerbang kembali berdasarkan jenis kendaraan ('/exit/motor' atau '/exit')
   const jalurKembali = location.state?.jenisKendaraan === 'MOTOR' ? '/exit/motor' : '/exit';
-  
-  // Inisialisasi state currentTime bertipe string untuk menyimpan jam terkini
-  const [currentTime, setCurrentTime] = useState('');
 
-  // Hook useEffect untuk timer redirect otomatis dan interval jam
+  const [currentTime, setCurrentTime] = useState(() =>
+    new Date().toLocaleTimeString('id-ID', { hour12: false })
+  );
+
   useEffect(() => {
-    // Mengatur timer untuk otomatis mengembalikan kios ke layar standby setelah 10 detik
     const timer = setTimeout(() => {
-      // Mengarahkan kembali ke terminal standby keluar
       navigate(jalurKembali);
     }, 10000);
 
-    // Mengatur interval untuk memperbarui teks jam setiap detik
     const interval = setInterval(() => {
       const now = new Date();
-      setCurrentTime(now.toLocaleTimeString('en-US', { hour12: false }));
+      setCurrentTime(now.toLocaleTimeString('id-ID', { hour12: false }));
     }, 1000);
 
-    // Membersihkan timer dan interval saat komponen di-unmount
     return () => {
       clearTimeout(timer);
       clearInterval(interval);
     };
   }, [navigate, jalurKembali]);
 
-  // Mengembalikan elemen JSX antarmuka bukti bayar lunas
   return (
-    // Kontainer layar penuh berlatar gelap dengan motif radial gradasi hijau emerald
-    <div className="bg-[#121212] text-white min-h-screen flex flex-col items-center justify-center relative overflow-hidden" 
-         style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(46, 139, 87, 0.05) 0%, transparent 50%)' }}>
-      
-      {/* Kontainer konten utama di tengah layar */}
-      <main className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl px-6 py-8 h-screen gap-8">
-        
-        {/* Indikator status terminal di bagian atas */}
-        <div className="absolute top-8 flex items-center gap-2">
-          {/* Titik indikator hijau menyala berdenyut */}
-          <div className="w-3 h-3 rounded-full bg-[#2E8B57] shadow-[0_0_10px_#2E8B57] animate-pulse"></div>
-          {/* Teks label status terminal keluar */}
-          <span className="font-['Space_Grotesk'] text-sm text-[#bcc8d1] tracking-widest opacity-80 uppercase">EXIT TERMINAL</span>
-        </div>
+    <div className="min-h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100 select-none px-6 py-8">
+      {/* Cahaya latar ambient hijau emerald */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-emerald-500/15 blur-[130px]" />
+      </div>
 
-        {/* Status kelulusan pembayaran di bagian tengah */}
-        <div className="flex flex-col items-center justify-center mb-12 text-center">
-          {/* Ikon centang hijau sukses berukuran 80px */}
-          <span className="material-symbols-outlined text-[#2E8B57] mb-4" style={{ fontSize: '80px', fontVariationSettings: "'FILL' 1" }}>
-            check_circle
+      {/* Kartu konfirmasi pembayaran lunas modern */}
+      <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-3xl p-8 flex flex-col items-center text-center overflow-hidden">
+        <div className="absolute top-0 inset-x-12 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent" />
+
+        {/* Identitas brand & status gerbang */}
+        <div className="flex items-center gap-2.5 mb-6">
+          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold tracking-widest uppercase">
+            Gerbang Keluar • Terbuka
           </span>
-          {/* Judul teks LUNAS dengan efek pendaran hijau ganda */}
-          <h1 className="font-['Inter'] text-[64px] font-extrabold leading-tight tracking-tight uppercase text-[#2E8B57]" 
-              style={{ textShadow: '0 0 15px rgba(46, 139, 87, 0.4), 0 0 40px rgba(46, 139, 87, 0.4)' }}>
-            LUNAS
-          </h1>
-          {/* Instruksi bagi pengemudi untuk melajukan kendaraan melewati palang */}
-          <p className="font-['Inter'] text-2xl font-medium tracking-widest mt-2 uppercase text-white">
-            Silakan Jalan
-          </p>
         </div>
 
-        {/* Kartu rincian identitas kendaraan dan biaya parkir */}
-        <div className="w-full space-y-4 max-w-[540px]">
-          {/* Kotak penampil plat nomor kendaraan yang terdeteksi */}
-          <div className="bg-[#252b2f] border border-[#3d4850] rounded-xl p-6 flex flex-col items-center py-10">
-            <p className="font-['Space_Grotesk'] text-sm text-[#bcc8d1] mb-3 uppercase tracking-widest">Detected Plate</p>
-            <div className="bg-[#0e1418] border-2 border-[#2E8B57]/50 rounded-lg px-12 py-6">
-              <span className="font-['Space_Grotesk'] text-5xl font-bold text-white tracking-[0.2em]">
-                {data.platNomor || "AB 1234 CD"}
+        {/* Ikon sukses & judul status */}
+        <div className="w-20 h-20 rounded-full bg-emerald-500/15 border border-emerald-400/40 shadow-[0_0_40px_rgba(16,185,129,0.3)] flex items-center justify-center mb-4">
+          <span className="material-symbols-outlined text-[46px] text-emerald-400">check_circle</span>
+        </div>
+
+        <h1 className="text-5xl font-extrabold tracking-tight text-emerald-400">
+          LUNAS
+        </h1>
+        <p className="text-base font-medium text-slate-300 mt-1.5 mb-6">
+          Terima kasih — silakan lanjutkan perjalanan Anda
+        </p>
+
+        {/* Rincian plat nomor & biaya */}
+        <div className="w-full flex flex-col gap-3">
+          <div className="bg-slate-950/65 border border-white/10 rounded-2xl p-5 flex flex-col items-center">
+            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5">
+              Plat Nomor Terdeteksi
+            </span>
+            <div className="bg-white/[0.04] border border-emerald-400/35 rounded-xl px-8 py-3 w-full">
+              <span className="font-mono text-3xl sm:text-4xl font-bold text-white tracking-[0.18em]">
+                {data.platNomor || 'AB 1234 CD'}
               </span>
             </div>
-            {/* Keterangan biaya parkir: menampilkan bebas biaya jika grace period, atau total tarif terpotong */}
+
             {data.totalBiaya !== undefined && (
-              <p className="text-emerald-400 font-mono text-sm mt-4 font-semibold">
-                {data.totalBiaya === 0 ? "Bebas Biaya (Grace Period ≤ 10 Menit)" : `Total Biaya: Rp ${Number(data.totalBiaya).toLocaleString('id-ID')} (LUNAS)`}
-              </p>
+              <div className="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
+                <span className="material-symbols-outlined text-[16px]">payments</span>
+                <span className="font-mono">
+                  {data.totalBiaya === 0
+                    ? 'Bebas Biaya (Grace Period ≤ 10 Menit)'
+                    : `Total Biaya: Rp ${Number(data.totalBiaya).toLocaleString('id-ID')}`}
+                </span>
+              </div>
             )}
           </div>
-          
-          {/* Kotak penampilan jam waktu pembayaran keluar */}
-          <div className="bg-[#252b2f] border border-[#3d4850] rounded-xl p-8 flex justify-between items-center px-6">
-            <span className="font-['Space_Grotesk'] text-sm text-[#bcc8d1] uppercase tracking-widest">Time</span>
-            <span className="font-['Space_Grotesk'] text-2xl font-bold text-white tracking-wider">
+
+          {/* Waktu transaksi */}
+          <div className="bg-slate-950/65 border border-white/10 rounded-2xl px-5 py-3.5 flex justify-between items-center">
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider flex items-center gap-2">
+              <span className="material-symbols-outlined text-[16px] text-sky-400">schedule</span>
+              Waktu Keluar
+            </span>
+            <span className="font-mono text-lg font-bold text-white tabular-nums tracking-wider">
               {currentTime}
             </span>
           </div>
         </div>
 
-        {/* Indikator status sistem online di bagian bawah */}
-        <div className="absolute bottom-8 flex items-center gap-2 text-[#bcc8d1]">
-          <span className="material-symbols-outlined text-[#00BFFF]" style={{ fontSize: '18px' }}>cloud_done</span>
-          <span className="font-['Space_Grotesk'] text-sm tracking-widest opacity-80 uppercase">SISTEM ONLINE</span>
+        {/* Tombol kembali & progres auto-return */}
+        <button
+          type="button"
+          onClick={() => navigate(jalurKembali)}
+          className="kiosk-btn-entry mt-6 px-6 py-3.5 rounded-2xl w-full flex items-center justify-center gap-2 text-sm font-bold cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+          <span>Kembali ke Layar Gerbang</span>
+        </button>
+
+        <div className="w-full mt-4 flex flex-col gap-1.5">
+          <div className="w-full h-1 rounded-full bg-white/[0.07] overflow-hidden">
+            <div className="h-full rounded-full bg-emerald-500 animate-progress-10s" />
+          </div>
+          <span className="text-[11px] text-slate-500">Otomatis kembali dalam 10 detik</span>
         </div>
       </main>
     </div>
