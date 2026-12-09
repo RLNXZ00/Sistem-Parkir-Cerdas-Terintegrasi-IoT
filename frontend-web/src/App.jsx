@@ -32,6 +32,8 @@ import SettingsPage from './pages/SettingsPage';
 import PanduanPage from './pages/PanduanPage';
 // Import halaman PhoneCameraPage untuk menghubungkan kamera browser HP langsung ke slot pemantau
 import PhoneCameraPage from './pages/PhoneCameraPage';
+// Import halaman IotDioramaPage untuk pemantauan jarak 4 sensor ultrasonik, status LED MKH, dan kontrol servo diorama
+import IotDioramaPage from './pages/IotDioramaPage';
 
 // Komponen pembantu internal untuk menyinkronkan tema dan bahasa sesuai akun/peran setiap kali rute berpindah
 function RoutePreferencesSync() {
@@ -75,6 +77,9 @@ export default function App() {
 
             {/* Rute pemantauan siaran langsung feed kamera gerbang OCR */}
             <Route path="/gate-live" element={<GateLivePage />} />
+
+            {/* Rute dashboard telemetri jarak 4 sensor HC-SR04, kontrol LED MKH, dan uji servo diorama IoT */}
+            <Route path="/iot-diorama" element={<IotDioramaPage />} />
 
             {/* Rute audit log dan pencatatan anomali operasional */}
             <Route path="/anomaly-logs" element={<AnomalyLogsPage />} />
