@@ -8,6 +8,13 @@ Selamat datang di repositori dokumentasi resmi proyek **Sistem Parkir Cerdas Ter
 
 ```
 Dokumentasi/
+├── Integrasi-IoT-Diorama/   # Blueprint & Pembagian 4 Peran Integrasi Diorama IoT + 2 Mode + Kamera HP
+│   ├── README.md
+│   ├── 01_Peran_1_Firmware_ESP32_dan_CLI_Switch.md
+│   ├── 02_Peran_2_Backend_MQTT_dan_Logika_Diorama.md
+│   ├── 03_Peran_3_Frontend_Kiosk_dan_Pembayaran_UI.md
+│   └── 04_Peran_4_Dashboard_Switch_dan_CCTV_Kamera_HP.md
+│
 ├── Panduan-Presentasi-Tim/  # Panduan Presentasi Dosen (Matriks 4 Mahasiswa, Use Case & Git)
 │   ├── 00_Panduan_Umum_dan_Matriks_Tugas_4_Mahasiswa.md
 │   ├── 01_Mahasiswa_1_Gerbang_Masuk_dan_Alokasi_Slot.md
@@ -56,3 +63,5 @@ Dokumentasi/
    Penjelasan antarmuka monitoring 16 slot real-time, 4 kamera gerbang live, log anomali IoT, dan ekspor laporan resmi.
 4. **[Dokumentasi Frontend Kiosk](file:///d:/Proyek%20Perangkat%20Lunak/Aplikasi/Desktop/Sistem%20Parkir%20Cerdas%20Terintegrasi%20IoT/Dokumentasi/Frontend-Kiosk/README.md)**:
    Penjelasan antarmuka layar sentuh terminal gerbang masuk dan gerbang keluar, rute navigasi interaktif visual, dan simulator pembayaran QRIS nirkontak.
+5. **[Blueprint & Pembagian 4 Peran Integrasi Diorama IoT](file:///d:/Perangkat%20Lunak/Sistem-Parkir-Cerdas-Terintegrasi-IoT/Dokumentasi/Integrasi-IoT-Diorama/README.md)**:
+   Panduan dan kontrak integrasi MQTT/REST API untuk 4 anggota tim (dan AI Agent masing-masing) mencakup Firmware ESP32 + CLI Switch, Backend MQTT & Auto-Full 4 Slot, Kiosk + Pembayaran UI, serta Dashboard Switch Mode & CCTV Kamera HP.
