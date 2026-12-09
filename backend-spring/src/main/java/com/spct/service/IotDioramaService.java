@@ -425,9 +425,14 @@ public class IotDioramaService
                     String statusUs = statusSensorUs[i];
                     double jarak = jarakSensorCm[i];
 
-                    if ("OK".equalsIgnoreCase(statusUs) && jarak > 0)
+                    // Pembacaan OK jarak <= threshold berarti ada halangan; jarak > threshold atau TIMEOUT/DI LUAR JANGKAUAN berarti kosong
+                    boolean pembacaanValid = ("OK".equalsIgnoreCase(statusUs) && jarak > 0)
+                        || "TIMEOUT".equalsIgnoreCase(statusUs)
+                        || "DI LUAR JANGKAUAN".equalsIgnoreCase(statusUs);
+
+                    if (pembacaanValid)
                     {
-                        boolean terdeteksi = jarak <= ultrasonicThresholdCm;
+                        boolean terdeteksi = "OK".equalsIgnoreCase(statusUs) && jarak > 0 && jarak <= ultrasonicThresholdCm;
                         // Hitung jumlah pembacaan identik beruntun untuk debounce anti-noise
                         if (terdeteksi == prevRawTerdeteksi[i])
                         {
@@ -922,9 +927,9 @@ public class IotDioramaService
     {
         if (MODE_IOT_DIORAMA.equals(modeAktif))
         {
+            // Sinkronkan auto-full dan tampilan LED/OLED tanpa menimpa cache edge-detection sensor fisik (mencegah spam anomali berulang)
             sinkronkanAutoFullDiorama();
             sinkronkanLedDanOledKeEsp32();
-            sinkronkanStatusStabilDariDb();
         }
     }
 
@@ -1147,7 +1152,11 @@ public class IotDioramaService
                 SlotParkir slot = slotParkirRepository.findById(DIORAMA_SLOTS[i]).orElse(null);
                 if (slot != null)
                 {
-                    boolean fisikTerisi = slot.getStatusSlot() == StatusSlot.TERISI;
+                    boolean adaAnomaliAktif = logOperasionalIoTRepository
+                        .findBySlotTerkait_IdSlotOrderByWaktuKejadianDesc(DIORAMA_SLOTS[i])
+                        .stream()
+                        .anyMatch(l -> l.getStatusResolusi() == StatusResolusi.BELUM_DITANGANI);
+                    boolean fisikTerisi = slot.getStatusSlot() == StatusSlot.TERISI || adaAnomaliAktif;
                     statusStabilTerkirim[i] = fisikTerisi ? "TERISI" : "KOSONG";
                     prevRawTerdeteksi[i] = fisikTerisi;
                 }
