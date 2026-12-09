@@ -1,16 +1,19 @@
 // Import hook useNavigate dan useLocation dari react-router-dom untuk manipulasi dan akses state navigasi
 import { useNavigate, useLocation } from 'react-router-dom';
-// Import hook useEffect, useState, dan useRef dari react untuk lifecycle, state, dan referensi mutable
-import { useEffect, useState, useRef } from 'react';
+// Import hook useCallback, useEffect, dan useState dari react untuk lifecycle, callback, dan state
+import { useCallback, useEffect, useState } from 'react';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
+// Import komponen IotModeBanner untuk menampilkan indikator mode simulasi dan status koneksi MQTT
+import IotModeBanner from '../components/IotModeBanner';
 
 // Deklarasi fungsi komponen publik NavigationPage untuk visualisasi rute graf A* dan panduan slot parkir
 export default function NavigationPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { slotData, platNomor, jenisKendaraan = 'MOBIL' } = location.state || {};
+  // Membaca data slot tujuan, plat nomor, jenis kendaraan, dan penanda asal pemicu tombol fisik IoT
+  const { slotData, platNomor, jenisKendaraan = 'MOBIL', fromIotButton = false } = location.state || {};
   const targetSlot = slotData?.idSlotDialokasikan || 'B1-01';
   const prefixZona = targetSlot.split('-')[0] || 'B1';
   const jalurKembali = jenisKendaraan === 'MOTOR' ? '/motor' : '/';
@@ -21,7 +24,24 @@ export default function NavigationPage() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isParked, setIsParked] = useState(false);
   const [copied, setCopied] = useState(false);
-  const timerRef = useRef(null);
+  // State hitung mundur kembali otomatis ke layar gerbang masuk setelah sensor fisik HC-SR04 mengonfirmasi kedatangan
+  const [autoReturnSeconds, setAutoReturnSeconds] = useState(4);
+  // State status integrasi diorama IoT yang diterima dari komponen IotModeBanner
+  const [iotStatus, setIotStatus] = useState({
+    mode: fromIotButton ? 'IOT_DIORAMA' : 'FULL_APP',
+    mqttConnected: false,
+    fullMobil: false,
+    fullMotor: false,
+    loaded: false,
+  });
+
+  // Callback memoize untuk menerima pembaruan status mode IoT dari IotModeBanner
+  const handleIotStatusChange = useCallback((statusObj) => {
+    setIotStatus(statusObj);
+  }, []);
+
+  // Evaluasi apakah halaman navigasi saat ini berjalan dalam mode Diorama IoT fisik
+  const isIotDiorama = iotStatus.loaded ? iotStatus.mode === 'IOT_DIORAMA' : Boolean(fromIotButton);
 
   // Timer stopwatch durasi perjalanan menuju slot parkir
   useEffect(() => {
@@ -32,16 +52,18 @@ export default function NavigationPage() {
     return () => clearInterval(interval);
   }, [isParked]);
 
-  // Polling status slot ke backend untuk mendeteksi sinyal sensor IoT secara berkala
+  // Polling status slot ke backend (GET /api/monitoring/slots) tiap 2 detik pada mode IOT_DIORAMA untuk mendeteksi sensor HC-SR04 fisik
   useEffect(() => {
     if (isParked) return;
 
     const checkSlotStatus = async () => {
       try {
-        const res = await fetch('/api/monitoring/slots');
+        // Mengambil daftar status seluruh slot secara real-time tanpa cache peramban
+        const res = await fetch('/api/monitoring/slots', { cache: 'no-store' });
         if (res.ok) {
           const slots = await res.json();
           const target = slots.find((s) => s.idSlot === targetSlot);
+          // Jika sensor fisik/virtual telah mengubah status slot tujuan dari DIPESAN menjadi TERISI, konfirmasi tiba
           if (target && target.statusSlot === 'TERISI') {
             setIsParked(true);
           }
@@ -51,9 +73,33 @@ export default function NavigationPage() {
       }
     };
 
-    const pollInterval = setInterval(checkSlotStatus, 1500);
+    // Lakukan pengecekan awal segera lalu lanjutkan dengan interval 2000 ms (IOT_DIORAMA) atau 1500 ms (FULL_APP)
+    checkSlotStatus();
+    const pollInterval = setInterval(checkSlotStatus, isIotDiorama ? 2000 : 1500);
     return () => clearInterval(pollInterval);
-  }, [targetSlot, isParked]);
+  }, [targetSlot, isParked, isIotDiorama]);
+
+  // Hook useEffect hitung mundur otomatis kembali ke ScanPage saat sensor HC-SR04 fisik telah mengonfirmasi kedatangan di mode IOT_DIORAMA
+  useEffect(() => {
+    // Hanya aktifkan auto-return ketika kendaraan sudah terdeteksi parkir dan berjalan pada mode IOT_DIORAMA
+    if (!isParked || !isIotDiorama) return;
+
+    // Kurangi hitung mundur tiap 1 detik
+    const countdownInterval = setInterval(() => {
+      setAutoReturnSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+
+    // Jadwalkan perpindahan otomatis kembali ke layar gerbang masuk setelah 4 detik agar siap menerima kendaraan ke-2
+    const redirectTimer = setTimeout(() => {
+      navigate(jalurKembali);
+    }, 4000);
+
+    // Membersihkan interval dan timer apabila pengguna menekan tombol Selesai lebih awal atau komponen unmount
+    return () => {
+      clearInterval(countdownInterval);
+      clearTimeout(redirectTimer);
+    };
+  }, [isParked, isIotDiorama, navigate, jalurKembali]);
 
   const formatTime = (secs) => {
     const mins = Math.floor(secs / 60);
@@ -144,6 +190,9 @@ export default function NavigationPage() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Lencana indikator mode simulasi / Diorama IoT dan status koneksi broker MQTT */}
+          <IotModeBanner jenis={jenisKendaraan} onStatusChange={handleIotStatusChange} />
+
           {/* Lencana stopwatch perjalanan */}
           <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
             isParked
@@ -268,10 +317,17 @@ export default function NavigationPage() {
               </div>
               <div>
                 <div className="text-base font-bold text-white">
-                  Kendaraan Telah Tiba di Slot {formatSlotDisplay(targetSlot)}!
+                  {isIotDiorama
+                    ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Sensor IoT Terkonfirmasi)!`
+                    : `Kendaraan Telah Tiba di Slot ${formatSlotDisplay(targetSlot)}!`}
                 </div>
                 <div className="text-xs text-emerald-200/85">
                   Waktu tempuh aktual: <strong className="font-mono">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}) tercatat & diakumulasikan ke metrik reduksi CO₂.
+                  {isIotDiorama && (
+                    <span className="ml-1.5 text-emerald-300 font-semibold">
+                      • Kembali otomatis ke gerbang masuk dalam {autoReturnSeconds} dtk...
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -303,36 +359,56 @@ export default function NavigationPage() {
               </div>
             </div>
 
-            {/* Kotak bantuan simulasi webhook sensor IoT */}
-            <div className="kiosk-pill rounded-2xl px-4 py-2 flex items-center justify-between gap-4 text-xs">
-              <div className="flex items-center gap-2 overflow-hidden text-slate-300">
-                <span className="material-symbols-outlined text-sky-400 text-[16px]">terminal</span>
-                <span className="text-slate-400 font-semibold shrink-0">Webhook:</span>
-                <code className="text-sky-300 font-mono text-[11px] truncate bg-slate-950/70 px-2.5 py-1 rounded-lg border border-white/[0.06]">
-                  {curlCommand}
-                </code>
+            {/* Tampilan konteks bawah peta: status menunggu sensor HC-SR04 fisik saat IOT_DIORAMA, atau panel simulasi webhook saat FULL_APP */}
+            {isIotDiorama ? (
+              <div className="kiosk-pill rounded-2xl px-4 py-2.5 flex items-center justify-between gap-4 text-xs border border-sky-400/30 bg-sky-500/10">
+                <div className="flex items-center gap-2.5 text-sky-200">
+                  {/* Ikon sensor ultrasonik berdenyut menandakan pemantauan perangkat keras aktif */}
+                  <span className="material-symbols-outlined text-sky-300 text-[18px] animate-pulse">sensors</span>
+                  {/* Teks instruksi pemantauan sensor HC-SR04 fisik sesuai kontrak Peran 3 */}
+                  <span className="font-medium">
+                    Menunggu sensor ultrasonik fisik mendeteksi kendaraan di slot tujuan{' '}
+                    <strong className="font-mono text-emerald-300">{formatSlotDisplay(targetSlot)}</strong>...
+                  </span>
+                </div>
+                {/* Lencana penanda konfirmasi otomatis LED & sensor */}
+                <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                  HC-SR04 AKTIF • LED KUNING
+                </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={copyCurl}
-                  className="bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 px-3 py-1.5 rounded-xl border border-white/10 transition-colors flex items-center gap-1 cursor-pointer font-semibold"
-                  title="Salin Perintah cURL"
-                >
-                  <span className="material-symbols-outlined text-[14px]">{copied ? 'done' : 'content_copy'}</span>
-                  <span>{copied ? 'Tersalin' : 'Salin'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={triggerWebhookDirectly}
-                  className="kiosk-btn-entry px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer font-semibold"
-                  title="Klik untuk simulasi tiba tanpa buka terminal"
-                >
-                  <span className="material-symbols-outlined text-[15px]">sensors</span>
-                  <span>Simulasi Tiba</span>
-                </button>
+            ) : (
+              /* Kotak bantuan simulasi webhook sensor IoT khusus mode FULL_APP */
+              <div className="kiosk-pill rounded-2xl px-4 py-2 flex items-center justify-between gap-4 text-xs">
+                <div className="flex items-center gap-2 overflow-hidden text-slate-300">
+                  <span className="material-symbols-outlined text-sky-400 text-[16px]">terminal</span>
+                  <span className="text-slate-400 font-semibold shrink-0">Webhook:</span>
+                  <code className="text-sky-300 font-mono text-[11px] truncate bg-slate-950/70 px-2.5 py-1 rounded-lg border border-white/[0.06]">
+                    {curlCommand}
+                  </code>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={copyCurl}
+                    className="bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 px-3 py-1.5 rounded-xl border border-white/10 transition-colors flex items-center gap-1 cursor-pointer font-semibold"
+                    title="Salin Perintah cURL"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">{copied ? 'done' : 'content_copy'}</span>
+                    <span>{copied ? 'Tersalin' : 'Salin'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={triggerWebhookDirectly}
+                    className="kiosk-btn-entry px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer font-semibold"
+                    title="Klik untuk simulasi tiba tanpa buka terminal"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">sensors</span>
+                    <span>Simulasi Tiba</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </footer>
