@@ -1,5 +1,5 @@
-// Import hook useState, useEffect, dan useCallback dari pustaka react untuk state dan lifecycle
-import { useState, useEffect, useCallback } from 'react';
+// Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk state dan lifecycle
+import { useState, useEffect, useCallback, useRef } from 'react';
 // Import komponen AppLayout sebagai kerangka halaman aplikasi web
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage untuk dukungan internasionalisasi teks
@@ -26,12 +26,24 @@ const statusStyles = {
   offline: { labelKey: null,                    defaultLabel: 'OFFLINE',      cls: 'bg-red-950/30 text-red-400 border border-red-700/40',                  dot: 'bg-red-500',        border: 'border-red-700/40' }, // Status kamera terputus
 };
 
-// Komponen pembantu CameraCard untuk merender feed visual simulasi per kamera gerbang
-function CameraCard({ kamera, deteksiTerbaru }) {
+// Komponen pembantu CameraCard untuk merender siaran langsung MJPEG kamera gerbang dan HUD OCR
+function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVersion }) {
   // Mengambil helper translasi t dan kode bahasa aktif lang dari LanguageContext
   const { t, lang } = useLanguage();
-  // Evaluasi boolean apakah perangkat kamera berstatus mati (OFF)
+  // State penanda apabila koneksi stream gambar MJPEG gagal dimuat agar jatuh kembali ke tampilan siaga
+  const [streamError, setStreamError] = useState(false);
+
+  // Reset status galat stream setiap kali URL stream, status aktif, atau versi penyegaran berubah
+  useEffect(() => {
+    setStreamError(false);
+  }, [showLiveFeed, alprStatus?.online, alprStatus?.streamUrl, streamVersion]);
+
+  // Evaluasi boolean apakah perangkat kamera berstatus mati (OFF) di basis data
   const isOffline = kamera.statusKamera === 'OFF';
+  // Evaluasi boolean apakah siaran langsung MJPEG dari Edge ALPR layak ditampilkan di kartu ini
+  const isLiveVisible = !isOffline && showLiveFeed && Boolean(alprStatus?.online) && Boolean(alprStatus?.streamUrl) && !streamError;
+  // Evaluasi boolean apakah kamera ini sedang aktif memindai plat pada sesi SCANNING
+  const isScanningHere = isLiveVisible && alprStatus?.state === 'SCANNING' && alprStatus?.activeCameraId === kamera.idKamera;
   // Evaluasi boolean apakah deteksi plat terbaru dinyatakan BERHASIL
   const hasDeteksi = deteksiTerbaru && deteksiTerbaru.hasilDeteksi === 'BERHASIL';
   // Evaluasi boolean apakah deteksi plat terbaru dinyatakan GAGAL
@@ -53,24 +65,48 @@ function CameraCard({ kamera, deteksiTerbaru }) {
   // Mengambil informasi label ramah kamera dari KAMERA_LABELS sesuai bahasa
   const labelInfo = KAMERA_LABELS[kamera.idKamera];
   const cameraLabel = labelInfo ? (lang === 'en' ? labelInfo.en : labelInfo.id) : kamera.idKamera;
-  // Menentukan teks ID plat kendaraan yang ditampilkan jika deteksi berhasil
-  const plateTampil = hasDeteksi ? `${t('gate.vehicleId', 'ID Kendaraan')}: ${deteksiTerbaru.idKendaraan}` : null;
+  // Menentukan teks plat nomor yang ditampilkan dari relasi kendaraanTerdeteksi atau deteksi langsung kamera ALPR
+  const platDariLog = deteksiTerbaru?.kendaraanTerdeteksi?.platNomor;
+  const platDariAlpr = (isLiveVisible && alprStatus?.activeCameraId === kamera.idKamera)
+    ? alprStatus?.lastDetection?.formatted
+    : null;
+  const plateTampil = hasDeteksi
+    ? (platDariLog || `${t('gate.vehicleId', 'ID Kendaraan')}: ${deteksiTerbaru.idLogDeteksi || '-'}`)
+    : platDariAlpr;
+  // Menentukan skor keyakinan OCR dari log terbaru atau deteksi langsung ALPR
+  const confTampil = hasDeteksi
+    ? deteksiTerbaru?.confidenceScore
+    : (platDariAlpr ? alprStatus?.lastDetection?.confidence : null);
+  // Menyusun URL MJPEG stream dengan parameter id kamera dan versi cache-buster
+  const liveFeedSrc = isLiveVisible
+    ? `${alprStatus.streamUrl}?cam=${encodeURIComponent(kamera.idKamera)}&v=${streamVersion}`
+    : null;
 
   // Mengembalikan elemen JSX kartu visual kamera live OCR
   return (
     // Wadah kartu kamera bernuansa monitor terminal hitam dengan bayangan dalam
-    <div className={`relative isolate z-0 bg-black rounded-lg border overflow-hidden shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] ${style.border} ${styleKey === 'anomaly' ? 'shadow-[inset_0_0_20px_rgba(255,69,0,0.1)]' : ''}`}>
-      {/* Lapisan latar belakang simulasi feed kamera */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
-        {isOffline
-          ? <span className="material-symbols-outlined text-[80px] text-red-900 opacity-30">videocam_off</span>
-          : hasDeteksi
-            ? <span className="material-symbols-outlined text-[80px] text-surface-variant opacity-20">local_parking</span>
-            : <span className="material-symbols-outlined text-[80px] text-text-muted opacity-10">videocam</span>
-        }
-      </div>
-      {/* Animasi garis pemindai sinar inframerah horizontal saat kamera online */}
-      {!isOffline && (
+    <div className={`relative isolate z-0 bg-black rounded-lg border overflow-hidden shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] ${isScanningHere ? 'border-amber-400/80 ring-1 ring-amber-400/40' : (isLiveVisible ? 'border-eco-success/60' : style.border)} ${styleKey === 'anomaly' ? 'shadow-[inset_0_0_20px_rgba(255,69,0,0.1)]' : ''}`}>
+      {/* Lapisan video siaran langsung MJPEG ketika kamera gerbang ALPR menyala, atau latar simulasi cadangan */}
+      {isLiveVisible ? (
+        <img
+          src={liveFeedSrc}
+          alt={cameraLabel}
+          onError={() => setStreamError(true)}
+          className="absolute inset-0 w-full h-full object-cover bg-black"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
+          {isOffline
+            ? <span className="material-symbols-outlined text-[80px] text-red-900 opacity-30">videocam_off</span>
+            : hasDeteksi
+              ? <span className="material-symbols-outlined text-[80px] text-surface-variant opacity-20">local_parking</span>
+              : <span className="material-symbols-outlined text-[80px] text-text-muted opacity-10">videocam</span>
+          }
+        </div>
+      )}
+
+      {/* Animasi garis pemindai sinar inframerah horizontal saat kamera online tetapi belum menampilkan video live */}
+      {!isOffline && !isLiveVisible && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-20">
           <div className="absolute w-full h-[2px] bg-gradient-to-r from-transparent via-[#7ad0ff] to-transparent animate-[scan_3s_linear_infinite]" style={{animation: 'scan 3s linear infinite'}}></div>
         </div>
@@ -78,14 +114,21 @@ function CameraCard({ kamera, deteksiTerbaru }) {
       {/* Lapisan aksen kemerahan saat terjadi anomali */}
       {styleKey === 'anomaly' && <div className="absolute inset-0 bg-alert-anomaly/10 pointer-events-none"></div>}
 
-      {/* Bagian HUD atas kartu kamera memuat label lokasi dan status aktif */}
-      <div className="absolute top-0 left-0 w-full p-3 flex justify-between items-start bg-gradient-to-b from-black/80 to-transparent z-[2]">
+      {/* Bagian HUD atas kartu kamera memuat label lokasi, badge LIVE, dan status aktif */}
+      <div className="absolute top-0 left-0 w-full p-3 flex justify-between items-start bg-gradient-to-b from-black/85 via-black/45 to-transparent z-[2]">
         <div className="flex items-center gap-2">
-          <span className={`material-symbols-outlined text-sm ${isOffline ? 'text-red-500' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>videocam</span>
-          <span className={`font-mono text-xs font-bold tracking-widest ${isOffline ? 'text-red-400' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>{cameraLabel}</span>
+          <span className={`material-symbols-outlined text-sm ${isOffline ? 'text-red-500' : isLiveVisible ? 'text-eco-success' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>videocam</span>
+          <span className={`font-mono text-xs font-bold tracking-widest ${isOffline ? 'text-red-400' : isLiveVisible ? 'text-white drop-shadow' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>{cameraLabel}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[9px] text-[#5d8099] bg-black/60 px-1.5 py-0.5 rounded border border-outline-variant/20">{kamera.idKamera}</span>
+        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          {/* Lencana siaran langsung LIVE atau SCANNING saat terhubung ke Edge ALPR */}
+          {isLiveVisible && (
+            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm flex items-center gap-1 ${isScanningHere ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse' : 'bg-red-600/80 text-white border border-red-400/60'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isScanningHere ? 'bg-amber-300' : 'bg-white animate-pulse'}`}></span>
+              {isScanningHere ? t('gate.scanningBadge', 'MEMINDAI') : t('gate.liveBadge', 'LIVE')}
+            </span>
+          )}
+          <span className="font-mono text-[9px] text-[#7ad0ff] bg-black/70 px-1.5 py-0.5 rounded border border-outline-variant/20">{kamera.idKamera}</span>
           <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm flex items-center gap-1 ${style.cls}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`}></span>
             {statusLabel}
@@ -94,32 +137,36 @@ function CameraCard({ kamera, deteksiTerbaru }) {
       </div>
 
       {/* Bagian HUD bawah kartu kamera menampilkan hasil deteksi plat nomor dan tingkat keyakinan (confidence) */}
-      <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black via-black/80 to-transparent z-[2]">
+      <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/90 via-black/65 to-transparent z-[2]">
         {isOffline ? (
           <p className="font-mono text-xs text-red-400 tracking-widest text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE — PERLU PERAWATAN')}</p>
-        ) : hasDeteksi ? (
+        ) : plateTampil ? (
           <div className="flex justify-between items-end">
             <div>
-              <p className="text-[10px] text-text-muted font-mono uppercase tracking-widest mb-1">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
+              <p className="text-[10px] text-slate-300 font-mono uppercase tracking-widest mb-1">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
               <p className="font-mono text-xl font-bold tracking-widest drop-shadow-lg text-primary">
                 {plateTampil}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-text-muted font-mono uppercase tracking-widest mb-1">{t('gate.confidence', 'Confidence')}</p>
-              <p className="font-mono text-sm text-eco-success">
-                {deteksiTerbaru.confidenceScore ? `${(deteksiTerbaru.confidenceScore * 100).toFixed(1)}%` : 'N/A'}
+              <p className="text-[10px] text-slate-300 font-mono uppercase tracking-widest mb-1">{t('gate.confidence', 'Confidence')}</p>
+              <p className="font-mono text-sm text-eco-success font-bold">
+                {confTampil ? `${(Number(confTampil) * 100).toFixed(1)}%` : 'N/A'}
               </p>
             </div>
           </div>
         ) : (
-          <p className="font-mono text-xs text-text-muted tracking-widest text-center">{t('gate.waitingVehicle', 'MENUNGGU KENDARAAN...')}</p>
+          <p className="font-mono text-xs text-slate-300 tracking-widest text-center">
+            {isLiveVisible
+              ? t('gate.waitingVehicle', 'MENUNGGU KENDARAAN...')
+              : t('gate.alprWaitingService', 'MENUNGGU KAMERA ALPR MENYALA...')}
+          </p>
         )}
       </div>
 
-      {/* Garis bingkai bidikan scanner kamera jika deteksi teridentifikasi */}
-      {hasDeteksi && (
-        <div className="absolute inset-0 border-[0.5px] border-system-info/20 m-6 rounded pointer-events-none"></div>
+      {/* Garis bingkai bidikan scanner kamera jika deteksi teridentifikasi atau sedang memindai */}
+      {(hasDeteksi || isScanningHere) && (
+        <div className={`absolute inset-0 border-[0.5px] m-6 rounded pointer-events-none ${isScanningHere ? 'border-amber-400/50' : 'border-system-info/20'}`}></div>
       )}
     </div>
   );
@@ -137,6 +184,28 @@ export default function GateLivePage() {
   const [isLoading, setIsLoading] = useState(true);
   // Inisialisasi state lastRefresh untuk mencatat waktu pembaruan terakhir data
   const [lastRefresh, setLastRefresh] = useState(null);
+  // State alamat IP/URL Edge ALPR Laptop yang dapat disesuaikan petugas (sinkron dengan Kiosk)
+  const [laptopUrl, setLaptopUrl] = useState(() => localStorage.getItem('spct_laptop_url') || '');
+  // State input sementara untuk form modal konfigurasi IP kamera ALPR
+  const [tempLaptopUrl, setTempLaptopUrl] = useState(() => localStorage.getItem('spct_laptop_url') || '');
+  // State visibilitas modal konfigurasi alamat IP kamera ALPR
+  const [showConfigModal, setShowConfigModal] = useState(false);
+  // State status real-time koneksi dan siaran langsung Edge ALPR Microservice dari backend
+  const [alprStatus, setAlprStatus] = useState({
+    online: false,
+    cameraOpen: false,
+    state: 'OFFLINE',
+    activeCameraId: null,
+    streamUrl: null,
+    snapshotUrl: null,
+    lastDetection: null,
+  });
+  // State mode tampilan feed live: 'ACTIVE' (gerbang aktif saja) atau 'ALL' (mirror ke seluruh gerbang ON)
+  const [feedDisplayMode, setFeedDisplayMode] = useState(() => localStorage.getItem('spct_gate_feed_mode') || 'ACTIVE');
+  // State versi stream untuk memicu penyambungan ulang gambar MJPEG secara bersih saat layanan baru menyala
+  const [streamVersion, setStreamVersion] = useState(1);
+  // Ref untuk melacak transisi status online Edge ALPR agar stream otomatis menyambung saat kamera dinyalakan
+  const prevAlprOnlineRef = useRef(false);
 
   // Deklarasi fungsi memoize fetchKamera untuk mengambil data perangkat kamera dari backend
   const fetchKamera = useCallback(async () => {
@@ -173,25 +242,86 @@ export default function GateLivePage() {
     }
   }, []);
 
-  // Deklarasi fungsi agregasi fetchAll untuk memuat kamera dan log deteksi secara paralel
-  const fetchAll = useCallback(async () => {
+  // Deklarasi fungsi memoize fetchAlprStatus untuk mengecek apakah kamera Edge ALPR sedang menyala dan siap stream
+  const fetchAlprStatus = useCallback(async (overrideUrl = laptopUrl) => {
+    try {
+      // Menyusun query parameter laptopUrl jika petugas menentukan alamat IP khusus
+      const query = overrideUrl && overrideUrl.trim()
+        ? `?laptopUrl=${encodeURIComponent(overrideUrl.trim())}`
+        : '';
+      // Memanggil endpoint status ALPR di backend Spring Boot
+      const res = await fetch(`${API_BASE}/api/gate/alpr-status${query}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAlprStatus(data);
+        // Jika layanan ALPR baru saja beralih dari mati ke menyala, perbarui versi stream agar feed langsung tampil
+        if (data.online && !prevAlprOnlineRef.current) {
+          setStreamVersion(v => v + 1);
+        }
+        prevAlprOnlineRef.current = Boolean(data.online);
+      }
+    } catch {
+      // Jika backend tidak dapat dijangkau, tandai status ALPR sebagai offline
+      prevAlprOnlineRef.current = false;
+      setAlprStatus(prev => ({ ...prev, online: false, cameraOpen: false, state: 'OFFLINE' }));
+    }
+  }, [laptopUrl]);
+
+  // Deklarasi fungsi agregasi fetchAll untuk memuat kamera, log deteksi, dan status live ALPR secara paralel
+  const fetchAll = useCallback(async (forceReconnectStream = false) => {
     setIsLoading(true);
-    await Promise.all([fetchKamera(), fetchLogDeteksi()]);
+    await Promise.all([fetchKamera(), fetchLogDeteksi(), fetchAlprStatus()]);
+    if (forceReconnectStream) {
+      setStreamVersion(v => v + 1);
+    }
     setLastRefresh(new Date().toLocaleTimeString('id-ID'));
     setIsLoading(false);
-  }, [fetchKamera, fetchLogDeteksi]);
+  }, [fetchKamera, fetchLogDeteksi, fetchAlprStatus]);
 
-  // Hook useEffect untuk memicu pemanggilan awal dan interval polling setiap 10 detik
+  // Hook useEffect untuk memuat data awal serta polling berkala data gerbang setiap 10 detik
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 10000);
+    const interval = setInterval(() => fetchAll(false), 10000);
     return () => clearInterval(interval);
   }, [fetchAll]);
+
+  // Hook useEffect khusus untuk polling cepat status hidup/mati kamera Edge ALPR setiap 3 detik
+  useEffect(() => {
+    const alprInterval = setInterval(() => fetchAlprStatus(), 3000);
+    return () => clearInterval(alprInterval);
+  }, [fetchAlprStatus]);
+
+  // Fungsi untuk mengganti mode tampilan live feed dan menyimpannya ke localStorage
+  const handleToggleFeedMode = (mode) => {
+    setFeedDisplayMode(mode);
+    localStorage.setItem('spct_gate_feed_mode', mode);
+    setStreamVersion(v => v + 1);
+  };
+
+  // Fungsi untuk menyimpan alamat IP kamera Edge ALPR dari modal pengaturan
+  const handleSaveLaptopUrl = (e) => {
+    e.preventDefault();
+    const cleaned = tempLaptopUrl.trim();
+    setLaptopUrl(cleaned);
+    localStorage.setItem('spct_laptop_url', cleaned);
+    setShowConfigModal(false);
+    setStreamVersion(v => v + 1);
+    fetchAlprStatus(cleaned);
+  };
 
   // Fungsi pembantu untuk menemukan data deteksi terbaru dari ID kamera tertentu
   const getDeteksiTerakhir = (idKamera) => {
     const logsKamera = logDeteksi.filter(l => l.kameraAsal?.idKamera === idKamera);
     return logsKamera.length > 0 ? logsKamera[0] : null;
+  };
+
+  // Menentukan apakah kartu kamera tertentu harus menampilkan siaran langsung dari Edge ALPR
+  const shouldShowLiveFeed = (kam) => {
+    if (!alprStatus?.online || kam.statusKamera !== 'ON') return false;
+    if (feedDisplayMode === 'ALL') return true;
+    // Pada mode gerbang aktif, cocokkan dengan activeCameraId dari ALPR (fallback ke PG-IN-MOB)
+    const activeId = alprStatus.activeCameraId || 'PG-IN-MOB';
+    return kam.idKamera === activeId;
   };
 
   // Menghitung jumlah kamera berstatus ON (Online)
@@ -213,8 +343,8 @@ export default function GateLivePage() {
       {/* Wadah isi utama halaman */}
       <div className="p-6 bg-bg-surface flex flex-col gap-6 min-h-full">
 
-        {/* Baris header judul halaman dan tombol refresh */}
-        <div className="flex justify-between items-end border-b border-surface-container-highest pb-4">
+        {/* Baris header judul halaman, status koneksi Edge ALPR, dan tombol refresh */}
+        <div className="flex flex-wrap justify-between items-end gap-4 border-b border-surface-container-highest pb-4">
           <div>
             <h1 className="text-4xl font-bold text-on-surface tracking-tight">{t('gate.title', 'Live OCR Feed')}</h1>
             <p className="text-text-muted font-mono text-sm mt-1">
@@ -222,9 +352,37 @@ export default function GateLivePage() {
               {lastRefresh && <span className="ml-3 text-[#5d8099]">{t('gate.lastUpdate', 'Pembaruan terakhir')}: {lastRefresh}</span>}
             </p>
           </div>
-          <div className="flex gap-2">
-            {/* Lencana ringkasan status online dan offline kamera */}
-            <div className="flex gap-2 mr-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Lencana status koneksi langsung ke layanan kamera Edge ALPR */}
+            <span className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded border ${alprStatus.online ? 'text-eco-success bg-eco-success/10 border-eco-success/30' : 'text-on-surface-variant bg-surface-container border-outline-variant/40'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${alprStatus.online ? 'bg-eco-success animate-pulse' : 'bg-outline-variant'}`}></span>
+              {alprStatus.online
+                ? `${t('gate.alprLive', 'KAMERA ALPR AKTIF')} (${alprStatus.state || 'STANDBY'})`
+                : t('gate.alprOffline', 'KAMERA ALPR MATI')}
+            </span>
+
+            {/* Pilihan mode penayangan live feed ketika layanan kamera ALPR sedang menyala */}
+            {alprStatus.online && (
+              <div className="flex items-center bg-surface-container p-0.5 rounded border border-outline-variant/40 text-xs font-mono">
+                <button
+                  type="button"
+                  onClick={() => handleToggleFeedMode('ACTIVE')}
+                  className={`px-2.5 py-1 rounded transition-colors ${feedDisplayMode === 'ACTIVE' ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:text-on-surface'}`}
+                >
+                  {t('gate.feedModeActive', 'Gerbang Aktif')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleFeedMode('ALL')}
+                  className={`px-2.5 py-1 rounded transition-colors ${feedDisplayMode === 'ALL' ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:text-on-surface'}`}
+                >
+                  {t('gate.feedModeAll', 'Semua Gerbang ON')}
+                </button>
+              </div>
+            )}
+
+            {/* Lencana ringkasan status online dan offline kamera di basis data */}
+            <div className="flex gap-2">
               <span className="flex items-center gap-1.5 text-xs font-mono text-eco-success bg-eco-success/10 border border-eco-success/20 px-3 py-1.5 rounded">
                 <span className="w-1.5 h-1.5 rounded-full bg-eco-success animate-pulse"></span>
                 {totalOnline} Online
@@ -236,9 +394,21 @@ export default function GateLivePage() {
                 </span>
               )}
             </div>
-            {/* Tombol manual untuk menyegarkan data feed kamera */}
+
+            {/* Tombol konfigurasi alamat IP kamera ALPR laptop */}
             <button
-              onClick={fetchAll}
+              type="button"
+              onClick={() => { setTempLaptopUrl(laptopUrl); setShowConfigModal(true); }}
+              className="bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant/40 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all flex items-center gap-1.5"
+              title={t('gate.alprConfigTitle', 'Konfigurasi Alamat Kamera ALPR')}
+            >
+              <span className="material-symbols-outlined text-[16px]">settings_ethernet</span>
+              {t('gate.alprConfigBtn', 'IP Kamera')}
+            </button>
+
+            {/* Tombol manual untuk menyegarkan data feed dan menyambung ulang stream kamera */}
+            <button
+              onClick={() => fetchAll(true)}
               disabled={isLoading}
               className="bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-50 px-3 py-1.5 rounded text-sm font-mono font-bold transition-all flex items-center gap-1.5"
             >
@@ -262,6 +432,9 @@ export default function GateLivePage() {
                 key={kam.idKamera}
                 kamera={kam}
                 deteksiTerbaru={getDeteksiTerakhir(kam.idKamera)}
+                alprStatus={alprStatus}
+                showLiveFeed={shouldShowLiveFeed(kam)}
+                streamVersion={streamVersion}
               />
             ))}
           </div>
@@ -329,6 +502,56 @@ export default function GateLivePage() {
           )}
         </div>
       </div>
+
+      {/* Modal Konfigurasi Alamat IP Microservice Kamera ALPR */}
+      {showConfigModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface-container border border-outline-variant rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-3 pb-3 border-b border-surface-container-highest">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary">videocam</span>
+                <h3 className="font-mono font-bold text-sm text-on-surface">
+                  {t('gate.alprConfigTitle', 'Konfigurasi Alamat Kamera ALPR')}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowConfigModal(false)}
+                className="text-text-muted hover:text-on-surface"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <p className="text-xs text-text-muted mb-4 leading-relaxed">
+              {t('gate.alprConfigDesc', 'Kosongkan untuk memakai konfigurasi default backend (application.properties), atau masukkan URL Edge ALPR Laptop (misal http://192.168.1.50:5001).')}
+            </p>
+            <form onSubmit={handleSaveLaptopUrl} className="flex flex-col gap-4">
+              <input
+                type="text"
+                value={tempLaptopUrl}
+                onChange={(e) => setTempLaptopUrl(e.target.value)}
+                placeholder={alprStatus?.alprBaseUrl || 'http://127.0.0.1:5001'}
+                className="w-full bg-bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowConfigModal(false)}
+                  className="px-4 py-1.5 rounded-lg text-xs font-mono border border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                >
+                  {t('gate.alprConfigCancel', 'Batal')}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-primary-container text-on-primary-container hover:brightness-110"
+                >
+                  {t('gate.alprConfigSave', 'Simpan & Hubungkan')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

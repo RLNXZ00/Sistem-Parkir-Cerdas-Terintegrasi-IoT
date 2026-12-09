@@ -199,6 +199,18 @@ export const translations = {
     'gate.recordsSuffix': 'REKAMAN', // Akhiran jumlah rekaman deteksi
     'gate.noPlateLogs': 'Belum ada log deteksi plat. Simulasi ALPR akan mengisi tabel ini.', // Pesan kosong tabel log deteksi
     'gate.unreadable': 'TIDAK TERBACA', // Label jika plat tidak terbaca
+    'gate.alprLive': 'KAMERA ALPR AKTIF', // Lencana status layanan kamera ALPR menyala
+    'gate.alprOffline': 'KAMERA ALPR MATI', // Lencana status layanan kamera ALPR mati
+    'gate.liveBadge': 'LIVE', // Lencana siaran langsung pada kartu kamera
+    'gate.scanningBadge': 'MEMINDAI', // Lencana proses pemindaian aktif pada kartu kamera
+    'gate.feedModeActive': 'Gerbang Aktif', // Mode tampilkan feed hanya pada gerbang aktif
+    'gate.feedModeAll': 'Semua Gerbang ON', // Mode mirror feed ke seluruh kamera gerbang ON
+    'gate.alprConfigBtn': 'IP Kamera', // Tombol pengaturan alamat IP kamera ALPR
+    'gate.alprConfigTitle': 'Konfigurasi Alamat Kamera ALPR', // Judul modal pengaturan IP kamera ALPR
+    'gate.alprConfigDesc': 'Kosongkan untuk memakai konfigurasi default backend (application.properties), atau masukkan URL Edge ALPR Laptop (misal http://192.168.1.50:5001).', // Deskripsi modal IP kamera
+    'gate.alprConfigSave': 'Simpan & Hubungkan', // Tombol simpan konfigurasi IP kamera
+    'gate.alprConfigCancel': 'Batal', // Tombol batal modal konfigurasi
+    'gate.alprWaitingService': 'MENUNGGU KAMERA ALPR MENYALA...', // Pesan saat kamera DB ON tetapi microservice ALPR belum aktif
 
     // Frasa halaman Log Anomali (AnomalyLogsPage)
     'anomaly.title': 'Daftar Insiden & Log Anomali IoT', // Judul halaman penanganan anomali
@@ -513,6 +525,18 @@ export const translations = {
     'gate.recordsSuffix': 'RECORDS', // Record count suffix
     'gate.noPlateLogs': 'No plate detection logs yet. ALPR simulation will populate this table.', // Empty plate logs state
     'gate.unreadable': 'UNREADABLE', // Unreadable plate badge
+    'gate.alprLive': 'ALPR CAMERA LIVE', // Live ALPR microservice badge
+    'gate.alprOffline': 'ALPR CAMERA OFF', // Offline ALPR microservice badge
+    'gate.liveBadge': 'LIVE', // Live feed badge on camera card
+    'gate.scanningBadge': 'SCANNING', // Active scanning badge on camera card
+    'gate.feedModeActive': 'Active Gate', // Show live feed on active gate only
+    'gate.feedModeAll': 'All ON Gates', // Mirror live feed to all ON gate cards
+    'gate.alprConfigBtn': 'Camera IP', // ALPR camera IP config button
+    'gate.alprConfigTitle': 'ALPR Camera Endpoint Configuration', // Modal title for ALPR camera IP
+    'gate.alprConfigDesc': 'Leave empty to use backend default (application.properties), or enter the Laptop Edge ALPR URL (e.g. http://192.168.1.50:5001).', // Modal description
+    'gate.alprConfigSave': 'Save & Connect', // Save camera IP button
+    'gate.alprConfigCancel': 'Cancel', // Cancel config modal button
+    'gate.alprWaitingService': 'WAITING FOR ALPR CAMERA STREAM...', // Waiting for ALPR service message
 
     // Anomaly Logs (AnomalyLogsPage) labels
     'anomaly.title': 'Incident List & IoT Anomaly Logs', // Incident log title
