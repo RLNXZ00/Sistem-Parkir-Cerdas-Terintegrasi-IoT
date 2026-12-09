@@ -1,41 +1,23 @@
 // Import hook useState dan useEffect dari pustaka react untuk manajemen state lokal dan siklus hidup komponen
 import { useState, useEffect } from 'react';
+// Import utilitas preferensi tema per akun agar perubahan tema tidak saling menimpa antar akun
+import { getCurrentUserTheme, setCurrentUserTheme, syncCurrentUserTheme } from '../utils/userPreferences';
 
 // Deklarasi fungsi komponen publik AuthThemeToggle untuk tombol pengubah tema (Dark/Light) pada halaman autentikasi
 export default function AuthThemeToggle() {
-  // Inisialisasi state theme bertipe string dengan nilai awal dari localStorage 'spct_theme' atau default 'dark'
-  const [theme, setTheme] = useState(() => localStorage.getItem('spct_theme') || 'dark');
+  // Inisialisasi state theme bertipe string sesuai preferensi akun/tamu saat ini
+  const [theme, setTheme] = useState(() => getCurrentUserTheme());
 
-  // Hook useEffect untuk menyelaraskan kelas tema pada elemen root HTML (document.documentElement) saat awal render
+  // Hook useEffect untuk menyelaraskan kelas tema pada elemen root HTML saat awal render
   useEffect(() => {
-    // Membaca preferensi tema tersimpan dari penyimpanan lokal
-    const current = localStorage.getItem('spct_theme') || 'dark';
-    // Memperbarui state theme dengan nilai tema tersimpan
+    const current = syncCurrentUserTheme();
     setTheme(current);
-    // Jika tema aktif adalah light, maka tambahkan kelas CSS 'light-theme' ke tag <html>
-    if (current === 'light') {
-      document.documentElement.classList.add('light-theme');
-    } else {
-      // Jika tidak, hapus kelas CSS 'light-theme' untuk mengaktifkan tema gelap default
-      document.documentElement.classList.remove('light-theme');
-    }
   }, []);
 
   // Deklarasi fungsi toggleTheme untuk membalik status tema antara mode gelap dan terang
   const toggleTheme = () => {
-    // Menentukan tema berikutnya dengan operasi ternary
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    // Memperbarui nilai state theme
-    setTheme(nextTheme);
-    // Menyimpan preferensi tema baru ke localStorage
-    localStorage.setItem('spct_theme', nextTheme);
-    // Jika tema baru adalah light, tambahkan kelas 'light-theme' pada elemen root HTML
-    if (nextTheme === 'light') {
-      document.documentElement.classList.add('light-theme');
-    } else {
-      // Jika tema baru adalah dark, hapus kelas 'light-theme' dari elemen root HTML
-      document.documentElement.classList.remove('light-theme');
-    }
+    setTheme(setCurrentUserTheme(nextTheme));
   };
 
   // Evaluasi boolean apakah tema aktif saat ini adalah mode terang

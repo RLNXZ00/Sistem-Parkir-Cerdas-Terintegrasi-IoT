@@ -1,11 +1,13 @@
-// Import hook useState dari pustaka react untuk manajemen state lokal komponen
-import { useState } from 'react';
+// Import hook useState dan useEffect dari pustaka react untuk manajemen state lokal dan sinkronisasi tema
+import { useState, useEffect } from 'react';
 // Import hook useNavigate dari react-router-dom untuk perpindahan antar halaman
 import { useNavigate } from 'react-router-dom';
 // Import komponen AuthBrand untuk identitas visual logo SPCT
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki halaman autentikasi
 import AuthFooter from '../components/AuthFooter';
+// Import utilitas preferensi per akun agar tema dan bahasa tiap akun terisolasi
+import { applyThemeToDocument, notifyUserSessionChanged } from '../utils/userPreferences';
 
 // Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
 const API_BASE = 'http://localhost:8081';
@@ -24,6 +26,11 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   // Inisialisasi fungsi navigate menggunakan hook useNavigate
   const navigate = useNavigate();
+
+  // Memastikan halaman login selalu menggunakan tampilan bawaan tanpa terbawa tema akun lain sebelumnya
+  useEffect(() => {
+    applyThemeToDocument('dark');
+  }, []);
 
   // Deklarasi fungsi asinkron handleSubmit untuk memvalidasi dan mengirim kredensial login ke backend
   const handleSubmit = async (e) => {
@@ -54,6 +61,9 @@ export default function LoginPage() {
 
       // Menyimpan data sesi login pengguna ke dalam sessionStorage peramban
       sessionStorage.setItem('spct_user', JSON.stringify(data));
+
+      // Menerapkan preferensi tema dan bahasa milik akun yang baru masuk secara mandiri
+      notifyUserSessionChanged(data);
 
       // Mereset filter denah slot parkir agar kembali ke konfigurasi bawaan Mobil Lantai 1
       sessionStorage.removeItem('spct_peta_slot');

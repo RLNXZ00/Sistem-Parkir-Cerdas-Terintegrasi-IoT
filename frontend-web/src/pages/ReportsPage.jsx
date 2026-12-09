@@ -283,18 +283,11 @@ export default function ReportsPage() {
       {/* Wadah isi utama halaman dengan penataan vertikal */}
       <div className="p-6 bg-background min-h-full flex flex-col gap-6">
 
-        {/* Bagian header judul halaman dan status sinkronisasi */}
+        {/* Bagian header judul halaman */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-4xl font-bold text-on-surface tracking-tight">{t('reports.title', 'Operational Reports')}</h1>
             <p className="text-text-muted font-mono text-sm mt-1">{t('reports.subtitle', 'MANAJEMEN // DATA HISTORIS & ANALITIK RESMI (PK-UC010)')}</p>
-          </div>
-          {/* Lencana status sinkronisasi database langsung */}
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              {t('reports.liveSync', 'Live Database Sync')}
-            </span>
           </div>
         </div>
 
@@ -320,7 +313,7 @@ export default function ReportsPage() {
         )}
 
         {/* Panel formulir pemilihan parameter laporan (Report Generator) */}
-        <div className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30 shadow-lg">
+        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
           <div className="flex items-center gap-2 mb-5">
             <span className="material-symbols-outlined text-primary text-[22px]">summarize</span>
             <h2 className="text-xl font-semibold text-on-surface">{t('reports.reportGenerator', 'Report Generator')}</h2>
@@ -396,7 +389,7 @@ export default function ReportsPage() {
           <div className="flex flex-col gap-6 animate-fadeIn">
 
             {/* Kartu judul metadata laporan dan tombol ekspor resmi */}
-            <div className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30 shadow-lg">
+            <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-surface-variant/40">
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-eco-success text-[28px]">verified</span>
@@ -407,11 +400,6 @@ export default function ReportsPage() {
                           ? (REPORT_TYPES.find(r => r.value === reportData.metadata.jenisLaporan)?.label || reportData.metadata.judulLaporan)
                           : reportData.metadata.judulLaporan}
                       </h2>
-                      {reportData.metadata.modeSimulasi && (
-                        <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-warning-reserved/20 text-warning-reserved border border-warning-reserved/30" title={lang === 'en' ? 'Exit gate payments are currently simulated via kiosk' : 'Pembayaran gerbang keluar masih disimulasikan dari kiosk, belum payment gateway sungguhan'}>
-                          {t('reports.simMode', 'MODE SIMULASI')}
-                        </span>
-                      )}
                     </div>
                     <p className="text-xs font-mono text-text-muted mt-0.5">
                       {lang === 'en'
@@ -509,7 +497,7 @@ export default function ReportsPage() {
 
             {/* Tampilan pesan bila tidak ada data historis dalam periode terpilih */}
             {reportData.metadata.kosong ? (
-              <div className="bg-bg-surface rounded-xl p-12 border border-outline-variant/30 text-center flex flex-col items-center justify-center gap-3">
+              <div className="dashboard-card bg-bg-surface rounded-xl p-12 border border-outline-variant/30 text-center flex flex-col items-center justify-center gap-3">
                 <span className="material-symbols-outlined text-text-muted text-[48px]">folder_off</span>
                 <h3 className="text-lg font-bold text-on-surface">{t('reports.emptyTitle', 'Data Kosong Pada Periode Ini')}</h3>
                 <p className="text-sm text-text-muted max-w-md">{reportData.metadata.pesanStatus}</p>
@@ -519,7 +507,7 @@ export default function ReportsPage() {
               </div>
             ) : (
               /* Tabel rincian data historis sesuai kategori laporan */
-              <div className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30 shadow-lg flex flex-col gap-4">
+              <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
 
                 {/* Sub-header tabel dan navigasi tab komprehensif */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -716,7 +704,7 @@ export default function ReportsPage() {
         )}
 
         {/* Bagian Riwayat Unduhan Dokumen (Audit Trail PK-UC010 Langkah 19–20) */}
-        <div className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30 shadow-lg flex flex-col gap-4 animate-fadeIn">
+        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-variant/40 pb-4">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-primary text-[24px]">verified_user</span>

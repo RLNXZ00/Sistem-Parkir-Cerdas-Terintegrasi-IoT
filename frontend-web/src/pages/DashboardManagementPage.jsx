@@ -12,6 +12,8 @@ import {
   translateLogDetail,
   translateResolutionStatus,
 } from '../i18n/i18nHelpers';
+// Import helper preferensi tema per akun untuk mendeteksi mode terang/gelap grafik sesuai akun aktif
+import { getCurrentUserTheme } from '../utils/userPreferences';
 
 // Deklarasi konstanta DEFAULT_MOBIL_SLOTS berisi daftar 16 kode slot parkir mobil pada Basement Lantai 1
 const DEFAULT_MOBIL_SLOTS = [
@@ -90,12 +92,12 @@ export default function DashboardManagementPage() {
     return { targetReduksiPersen: 65, baselineWaktuMenit: 12 };
   });
 
-  // Inisialisasi state isLight bertipe boolean untuk mendeteksi mode tema terang (light theme) secara adaptif
+  // Inisialisasi state isLight bertipe boolean untuk mendeteksi mode tema terang milik akun aktif saat ini
   const [isLight, setIsLight] = useState(() => {
-    // Mengecek apakah objek window dan document tersedia di peramban
+    // Mengecek apakah objek document tersedia di peramban
     if (typeof document !== 'undefined') {
-      // Mengembalikan true jika kelas CSS root mengandung 'light-theme' atau preferensi localStorage bernilai 'light'
-      return document.documentElement.classList.contains('light-theme') || localStorage.getItem('spct_theme') === 'light';
+      // Mengembalikan true jika kelas CSS root mengandung 'light-theme' atau tema milik akun aktif bernilai 'light'
+      return document.documentElement.classList.contains('light-theme') || getCurrentUserTheme() === 'light';
     }
     // Nilai default adalah false (tema gelap default)
     return false;
@@ -819,7 +821,7 @@ export default function DashboardManagementPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Looping untuk merender masing-masing kartu KPI dari array KPI_DATA */}
           {KPI_DATA.map(kpi => (
-            <div key={kpi.label} className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-3 group hover:shadow-md hover:border-primary/40 transition-all duration-200">
+            <div key={kpi.label} className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-3 group hover:border-primary/40">
               {/* Ikon material dan label metrik */}
               <div className="flex items-center gap-2">
                 <span className={`material-symbols-outlined ${kpi.color}`}>{kpi.icon}</span>
@@ -836,7 +838,7 @@ export default function DashboardManagementPage() {
         {/* Grid Grafik Pendapatan Harian dan Analisis Dampak Finansial (Financial Impact) */}
         <div className="grid grid-cols-12 gap-4">
           {/* Kolom Kiri: Kartu Grafik Analitik Pendapatan dengan Filter Periode */}
-          <div className="col-span-12 md:col-span-8 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col justify-between">
+          <div className="dashboard-card col-span-12 md:col-span-8 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col justify-between">
             <div>
               {/* Header kartu analitik pendapatan dan kontrol filter periode */}
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
@@ -923,7 +925,7 @@ export default function DashboardManagementPage() {
           </div>
 
           {/* Kolom Kanan: Kartu Analisis Dampak Finansial & Efisiensi Okupansi */}
-          <div className="col-span-12 md:col-span-4 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-5">
+          <div className="dashboard-card col-span-12 md:col-span-4 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-5">
             {/* Header seksi Financial Impact */}
             <div className="flex items-center gap-2 border-b border-outline-variant/30 pb-4">
               <span className="material-symbols-outlined text-primary">insert_chart</span>
@@ -972,7 +974,7 @@ export default function DashboardManagementPage() {
         {/* Grid Reduksi Emisi Karbon (CO2 Savings) dan Kesehatan Sistem Perangkat Keras (System Health) */}
         <div className="grid grid-cols-12 gap-4">
           {/* Kolom Kiri: Kartu Penghematan Emisi Gas Buang CO2 (Diagram Donat SVG) */}
-          <div className="col-span-12 md:col-span-5 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col items-center justify-center">
+          <div className="dashboard-card col-span-12 md:col-span-5 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col items-center justify-center">
             {/* Header kartu penghematan CO2 */}
             <div className="flex items-center gap-2 mb-4 self-start">
               <span className="material-symbols-outlined text-eco-success">eco</span>
@@ -1002,7 +1004,7 @@ export default function DashboardManagementPage() {
           </div>
 
           {/* Kolom Kanan: Kartu Kesehatan Sistem Operasional & Latensi Jaringan */}
-          <div className="col-span-12 md:col-span-7 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
+          <div className="dashboard-card col-span-12 md:col-span-7 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-system-info">memory</span>
@@ -1117,7 +1119,7 @@ export default function DashboardManagementPage() {
         </div>
 
         {/* Seksi Visualisasi Tingkat Kepadatan per Zona Parkir (Zone Occupancy) */}
-        <div className="bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
+        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
           <div className="flex justify-between items-center mb-5">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-on-surface">map</span>

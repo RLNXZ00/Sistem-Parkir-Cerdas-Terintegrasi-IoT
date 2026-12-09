@@ -6,17 +6,11 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 // Import komponen utama App dari file App.jsx
 import App from './App.jsx'
+// Import utilitas preferensi tema per akun agar mode terang/gelap terisolasi antar akun
+import { syncCurrentUserTheme } from './utils/userPreferences'
 
-// Mengambil tema tampilan awal yang tersimpan pada localStorage peramban atau fallback ke 'dark'
-const initialTheme = localStorage.getItem('spct_theme') || 'dark';
-// Jika preferensi tema pengguna adalah mode terang ('light'), maka:
-if (initialTheme === 'light') {
-  // Tambahkan kelas CSS 'light-theme' ke elemen root dokumen HTML
-  document.documentElement.classList.add('light-theme');
-} else {
-  // Jika tidak, hapus kelas CSS 'light-theme' untuk menerapkan mode gelap default
-  document.documentElement.classList.remove('light-theme');
-}
+// Menerapkan tema awal sesuai akun yang sedang aktif di sesi tab saat ini (atau bawaan 'dark' jika belum masuk)
+syncCurrentUserTheme();
 
 // Inisialisasi root React pada elemen HTML dengan id 'root' dan render komponen aplikasi di dalamnya
 createRoot(document.getElementById('root')).render(
