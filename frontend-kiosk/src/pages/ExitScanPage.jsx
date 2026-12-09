@@ -212,6 +212,10 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const completedSessionIdRef = useRef(null);
   // Referensi ID sesi keluar terakhir yang aktif untuk mendeteksi pergantian sesi baru
   const activeSessionIdRef = useRef(null);
+  // Referensi penanda bahwa state isScanning di gerbang keluar sedang dipicu oleh tombol fisik ESP32
+  const iotExitScanningRef = useRef(false);
+  // Referensi ID event error pemindaian keluar terakhir agar pesan galat tidak berulang
+  const lastExitScanEventIdRef = useRef(null);
 
   // Callback memoize untuk menerima pembaruan status mode IoT dari IotModeBanner
   const handleIotStatusChange = useCallback((statusObj) => {
@@ -241,11 +245,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     }
   }, [jenis]);
 
-  // Hook useEffect untuk melakukan polling sesi keluar fisik (GET /api/iot/pending-exit) tiap 1500 ms saat mode IOT_DIORAMA
+  // Hook useEffect untuk melakukan polling sesi keluar fisik (GET /api/iot/pending-exit) tiap 500 ms saat mode IOT_DIORAMA
   useEffect(() => {
     // Hentikan polling sesi keluar fisik apabila sistem sedang berada pada mode FULL_APP
     if (!isIotDiorama) {
       activeSessionIdRef.current = null;
+      if (iotExitScanningRef.current) {
+        iotExitScanningRef.current = false;
+        setIsScanning(false);
+      }
       return;
     }
 
@@ -261,6 +269,36 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         if (!res.ok || !isMounted) return;
         // Mengurai payload JSON sesi keluar yang menunggu pembayaran
         const data = await res.json();
+
+        // Cek apakah tombol fisik gerbang keluar sedang memindai plat untuk jenis kendaraan halaman aktif
+        const scanJenis = data?.scanningJenis
+          ? String(data.scanningJenis).toUpperCase()
+          : (data?.scanningGate === 4 ? 'MOTOR' : (data?.scanningGate === 3 ? 'MOBIL' : ''));
+
+        if (data?.scanning && (!scanJenis || scanJenis === jenis.toUpperCase())) {
+          iotExitScanningRef.current = true;
+          setErrorMsg(null);
+          setScanStatusText('MEMINDAI KAMERA...');
+          setIsScanning(true);
+          return;
+        }
+
+        // Jika proses scan fisik selesai, lepaskan state freeze kamera
+        if (iotExitScanningRef.current) {
+          iotExitScanningRef.current = false;
+          setIsScanning(false);
+        }
+
+        // Tampilkan pesan galat pemindaian keluar dari tombol fisik apabila ada event error baru
+        if (
+          data?.scanError &&
+          data?.scanEventId &&
+          data.scanEventId !== lastExitScanEventIdRef.current &&
+          (!scanJenis || scanJenis === jenis.toUpperCase())
+        ) {
+          lastExitScanEventIdRef.current = data.scanEventId;
+          setErrorMsg(data.scanError);
+        }
 
         // Jika tidak ada sesi keluar aktif di backend, tutup modal pembayaran (kecuali sedang tampil transisi sukses)
         if (!data || !data.active) {
@@ -302,9 +340,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       }
     };
 
-    // Jalankan pemeriksaan awal lalu jadwalkan polling berkala tiap 1500 ms
+    // Jalankan pemeriksaan awal lalu jadwalkan polling cepat tiap 500 ms agar freeze kamera bereaksi instan
     pollPendingExit();
-    const intervalId = setInterval(pollPendingExit, 1500);
+    const intervalId = setInterval(pollPendingExit, 500);
 
     // Membersihkan interval saat komponen unmount atau dependensi berubah
     return () => {
@@ -823,6 +861,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 laptopUrl={laptopUrl}
                 isMotor={isMotor}
                 accent="rose"
+                frozen={isScanning}
                 onStatusChange={handleAlprStatusChange}
               />
             ) : (

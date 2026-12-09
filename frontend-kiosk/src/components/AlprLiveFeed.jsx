@@ -10,8 +10,8 @@ function normalizeBaseUrl(rawUrl) {
 }
 
 // Komponen AlprLiveFeed: mendeteksi apakah alpr_microservice.py sudah terbuka/aktif,
-// lalu langsung menampilkan rekaman kamera live tanpa overlay UI
-export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent = 'emerald', onStatusChange }) {
+// lalu menampilkan rekaman kamera live dan membekukan (freeze) snapshot frame saat proses scan berjalan
+export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent = 'emerald', frozen = false, onStatusChange }) {
   const [alprState, setAlprState] = useState({
     checked: false,
     online: false,
@@ -21,8 +21,23 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
   });
   const [streamVersion, setStreamVersion] = useState(1);
   const [imgError, setImgError] = useState(false);
+  // Timestamp tangkapan snapshot tunggal agar frame kamera tampak pause/freeze saat tombol pemindaian ditekan
+  const [frozenStamp, setFrozenStamp] = useState(0);
   const prevReadyRef = useRef(false);
   const prevStreamUrlRef = useRef('');
+  const prevFrozenRef = useRef(false);
+
+  // Kelola transisi live stream <-> frozen snapshot setiap kali prop frozen berubah
+  useEffect(() => {
+    if (frozen && !prevFrozenRef.current) {
+      setFrozenStamp(Date.now());
+      setImgError(false);
+    } else if (!frozen && prevFrozenRef.current) {
+      setImgError(false);
+      setStreamVersion((v) => v + 1);
+    }
+    prevFrozenRef.current = frozen;
+  }, [frozen]);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +112,40 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
   }, [laptopUrl, onStatusChange]);
 
   const isLive = alprState.online && alprState.cameraOpen && Boolean(alprState.streamUrl) && !imgError;
+
+  // Bangun URL snapshot frame tunggal (/api/alpr/frame) dari base URL atau stream URL aktif
+  const frameUrl = alprState.alprBaseUrl
+    ? `${alprState.alprBaseUrl}/api/alpr/frame`
+    : (alprState.streamUrl ? alprState.streamUrl.replace(/\/video_feed(\?.*)?$/, '/frame') : '');
+
+  // Saat mode frozen aktif (tombol fisik/UI ditekan), bekukan tampilan pada snapshot frame momen pemotretan
+  if (isLive && frozen && frameUrl) {
+    const isRose = accent === 'rose';
+    return (
+      <div className="relative w-full h-full overflow-hidden">
+        <img
+          key={`frozen-${frozenStamp}`}
+          src={`${frameUrl}?t=${frozenStamp}`}
+          alt="Snapshot Kamera ALPR Sedang Dipindai"
+          onError={() => setImgError(true)}
+          className="w-full h-full object-cover block brightness-90"
+        />
+        {/* Garis pemindai halus di atas foto yang dibekukan untuk menandakan ALPR sedang membaca plat */}
+        <div
+          className={`absolute left-3 right-3 h-[2px] animate-scan-sweep z-20 ${
+            isRose
+              ? 'bg-gradient-to-r from-transparent via-rose-400 to-transparent shadow-[0_0_16px_rgba(251,113,133,0.95)]'
+              : 'bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_16px_rgba(52,211,153,0.95)]'
+          }`}
+        />
+        {/* Lencana ringkas penanda kamera telah memotret dan sedang menganalisis plat */}
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-white/15 backdrop-blur-sm flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-white shadow-lg">
+          <span className={`w-2 h-2 rounded-full animate-pulse ${isRose ? 'bg-rose-400' : 'bg-emerald-400'}`} />
+          <span>Memotret &amp; Membaca Plat...</span>
+        </div>
+      </div>
+    );
+  }
 
   if (isLive) {
     return (

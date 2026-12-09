@@ -45,6 +45,8 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   const lastHandledEventIdRef = useRef(null);
   // Referensi penanda bahwa baseline eventId awal saat halaman dibuka telah dicatat
   const hasInitializedEntryRef = useRef(false);
+  // Referensi penanda bahwa state isScanning saat ini dipicu oleh tombol fisik ESP32
+  const iotScanningRef = useRef(false);
 
   // Callback memoize untuk menerima pembaruan status mode IoT dari komponen IotModeBanner
   const handleIotStatusChange = useCallback((statusObj) => {
@@ -56,12 +58,16 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
   // Mengevaluasi apakah slot fisik diorama untuk kategori kendaraan aktif sudah penuh (0/2 tersedia)
   const isDioramaFull = isIotDiorama && (isMotor ? iotStatus.fullMotor : iotStatus.fullMobil);
 
-  // Hook useEffect untuk melakukan polling event tombol masuk fisik (GET /api/iot/last-entry) tiap 1500 ms saat mode IOT_DIORAMA
+  // Hook useEffect untuk melakukan polling event tombol masuk fisik (GET /api/iot/last-entry) tiap 500 ms saat mode IOT_DIORAMA
   useEffect(() => {
     // Jika bukan mode IOT_DIORAMA, bersihkan baseline referensi dan hentikan polling
     if (!isIotDiorama) {
       hasInitializedEntryRef.current = false;
       lastHandledEventIdRef.current = null;
+      if (iotScanningRef.current) {
+        iotScanningRef.current = false;
+        setIsScanning(false);
+      }
       return;
     }
 
@@ -108,8 +114,18 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         // Simpan eventId baru sebagai telah diproses agar tidak memicu reaksi berulang
         lastHandledEventIdRef.current = currentEventId;
 
+        // Jika tombol fisik baru saja ditekan (status SCANNING), langsung bekukan frame kamera & tampilkan status memindai
+        if (entry.status === 'SCANNING') {
+          iotScanningRef.current = true;
+          setErrorMsg(null);
+          setScanStatusText('MEMINDAI KAMERA...');
+          setIsScanning(true);
+          return;
+        }
+
         // Jika status alokasi tombol fisik SUKSES, arahkan otomatis ke halaman alokasi slot rute A*
         if (entry.status === 'SUKSES' && entry.slotDialokasikan) {
+          iotScanningRef.current = false;
           setErrorMsg(null);
           navigate('/allocating', {
             state: {
@@ -130,7 +146,9 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
         // Jika status adalah penolakan (BASEMENT_PENUH, KENDARAAN_SUDAH_DI_DALAM, TIMEOUT, atau error lainnya)
         if (entry.status && entry.status !== 'SUKSES') {
-          // Tampilkan pesan penolakan dari backend langsung pada kotak peringatan merah tanpa membuka halaman alokasi
+          // Lepaskan freeze kamera agar kembali live dan tampilkan pesan penolakan dari backend
+          iotScanningRef.current = false;
+          setIsScanning(false);
           setErrorMsg(
             entry.pesan ||
               (entry.status === 'BASEMENT_PENUH'
@@ -145,8 +163,8 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
     // Panggil inisialisasi baseline segera saat mode IOT_DIORAMA aktif
     pollLastEntry();
-    // Jadwalkan polling periodik setiap 1500 ms sesuai spesifikasi kontrak Peran 3
-    const intervalId = setInterval(pollLastEntry, 1500);
+    // Jadwalkan polling cepat setiap 500 ms agar klik tombol fisik langsung memicu freeze kamera secara instan
+    const intervalId = setInterval(pollLastEntry, 500);
 
     // Membersihkan interval dan menandai unmount saat halaman ditutup atau dependensi berubah
     return () => {
@@ -448,6 +466,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                 laptopUrl={laptopUrl}
                 isMotor={isMotor}
                 accent="emerald"
+                frozen={isScanning}
                 onStatusChange={handleAlprStatusChange}
               />
             ) : (
