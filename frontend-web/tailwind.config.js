@@ -77,11 +77,13 @@ export default {
         "on-error-container": "#ffdad6",
       },
       fontFamily: {
-        "display-lg": ["Inter", "sans-serif"],
-        "headline-md": ["Inter", "sans-serif"],
-        "body-base": ["Inter", "sans-serif"],
-        "terminal-status": ["Inter", "sans-serif"],
-        "tech-mono": ["Space Grotesk", "monospace"],
+        "sans": ["Poppins", "sans-serif"],
+        "mono": ["Poppins", "sans-serif"],
+        "display-lg": ["Poppins", "sans-serif"],
+        "headline-md": ["Poppins", "sans-serif"],
+        "body-base": ["Poppins", "sans-serif"],
+        "terminal-status": ["Poppins", "sans-serif"],
+        "tech-mono": ["Poppins", "sans-serif"],
       },
       fontSize: {
         "display-lg": ["48px", { lineHeight: "1.2", fontWeight: "700" }],

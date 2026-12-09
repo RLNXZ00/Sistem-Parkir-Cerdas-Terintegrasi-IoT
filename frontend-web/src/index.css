@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 
 @tailwind base;
@@ -18,7 +18,12 @@
     overscroll-behavior: none;
     background-color: #0b0f13;
     color: #dee3e8;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* Menjaga angka, kode slot, dan jam tetap sejajar rapi meski menggunakan font Poppins */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
   ::-webkit-scrollbar {
