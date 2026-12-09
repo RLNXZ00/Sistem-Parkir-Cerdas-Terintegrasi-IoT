@@ -224,7 +224,7 @@ REM FUNGSI PEMANGGIL REST API MENGGUNAKAN POWERSHELL INVOKE-RESTMETHOD
 REM -------------------------------------------------------------------------
 :CALL_API
 set "REQ_URL=%BACKEND_URL%%REQ_PATH%"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { if ($env:REQ_METHOD -eq 'GET') { $res = Invoke-RestMethod -Uri $env:REQ_URL -Method Get -TimeoutSec 5 } else { $res = Invoke-RestMethod -Uri $env:REQ_URL -Method Post -ContentType 'application/json' -Body $env:REQ_BODY -TimeoutSec 5 }; Write-Host '[OK] Respons Server:' -ForegroundColor Green; $res | ConvertTo-Json -Depth 6 } catch { Write-Host ('[GAGAL] Tidak dapat memanggil ' + $env:REQ_URL) -ForegroundColor Red; Write-Host $_.Exception.Message -ForegroundColor Yellow; Write-Host 'Pastikan Backend Spring Boot (port 8081) dan modul Peran 2 (/api/iot/*) sudah aktif.' -ForegroundColor DarkGray; exit 1 }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { if ($env:REQ_METHOD -eq 'GET') { $res = Invoke-RestMethod -Uri $env:REQ_URL -Method Get -TimeoutSec 30 } else { $res = Invoke-RestMethod -Uri $env:REQ_URL -Method Post -ContentType 'application/json' -Body $env:REQ_BODY -TimeoutSec 30 }; Write-Host '[OK] Respons Server:' -ForegroundColor Green; $res | ConvertTo-Json -Depth 6 } catch { Write-Host ('[GAGAL] Tidak dapat memanggil ' + $env:REQ_URL) -ForegroundColor Red; Write-Host $_.Exception.Message -ForegroundColor Yellow; Write-Host 'Pastikan Backend Spring Boot (port 8081) dan modul Peran 2 (/api/iot/*) sudah aktif.' -ForegroundColor DarkGray; exit 1 }"
 exit /b %ERRORLEVEL%
 
 :SELESAI
