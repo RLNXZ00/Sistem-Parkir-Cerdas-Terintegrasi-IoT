@@ -530,10 +530,12 @@ public class DeteksiPlatService
         }
         String endpoint = baseUrl + "/api/alpr/scan";
 
-        // Membentuk payload JSON untuk dikirim ke Edge ALPR Microservice di laptop
-        String jsonPayload = String.format("{\"gerbang\":\"%s\",\"jenis\":\"%s\",\"timeout\":15}",
+        // Membentuk payload JSON untuk dikirim ke Edge ALPR Microservice di laptop dengan timeout dinamis sesuai konfigurasi
+        int timeoutDetikAlpr = Math.max(15, (alprTimeoutMs - 5000) / 1000);
+        String jsonPayload = String.format("{\"gerbang\":\"%s\",\"jenis\":\"%s\",\"timeout\":%d}",
                 gerbang != null ? gerbang.toUpperCase() : "MASUK",
-                jenisKendaraan != null ? jenisKendaraan.name() : "MOBIL");
+                jenisKendaraan != null ? jenisKendaraan.name() : "MOBIL",
+                timeoutDetikAlpr);
 
         try
         {
@@ -593,7 +595,7 @@ public class DeteksiPlatService
             }
             else if (response.statusCode() == 408)
             {
-                return Map.of("status", "TIMEOUT", "gerbang", gerbang != null ? gerbang : "MASUK", "pesan", "Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop.");
+                return Map.of("status", "TIMEOUT", "gerbang", gerbang != null ? gerbang : "MASUK", "pesan", "Waktu pemindaian kamera habis (" + timeoutDetikAlpr + " detik). Plat nomor tidak terdeteksi oleh webcam laptop.");
             }
             else
             {
