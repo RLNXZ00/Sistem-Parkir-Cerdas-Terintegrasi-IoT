@@ -15,9 +15,12 @@ Peran Komponen:
   - Terintegrasi dengan Central Server (Spring Boot PC port 8081)
 
 Endpoints REST API:
-  - GET  /health          : Status kesiapan layanan & model AI
-  - POST /api/alpr/scan   : Pemicu on-demand pemindaian plat (Masuk / Keluar)
-  - POST /api/alpr/stop   : Pembatalan paksa proses pemindaian aktif
+  - GET  /health               : Status kesiapan layanan, kamera aktif & model AI
+  - GET  /api/alpr/status      : Status lengkap microservice ALPR & kamera aktif
+  - GET  /api/alpr/video_feed  : Siaran langsung MJPEG dari kamera gerbang untuk Dashboard Web
+  - GET  /api/alpr/frame       : Cuplikan gambar JPEG terbaru dari kamera gerbang
+  - POST /api/alpr/scan        : Pemicu on-demand pemindaian plat (Masuk / Keluar)
+  - POST /api/alpr/stop        : Pembatalan paksa proses pemindaian aktif
 =============================================================================
 """
 
@@ -268,6 +271,67 @@ class AlprMicroserviceEngine:
         self.last_detection_result = None
         self.scan_event = threading.Event()
         self.camera_active = False
+        # Status koneksi fisik kamera dan buffer frame JPEG untuk streaming ke Dashboard Web
+        self.camera_open = False
+        self.frame_lock = threading.Lock()
+        self.latest_jpeg_bytes = None
+        self.latest_frame_time = 0.0
+
+    def get_active_camera_id(self):
+        """Memetakan posisi gerbang dan jenis kendaraan aktif ke ID kamera ANPR (misal PG-IN-MOB)."""
+        arah_kode = "OUT" if str(self.active_gate).upper() == "KELUAR" else "IN"
+        jenis_kode = "MOT" if str(self.active_vehicle_type).upper() == "MOTOR" else "MOB"
+        return f"PG-{arah_kode}-{jenis_kode}"
+
+    def update_stream_frame(self, frame_bgr, quality=75):
+        """Mengodekan frame OpenCV terbaru ke format JPEG terkompresi untuk siaran langsung MJPEG."""
+        try:
+            # Perkecil dimensi frame stream maksimal lebar 854px agar hemat bandwidth dan tetap mulus
+            h, w = frame_bgr.shape[:2]
+            if w > 854:
+                scale = 854.0 / float(w)
+                stream_frame = cv2.resize(frame_bgr, (854, int(h * scale)), interpolation=cv2.INTER_AREA)
+            else:
+                stream_frame = frame_bgr
+
+            # Encode citra BGR menjadi byte JPEG
+            ok, encoded = cv2.imencode('.jpg', stream_frame, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+            if ok:
+                with self.frame_lock:
+                    self.latest_jpeg_bytes = encoded.tobytes()
+                    self.latest_frame_time = time.time()
+        except Exception:
+            pass
+
+    def get_latest_jpeg(self):
+        """Mengambil salinan aman byte JPEG frame terakhir beserta timestamp pembaruannya."""
+        with self.frame_lock:
+            return self.latest_jpeg_bytes, self.latest_frame_time
+
+    def get_status_payload(self):
+        """Menyusun payload JSON status operasional microservice ALPR dan kamera aktif."""
+        with self.state_lock:
+            last_det = None
+            if self.last_detection_result is not None:
+                last_det = {
+                    "platNomor": self.last_detection_result.get("platNomor"),
+                    "formatted": self.last_detection_result.get("formatted"),
+                    "confidence": self.last_detection_result.get("confidence"),
+                    "timestamp": self.last_detection_result.get("timestamp")
+                }
+            return {
+                "status": "ONLINE",
+                "service": "SPCT IoT - Edge ALPR Microservice",
+                "state": self.current_state,
+                "cameraOpen": self.camera_open,
+                "activeGate": self.active_gate,
+                "activeVehicleType": self.active_vehicle_type,
+                "activeCameraId": self.get_active_camera_id(),
+                "device": self.device.upper(),
+                "simulationMode": self.is_simulation_mode,
+                "lastDetection": last_det,
+                "timestamp": datetime.now().isoformat()
+            }
 
     def is_ready(self):
         """Memeriksa kesiapan operasional mesin AI."""
@@ -418,21 +482,62 @@ class AlprHttpHandler(BaseHTTPRequestHandler):
         self._set_cors_headers(200)
 
     def do_GET(self):
-        """Menangani permintaan HTTP GET (Status dan Health Check)."""
+        """Menangani permintaan HTTP GET (Status, Health Check, Snapshot JPEG, dan Live MJPEG Stream)."""
         parsed_url = urllib.parse.urlparse(self.path)
         path = parsed_url.path
 
         if path in ["/health", "/api/alpr/status", "/"]:
-            res = {
-                "status": "ONLINE",
-                "service": "SPCT IoT - Edge ALPR Microservice",
-                "state": ALPR_ENGINE.current_state,
-                "device": ALPR_ENGINE.device.upper(),
-                "simulationMode": ALPR_ENGINE.is_simulation_mode,
-                "timestamp": datetime.now().isoformat()
-            }
+            res = ALPR_ENGINE.get_status_payload()
             self._set_cors_headers(200)
             self.wfile.write(json.dumps(res, indent=2).encode('utf-8'))
+
+        elif path == "/api/alpr/frame":
+            # Mengembalikan satu frame JPEG terbaru sebagai snapshot kamera gerbang
+            jpeg_bytes, _ = ALPR_ENGINE.get_latest_jpeg()
+            if jpeg_bytes is None:
+                self._set_cors_headers(503)
+                self.wfile.write(json.dumps({"error": "Frame kamera belum tersedia"}).encode('utf-8'))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(jpeg_bytes)))
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            try:
+                self.wfile.write(jpeg_bytes)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass
+
+        elif path == "/api/alpr/video_feed":
+            # Mengalirkan video MJPEG secara real-time untuk ditampilkan di menu Operasional Gerbang Dashboard
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+
+            last_sent_time = 0.0
+            try:
+                while True:
+                    jpeg_bytes, frame_time = ALPR_ENGINE.get_latest_jpeg()
+                    if jpeg_bytes is not None and frame_time != last_sent_time:
+                        last_sent_time = frame_time
+                        header = (
+                            b"--frame\r\n"
+                            b"Content-Type: image/jpeg\r\n"
+                            + f"Content-Length: {len(jpeg_bytes)}\r\n\r\n".encode("ascii")
+                        )
+                        self.wfile.write(header)
+                        self.wfile.write(jpeg_bytes)
+                        self.wfile.write(b"\r\n")
+                        self.wfile.flush()
+                    time.sleep(0.06)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                # Klien browser menutup tab atau memutus koneksi stream secara normal
+                pass
+
         else:
             self._set_cors_headers(404)
             self.wfile.write(json.dumps({"error": "Endpoint tidak ditemukan"}).encode('utf-8'))
@@ -497,6 +602,10 @@ def opencv_camera_worker():
     cap = cv2.VideoCapture(cam_index, cv2.CAP_DSHOW) if sys.platform.startswith('win') else cv2.VideoCapture(cam_index)
 
     is_cam_open = cap.isOpened()
+    # Catat status keterbukaan kamera fisik pada engine ALPR agar dapat dipantau oleh Dashboard Web
+    with ALPR_ENGINE.state_lock:
+        ALPR_ENGINE.camera_open = is_cam_open
+        ALPR_ENGINE.camera_active = is_cam_open
     if not is_cam_open:
         print(f"[CAMERA INFO] Webcam index {cam_index} tidak dapat dibuka (mungkin tanpa webcam fisik atau sedang dipakai).")
         print("  -> Microservice tetap aktif dan beralih ke Canvas Simulasi Virtual.")
@@ -512,6 +621,7 @@ def opencv_camera_worker():
         cv2.resizeWindow(window_name, 960, 540)
 
     prev_time = time.time()
+    last_stream_encode_time = 0.0
     frame_count = 0
     cached_detections = []
     success_hold_until = 0
@@ -520,7 +630,8 @@ def opencv_camera_worker():
 
     print("=" * 65)
     print("🚀 EDGE ALPR MICROSERVICE AKTIF & SIAP MENERIMA PERMINTAAN!")
-    print(f"   REST API Server: http://{APP_CONFIG['server_host']}:{APP_CONFIG['server_port']}")
+    print(f"   REST API Server : http://{APP_CONFIG['server_host']}:{APP_CONFIG['server_port']}")
+    print(f"   Live Video Feed : http://{APP_CONFIG['server_host']}:{APP_CONFIG['server_port']}/api/alpr/video_feed")
     print("   Shortcut Konsol:")
     print("     [SPACE] : Simulasi pemicu tombol tiket (Manual Trigger)")
     print("     [F]     : Balik Orientasi Kamera (Flip)")
@@ -699,6 +810,11 @@ def opencv_camera_worker():
                 cv2.putText(frame, f"Akurasi: {last_res['confidence']*100:.0f}% | {last_res['timestamp']}",
                             (card_x + 15, card_y + 80), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (180, 180, 180), 1, cv2.LINE_AA)
 
+            # Perbarui buffer frame JPEG live stream maksimal ~15 FPS untuk menghemat CPU
+            if cur_time - last_stream_encode_time >= 0.065:
+                ALPR_ENGINE.update_stream_frame(frame)
+                last_stream_encode_time = cur_time
+
             if show_window:
                 cv2.imshow(window_name, frame)
 
@@ -718,6 +834,10 @@ def opencv_camera_worker():
                 print(f"[CAMERA] Flip mode diubah ke: {flip_mode}")
 
     finally:
+        # Tandai kamera tidak lagi aktif saat worker dihentikan
+        with ALPR_ENGINE.state_lock:
+            ALPR_ENGINE.camera_open = False
+            ALPR_ENGINE.camera_active = False
         cap.release()
         cv2.destroyAllWindows()
         print("[CAMERA] Kamera berhasil dilepas.")

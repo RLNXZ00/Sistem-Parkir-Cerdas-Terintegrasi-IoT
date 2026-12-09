@@ -235,6 +235,19 @@ public class DeteksiPlatController
     }
 
     // =====================================================================
+    // Endpoint GET: Memeriksa Status Koneksi & Alamat Live Stream Edge ALPR
+    // =====================================================================
+
+    // Method GET getAlprStatus untuk menyajikan status aktif dan URL stream MJPEG kamera gerbang ke Dashboard Web
+    @GetMapping("/alpr-status")
+    public ResponseEntity<Map<String, Object>> getAlprStatus(
+        @RequestParam(required = false) String laptopUrl) // Parameter opsional alamat IP Edge ALPR laptop
+    {
+        // Memanggil layanan cekStatusMicroserviceAlpr dan mengembalikan respons HTTP 200 OK
+        return ResponseEntity.ok(deteksiPlatService.cekStatusMicroserviceAlpr(laptopUrl));
+    }
+
+    // =====================================================================
     // Endpoint GET: Mengambil riwayat log deteksi plat
     // =====================================================================
 

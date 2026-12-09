@@ -12,6 +12,8 @@ import com.spct.model.*;
 import com.spct.repository.DataKendaraanRepository;
 // Import repositori KameraAnprRepository dari package repository
 import com.spct.repository.KameraAnprRepository;
+// Import repositori LogDeteksiPlatRepository dari package repository
+import com.spct.repository.LogDeteksiPlatRepository;
 // Import repositori PembayaranRepository dari package repository
 import com.spct.repository.PembayaranRepository;
 // Import repositori SlotParkirRepository dari package repository
@@ -36,6 +38,8 @@ import java.math.BigDecimal;
 import java.time.Duration;
 // Import tipe data waktu LocalDateTime java
 import java.time.LocalDateTime;
+// Import koleksi LinkedHashMap dari java util untuk respons JSON terurut
+import java.util.LinkedHashMap;
 // Import koleksi List dari java util
 import java.util.List;
 // Import koleksi Map dari java util
@@ -85,6 +89,10 @@ public class DeteksiPlatService
     // Injeksi otomatis dependensi KameraAnprRepository
     @Autowired
     private KameraAnprRepository kameraAnprRepository; // Deklarasi atribut kameraAnprRepository
+
+    // Injeksi otomatis dependensi LogDeteksiPlatRepository untuk mencatat riwayat pembacaan plat ke database
+    @Autowired
+    private LogDeteksiPlatRepository logDeteksiPlatRepository; // Deklarasi atribut logDeteksiPlatRepository
 
     // Injeksi alamat URL Edge ALPR Microservice dari application.properties
     @Value("${alpr.microservice.url:http://127.0.0.1:5001}")
@@ -137,6 +145,8 @@ public class DeteksiPlatService
         // Jika nilai confidence score di bawah batas ambang 70%, maka:
         if (confidenceScore < CONFIDENCE_THRESHOLD)
         {
+            // Catat log deteksi gagal pada kamera gerbang masuk terkait untuk Activity Stream Dashboard
+            catatLogDeteksiPlat("MASUK", jenisKendaraan, "GAGAL", confidenceScore, null);
             // Kembalikan DTO dengan status peringatan CONFIDENCE_RENDAH untuk validasi manual petugas
             return new HasilDeteksiMasukDto(
                 "CONFIDENCE_RENDAH", // Status peringatan
@@ -213,6 +223,9 @@ public class DeteksiPlatService
         TransaksiParkir transaksiParkir = new TransaksiParkir(kendaraan, slotYangDipilih);
         // Menyimpan data tiket transaksi parkir baru ke database
         TransaksiParkir transaksiTersimpan = transaksiParkirRepository.save(transaksiParkir);
+
+        // Catat log deteksi plat berhasil pada kamera gerbang masuk agar tampil pada Operasional Gerbang
+        catatLogDeteksiPlat("MASUK", jenisKendaraan, "BERHASIL", confidenceScore, kendaraan);
 
         // Mengembalikan objek DTO HasilDeteksiMasukDto lengkap ke terminal Kiosk
         return new HasilDeteksiMasukDto(
@@ -414,6 +427,9 @@ public class DeteksiPlatService
             transaksiPembayaranService.bebaskanSlotParkir(transaksi); // Lepaskan slot parkir menjadi KOSONG
             transaksiParkirRepository.save(transaksi); // Simpan pembaruan transaksi ke database
 
+            // Catat log deteksi plat berhasil pada kamera gerbang keluar untuk periode bebas tarif
+            catatLogDeteksiPlat("KELUAR", transaksi.getKendaraan().getJenisKendaraan(), "BERHASIL", 1.0, transaksi.getKendaraan());
+
             // Kembalikan respons sukses bebas tarif grace period beserta ID slot yang dibebaskan
             return new HasilDeteksiKeluarDto("SUKSES", platNomor, waktuMasuk, waktuKeluar, hours, BigDecimal.ZERO, "Gratis (Grace Period ≤ 10 menit). Silakan keluar.", idSlotDibebaskan);
         }
@@ -438,11 +454,16 @@ public class DeteksiPlatService
             pembayaran.setWaktuPembayaran(waktuKeluar); // Waktu pembayaran sukses
             pembayaranRepository.save(pembayaran); // Simpan record pembayaran ke database
 
+            // Catat log deteksi plat berhasil pada kamera gerbang keluar
+            catatLogDeteksiPlat("KELUAR", transaksi.getKendaraan().getJenisKendaraan(), "BERHASIL", 1.0, transaksi.getKendaraan());
+
             // Kembalikan DTO SUKSES keluar gerbang beserta slot yang dibebaskan
             return new HasilDeteksiKeluarDto("SUKSES", platNomor, waktuMasuk, waktuKeluar, hours, totalBiaya, "Pembayaran berhasil. Silakan keluar.", idSlotDibebaskan);
         } 
         else // Jika saldo e-wallet kurang dari total biaya tagihan, maka:
         {
+            // Catat log deteksi gerbang keluar berstatus GAGAL (saldo kurang) agar disorot pada Dashboard
+            catatLogDeteksiPlat("KELUAR", transaksi.getKendaraan().getJenisKendaraan(), "GAGAL", 1.0, transaksi.getKendaraan());
             // Kembalikan DTO peringatan status SALDO_KURANG
             return new HasilDeteksiKeluarDto("SALDO_KURANG", platNomor, waktuMasuk, waktuKeluar, hours, totalBiaya, "Saldo E-Wallet tidak mencukupi.", idSlotDibebaskan);
         }
@@ -588,6 +609,112 @@ public class DeteksiPlatService
                 "pesan", "Terjadi kesalahan saat memicu kamera ALPR: " + ex.getMessage()
             );
         }
+    }
+
+    // =====================================================================
+    // Method Helper: Pencatatan Log Deteksi Plat & Cek Status Live ALPR
+    // =====================================================================
+
+    // Method helper catatLogDeteksiPlat untuk menyimpan rekam jejak pembacaan plat ke tabel log_deteksi_plat
+    private void catatLogDeteksiPlat(String arah, JenisKendaraan jenisKendaraan, String hasilDeteksi, double confidenceScore, DataKendaraan kendaraan)
+    {
+        try
+        {
+            // Menentukan ID kamera ANPR berdasarkan arah gerbang (IN/OUT) dan tipe kendaraan (MOB/MOT)
+            String arahKode = "KELUAR".equalsIgnoreCase(arah) ? "OUT" : "IN";
+            String jenisKode = (jenisKendaraan == JenisKendaraan.MOTOR) ? "MOT" : "MOB";
+            String targetIdKamera = "PG-" + arahKode + "-" + jenisKode;
+
+            // Mencari entitas master kamera di basis data
+            Optional<KameraAnpr> kameraOpt = kameraAnprRepository.findById(targetIdKamera);
+            // Jika entitas kamera ditemukan, simpan rekaman LogDeteksiPlat baru
+            if (kameraOpt.isPresent())
+            {
+                // Batasi rentang nilai confidence pada 0.0 s.d. 1.0 agar aman terhadap presisi kolom desimal
+                double clampedConf = Math.max(0.0, Math.min(1.0, confidenceScore));
+                LogDeteksiPlat logBaru = new LogDeteksiPlat(
+                    kameraOpt.get(), // Objek kamera asal
+                    "KELUAR".equalsIgnoreCase(arah) ? "KELUAR" : "MASUK", // Arah pergerakan kendaraan
+                    hasilDeteksi, // Status BERHASIL atau GAGAL
+                    BigDecimal.valueOf(clampedConf), // Skor keyakinan OCR
+                    kendaraan // Referensi data kendaraan (opsional jika gagal)
+                );
+                logDeteksiPlatRepository.save(logBaru); // Simpan entitas log ke PostgreSQL
+            }
+        }
+        catch (Exception ex)
+        {
+            // Catat peringatan di konsol tanpa menggagalkan transaksi utama gerbang
+            System.err.println("[LOG DETEKSI] Gagal menyimpan log deteksi plat: " + ex.getMessage());
+        }
+    }
+
+    // Method cekStatusMicroserviceAlpr untuk memeriksa status hidup dan URL siaran langsung Edge ALPR Microservice
+    public Map<String, Object> cekStatusMicroserviceAlpr(String laptopUrlOverride)
+    {
+        // Menentukan alamat base URL target dari parameter override atau konfigurasi application.properties
+        String baseUrl = (laptopUrlOverride != null && !laptopUrlOverride.isBlank()) ? laptopUrlOverride.trim() : alprMicroserviceUrl;
+        // Menghapus garis miring penutup di akhir URL agar penggabungan path bersih
+        if (baseUrl.endsWith("/"))
+        {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+
+        // Menyiapkan map respons JSON terurut untuk informasi koneksi dan alamat stream kamera
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("alprBaseUrl", baseUrl); // Alamat dasar microservice ALPR
+        result.put("streamUrl", baseUrl + "/api/alpr/video_feed"); // Alamat endpoint MJPEG live video stream
+        result.put("snapshotUrl", baseUrl + "/api/alpr/frame"); // Alamat endpoint snapshot JPEG terbaru
+
+        try
+        {
+            // Membangun HttpClient ringan dengan batas waktu koneksi singkat (1.5 detik) agar dashboard tidak lag
+            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(1500))
+                .build();
+
+            // Membangun request HTTP GET ke endpoint status Edge ALPR Microservice
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
+                .uri(java.net.URI.create(baseUrl + "/api/alpr/status"))
+                .timeout(Duration.ofMillis(1500))
+                .GET()
+                .build();
+
+            // Mengirimkan permintaan status secara sinkron
+            java.net.http.HttpResponse<String> response = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+
+            // Jika microservice merespons HTTP 200 OK, ekstrak seluruh informasi status kamera
+            if (response.statusCode() == 200)
+            {
+                ObjectMapper mapper = new ObjectMapper();
+                @SuppressWarnings("unchecked")
+                Map<String, Object> alprData = mapper.readValue(response.body(), Map.class);
+
+                result.put("online", true); // Menandai layanan microservice ALPR sedang aktif/menyala
+                result.put("cameraOpen", Boolean.TRUE.equals(alprData.get("cameraOpen"))); // Status keterbukaan webcam fisik
+                result.put("state", alprData.getOrDefault("state", "STANDBY")); // State aktif (STANDBY/SCANNING/SUCCESS/TIMEOUT)
+                result.put("activeCameraId", alprData.getOrDefault("activeCameraId", "PG-IN-MOB")); // ID kamera yang sedang aktif
+                result.put("activeGate", alprData.getOrDefault("activeGate", "MASUK")); // Arah gerbang aktif
+                result.put("activeVehicleType", alprData.getOrDefault("activeVehicleType", "MOBIL")); // Tipe kendaraan aktif
+                result.put("device", alprData.getOrDefault("device", "CPU")); // Perangkat komputasi AI (CPU/CUDA)
+                result.put("simulationMode", Boolean.TRUE.equals(alprData.get("simulationMode"))); // Mode simulasi AI
+                result.put("lastDetection", alprData.get("lastDetection")); // Data plat terakhir dari kamera
+                result.put("timestamp", alprData.get("timestamp")); // Stempel waktu status microservice
+                return result;
+            }
+        }
+        catch (Exception ignored)
+        {
+            // Microservice tidak menyala atau sedang tidak dapat dijangkau
+        }
+
+        // Mengisi payload cadangan saat layanan kamera Edge ALPR sedang mati/offline
+        result.put("online", false);
+        result.put("cameraOpen", false);
+        result.put("state", "OFFLINE");
+        result.put("activeCameraId", null);
+        result.put("pesan", "Edge ALPR Microservice tidak terjangkau di " + baseUrl);
+        return result;
     }
 
     // =====================================================================
