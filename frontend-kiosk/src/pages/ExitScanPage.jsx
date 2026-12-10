@@ -208,8 +208,10 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const [iotPaymentError, setIotPaymentError] = useState(null);
   // State pesan sukses sesaat sebelum pindah ke halaman /exit/success setelah palang servo terbuka
   const [iotPaymentSuccess, setIotPaymentSuccess] = useState(null);
-  // Referensi ID sesi pembayaran yang sudah lunas agar modal tidak muncul ulang sebelum polling berikutnya selesai
+  // Referensi ID sesi pembayaran yang sudah lunas agar panel tidak muncul ulang sebelum polling berikutnya selesai
   const completedSessionIdRef = useRef(null);
+  // Referensi ID sesi keluar yang dibatalkan via tombol Scan Ulang agar tidak otomatis terbuka kembali
+  const dismissedSessionIdRef = useRef(null);
   // Referensi ID sesi keluar terakhir yang aktif untuk mendeteksi pergantian sesi baru
   const activeSessionIdRef = useRef(null);
   // Referensi penanda bahwa state isScanning di gerbang keluar sedang dipicu oleh tombol fisik ESP32
@@ -321,19 +323,31 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Abaikan sesi yang baru saja diselesaikan pembayarannya oleh pengguna
-        if (data.sessionId && data.sessionId === completedSessionIdRef.current) {
+        // Abaikan sesi yang baru saja diselesaikan atau dibatalkan via Scan Ulang oleh pengguna
+        if (
+          data.sessionId &&
+          (data.sessionId === completedSessionIdRef.current || data.sessionId === dismissedSessionIdRef.current)
+        ) {
           return;
         }
 
-        // Jika muncul sessionId baru, reset status error pembayaran dan atur ulang tab default
+        // Jika muncul sessionId baru dari tombol fisik gerbang keluar, langsung tampilkan panel 'Simulasi Exit'
         if (data.sessionId && data.sessionId !== activeSessionIdRef.current) {
           activeSessionIdRef.current = data.sessionId;
+          setErrorMsg(null);
           setIotPaymentError(null);
           setIotPaymentSuccess(null);
+          setScanMode('ALPR');
+          setDetectedPlate({
+            platNomor: data.platNomor,
+            idSlot: data.idSlot || null,
+            sessionId: data.sessionId,
+            gate: data.gate || (isMotor ? 4 : 3),
+            fromIotDiorama: true,
+          });
         }
 
-        // Simpan data sesi keluar aktif untuk ditampilkan pada modal pembayaran Card Reader / QRIS
+        // Simpan data sesi keluar aktif untuk referensi pembayaran
         setPendingExit(data);
       } catch {
         // Abaikan kesalahan jaringan sementara saat polling background
@@ -574,26 +588,50 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     const saldoNumerik = parseSaldoRupiah(saldo);
 
     try {
-      const response = await fetch('/api/gate/keluar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          platNomor: detectedPlate.platNomor,
-          jenisKendaraan: jenis,
-          saldoEwallet: saldoNumerik,
-          durasiMenit: Number(durasiSimulasi)
-        })
-      });
+      let response;
+      let data = null;
+      const gunakanConfirmIot = isIotDiorama && Boolean(detectedPlate.sessionId);
 
-      const data = await response.json().catch(() => null);
+      if (gunakanConfirmIot) {
+        response = await fetch('/api/iot/confirm-exit-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: detectedPlate.sessionId,
+            metodePembayaran: 'ETOLL_MANDIRI',
+            saldoEwallet: saldoNumerik,
+            durasiMenit: Number(durasiSimulasi),
+          }),
+        });
+        data = await response.json().catch(() => null);
+      }
+
+      // Fallback ke /api/gate/keluar apabila tidak ada sesi tombol fisik aktif atau sesi sudah kedaluwarsa
+      if (!gunakanConfirmIot || data?.status === 'TIDAK_ADA_SESI' || data?.status === 'SESI_KEDALUWARSA') {
+        response = await fetch('/api/gate/keluar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            platNomor: detectedPlate.platNomor,
+            jenisKendaraan: jenis,
+            saldoEwallet: saldoNumerik,
+            durasiMenit: Number(durasiSimulasi)
+          })
+        });
+        data = await response.json().catch(() => null);
+      }
+
       console.log('[EXIT CHECKOUT RESPONSE]', detectedPlate, data);
 
       // Tangani transaksi gagal saldo kurang (HTTP 402 / status SALDO_KURANG / saldo lebih kecil dari total tagihan)
-      const tagihanAktual = data?.totalBiaya !== undefined ? Number(data.totalBiaya) : 0;
+      const tagihanAktual = Number(data?.totalBiaya ?? data?.nominalTagihan ?? 0);
       if (response.status === 402 || data?.status === 'SALDO_KURANG' || (tagihanAktual > 0 && saldoNumerik < tagihanAktual)) {
         navigate('/exit/failed', {
           state: {
-            data,
+            data: {
+              ...data,
+              totalBiaya: tagihanAktual,
+            },
             jenisKendaraan: jenis,
             detectedPlate,
             saldo: saldoNumerik,
@@ -609,7 +647,19 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         return;
       }
 
-      navigate('/exit/success', { state: { data, jenisKendaraan: jenis } });
+      if (detectedPlate.sessionId) {
+        completedSessionIdRef.current = detectedPlate.sessionId;
+      }
+      navigate('/exit/success', {
+        state: {
+          data: {
+            ...data,
+            totalBiaya: data?.totalBiaya ?? data?.nominalTagihan ?? 0,
+          },
+          jenisKendaraan: jenis,
+          fromIotDiorama: Boolean(detectedPlate.fromIotDiorama),
+        }
+      });
     } catch (err) {
       console.error('Gagal memproses pembayaran keluar:', err);
       setErrorMsg('Koneksi ke Server SPCT Gagal.');
@@ -938,7 +988,11 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 <button
                   type="button"
                   onClick={() => {
+                    if (detectedPlate?.sessionId) {
+                      dismissedSessionIdRef.current = detectedPlate.sessionId;
+                    }
                     setDetectedPlate(null);
+                    setPendingExit(null);
                     setErrorMsg(null);
                   }}
                   disabled={isSubmittingExit}
@@ -1049,7 +1103,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   {isScanning
                     ? 'Memindai plat nomor kendaraan di depan kamera'
                     : isIotDiorama
-                      ? 'Tekan Push Button keluar pada Diorama ESP32 untuk memunculkan layar pembayaran Card Reader / QRIS'
+                      ? 'Tekan Push Button keluar pada Diorama ESP32 untuk memindai plat dan menampilkan Simulasi Exit'
                       : 'Posisikan kendaraan di gerbang keluar untuk validasi pembayaran'}
                 </p>
               </div>
@@ -1101,8 +1155,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         </div>
       </main>
 
-      {/* Modal Pembayaran Interaktif Kiosk Keluar Diorama IoT (Card Reader / E-Toll & QRIS) */}
-      {isIotDiorama && pendingExit && pendingExit.active && (
+      {/* Modal Pembayaran Interaktif Kiosk Keluar Diorama IoT hanya tampil bila panel Simulasi Exit tidak aktif */}
+      {false && isIotDiorama && pendingExit && pendingExit.active && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="kiosk-surface relative rounded-3xl p-6 sm:p-7 w-full max-w-lg text-slate-100 max-h-[92vh] overflow-y-auto">
             {/* Garis aksen bercahaya di bagian atas modal pembayaran */}
