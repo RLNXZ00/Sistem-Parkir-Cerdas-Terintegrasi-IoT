@@ -2,15 +2,22 @@
 import { useState, useEffect } from 'react';
 // Import hook useNavigate dari react-router-dom untuk perpindahan antar halaman
 import { useNavigate } from 'react-router-dom';
+// Import ikon Lucide profesional untuk form login
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, LogIn, User } from 'lucide-react';
 // Import komponen AuthBrand untuk identitas visual logo SPCT
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki halaman autentikasi
 import AuthFooter from '../components/AuthFooter';
+// Import komponen AuthThemeToggle untuk beralih antara mode gelap dan terang di portal tamu
+import AuthThemeToggle from '../components/AuthThemeToggle';
 // Import utilitas preferensi per akun agar tema dan bahasa tiap akun terisolasi
-import { applyThemeToDocument, notifyUserSessionChanged } from '../utils/userPreferences';
+import { notifyUserSessionChanged, syncCurrentUserTheme } from '../utils/userPreferences';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
+// Mendefinisikan alamat dasar server backend Spring Boot (gunakan proxy Vite '/api' saat berjalan di HTTPS)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
 
 // Deklarasi fungsi komponen publik LoginPage untuk antarmuka masuk akun petugas atau manajer
 export default function LoginPage() {
@@ -27,9 +34,9 @@ export default function LoginPage() {
   // Inisialisasi fungsi navigate menggunakan hook useNavigate
   const navigate = useNavigate();
 
-  // Memastikan halaman login selalu menggunakan tampilan bawaan tanpa terbawa tema akun lain sebelumnya
+  // Menyinkronkan tema portal autentikasi dari kunci tamu terisolasi tanpa membawa tema akun lain
   useEffect(() => {
-    applyThemeToDocument('dark');
+    syncCurrentUserTheme(null, '/');
   }, []);
 
   // Deklarasi fungsi asinkron handleSubmit untuk memvalidasi dan mengirim kredensial login ke backend
@@ -88,29 +95,41 @@ export default function LoginPage() {
   // Mengembalikan elemen antarmuka JSX halaman autentikasi masuk (Login)
   return (
     // Wadah utama layar penuh dengan tata letak vertikal responsif
-    <div className="min-h-screen bg-[#0b0f13] text-[#dee3e8] auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative">
+    <div className="min-h-screen auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative overflow-hidden">
+      {/* Lapisan kisi arsitektural tipis di latar belakang */}
+      <div className="pointer-events-none absolute inset-0 auth-grid-overlay" aria-hidden="true" />
+
+      {/* Pengalih mode gelap/terang khusus halaman tamu */}
+      <AuthThemeToggle />
+
       {/* Area tengah pembungkus kartu login */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10 sm:p-6">
         {/* Komponen logo dan header merek bersama SPCT */}
         <AuthBrand />
 
         {/* Kontainer utama kartu otentikasi */}
-        <main className="w-full max-w-[450px]">
-          <div className="bg-[#161c22] border border-[#2b3540] auth-card rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col gap-6 transition-colors duration-200">
+        <main className="w-full max-w-[420px]">
+          <div className="auth-card border rounded-2xl p-6 sm:p-8 flex flex-col gap-6 transition-colors duration-200">
 
             {/* Bagian judul selamat datang dan petunjuk pengisian */}
-            <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-bold tracking-tight text-white auth-title">Selamat Datang</h1>
-              <p className="text-xs text-[#9bb0c1] auth-subtitle leading-relaxed">
-                Masukkan username atau NIP Anda untuk mengakses Sistem Parkir Cerdas Terintegrasi IoT.
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-[22px] font-semibold tracking-tight auth-title">
+                Selamat Datang
+              </h1>
+              <p className="text-[13px] auth-subtitle leading-relaxed">
+                Masukkan username atau NIP terdaftar untuk mengakses Sistem Parkir Cerdas Terintegrasi IoT.
               </p>
             </div>
 
             {/* Tampilan spanduk pesan galat jika login gagal */}
             {error && (
-              <div className="flex items-center gap-2 bg-red-950/40 border border-red-700/50 auth-error-banner rounded-lg px-4 py-3 text-sm text-red-400 font-mono">
-                <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
-                {error}
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex items-start gap-2.5 border auth-error-banner rounded-lg px-3.5 py-3 text-[13px] leading-snug"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
+                <span>{error}</span>
               </div>
             )}
 
@@ -119,61 +138,74 @@ export default function LoginPage() {
 
               {/* Kolom isian Username atau Nomor Induk Pegawai (NIP) */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between items-center">
-                  <label className="text-sm font-semibold text-[#bcc8d1] auth-label uppercase tracking-wider font-mono flex items-center gap-1.5" htmlFor="username">
-                    <span className="material-symbols-outlined text-[16px] text-[#7ad0ff]">badge</span>
-                    Username / NIP
-                  </label>
-                  <span className="text-[11px] font-mono text-[#7ad0ff]">Username atau NIP</span>
-                </div>
-                <div className="relative">
+                <label className="text-[13px] font-medium auth-label" htmlFor="username">
+                  Username atau NIP
+                </label>
+                <div className="relative group">
+                  <User
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   <input
                     id="username"
+                    name="username"
                     type="text"
-                    placeholder="Masukkan Username atau NIP"
+                    autoComplete="username"
+                    spellCheck={false}
+                    placeholder="Masukkan username atau NIP…"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
-                    className="w-full bg-[#0e1418] border border-[#2b3540] hover:border-[#3d4c5c] focus:border-[#7ad0ff] auth-input rounded-lg px-4 py-3 text-white placeholder-[#5d6f80] focus:outline-none font-mono text-sm transition-colors"
+                    className="w-full h-11 auth-input border rounded-lg pl-10 pr-3.5 text-sm transition-colors"
                   />
                 </div>
               </div>
 
               {/* Kolom isian Kata Sandi (Password) */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between items-center">
-                  <label className="text-sm font-semibold text-[#bcc8d1] auth-label uppercase tracking-wider font-mono flex items-center gap-1.5" htmlFor="password">
-                    <span className="material-symbols-outlined text-[16px] text-[#ffd700]">lock</span>
-                    Password
+                <div className="flex justify-between items-center gap-2">
+                  <label className="text-[13px] font-medium auth-label" htmlFor="password">
+                    Kata Sandi
                   </label>
                   {/* Tombol navigasi lupa kata sandi */}
                   <button
                     type="button"
                     onClick={() => navigate('/reset-password')}
-                    className="text-sm text-[#7ad0ff] hover:text-primary transition-colors font-semibold"
+                    className="text-xs font-medium auth-link rounded px-1 -mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
                   >
-                    Forgot Password?
+                    Lupa kata sandi?
                   </button>
                 </div>
-                <div className="relative">
+                <div className="relative group">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   <input
                     id="password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    placeholder="Masukkan kata sandi…"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full bg-[#0e1418] border border-[#2b3540] hover:border-[#3d4c5c] focus:border-[#7ad0ff] auth-input rounded-lg pl-4 pr-10 py-3 text-white placeholder-[#5d6f80] focus:outline-none font-mono text-sm transition-colors"
+                    className="w-full h-11 auth-input border rounded-lg pl-10 pr-10 text-sm transition-colors"
                   />
                   {/* Tombol untuk memperlihatkan atau menyembunyikan karakter kata sandi */}
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8fa0b0] auth-icon-btn hover:text-white transition-colors focus:outline-none"
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    className="auth-icon-btn absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">
-                      {showPassword ? 'visibility_off' : 'visibility'}
-                    </span>
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -183,31 +215,32 @@ export default function LoginPage() {
                 id="btn-login"
                 type="submit"
                 disabled={isLoading}
-                className="mt-2 w-full bg-[#ea580c] hover:bg-[#c2410c] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-base py-3.5 rounded-lg flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-orange-950/30 active:scale-[0.99] cursor-pointer"
+                className="spct-btn-primary mt-2 w-full h-11 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#10161e] cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <span className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
-                    Authenticating...
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <span>Memverifikasi…</span>
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-[20px]">login</span>
-                    Sign In
+                    <LogIn className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Masuk ke Sistem</span>
                   </>
                 )}
               </button>
             </form>
 
             {/* Bagian tautan menuju halaman pendaftaran akun baru */}
-            <div className="flex items-center justify-between pt-4 border-t border-[#242e38] auth-card-header text-xs">
-              <span className="text-[#8fa0b0] auth-subtitle">Belum memiliki akun?</span>
+            <div className="flex items-center justify-between pt-4 border-t auth-card-header text-[13px]">
+              <span className="auth-subtitle">Belum memiliki akun?</span>
               <button
+                type="button"
                 onClick={() => navigate('/registrasi')}
-                className="auth-link font-semibold flex items-center gap-1 cursor-pointer"
+                className="auth-link font-medium inline-flex items-center gap-1 rounded px-1 -mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
               >
                 <span>Daftar di sini</span>
-                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           </div>

@@ -1,12 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
+:root {
+  color-scheme: dark;
+  --spct-canvas: #090d11;
+  --spct-card-bg: #10161e;
+  --spct-card-border: rgba(255, 255, 255, 0.08);
+  --spct-input-bg: #0b1016;
+  --spct-input-bg-focus: #0e141c;
+  --spct-input-border: rgba(255, 255, 255, 0.11);
+  --spct-input-text: #f1f5f9;
+  --spct-input-placeholder: #64748b;
+  --spct-autofill-bg: #0b1016;
+  --spct-autofill-text: #f1f5f9;
+  --spct-select-bg: #0f141a;
+  --spct-select-text: #f1f5f9;
+  --spct-scrollbar-thumb: rgba(148, 163, 184, 0.22);
+  --spct-scrollbar-thumb-hover: rgba(148, 163, 184, 0.38);
+}
 
+html.light-theme {
+  color-scheme: light;
+  --spct-canvas: #f6f8fa;
+  --spct-card-bg: #ffffff;
+  --spct-card-border: #e2e8f0;
+  --spct-input-bg: #ffffff;
+  --spct-input-bg-focus: #ffffff;
+  --spct-input-border: #cbd5e1;
+  --spct-input-text: #0f172a;
+  --spct-input-placeholder: #94a3b8;
+  --spct-autofill-bg: #ffffff;
+  --spct-autofill-text: #0f172a;
+  --spct-select-bg: #ffffff;
+  --spct-select-text: #0f172a;
+  --spct-scrollbar-thumb: rgba(100, 116, 139, 0.25);
+  --spct-scrollbar-thumb-hover: rgba(100, 116, 139, 0.45);
+}
+
+@layer base {
   html,
   body {
     margin: 0;
@@ -16,18 +48,77 @@
 
   body {
     overscroll-behavior: none;
-    background-color: #0b0f13;
-    color: #dee3e8;
-    font-family: 'Poppins', sans-serif;
+    background-color: var(--spct-canvas);
+    color: #e6edf3;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Menjaga angka, kode slot, dan jam tetap sejajar rapi meski menggunakan font Poppins */
-  .font-mono {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Menjaga angka, kode slot, durasi, dan waktu tetap sejajar rapi */
+  .font-mono,
+  .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Memastikan elemen <select> dan <option> terbaca kontras pada Windows dark & light mode */
+  select,
+  select option {
+    background-color: var(--spct-select-bg);
+    color: var(--spct-select-text);
+  }
+
+  /* Menjaga warna latar & teks tetap konsisten saat browser melakukan autofill (Chrome/Edge/Safari) */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--spct-autofill-bg) inset !important;
+    box-shadow: 0 0 0 1000px var(--spct-autofill-bg) inset !important;
+    -webkit-text-fill-color: var(--spct-autofill-text) !important;
+    caret-color: var(--spct-autofill-text) !important;
+    transition: background-color 99999s ease-out 0s, color 99999s ease-out 0s;
+  }
+
   ::-webkit-scrollbar {
-    display: none;
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--spct-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--spct-scrollbar-thumb-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -50,12 +141,12 @@
    DUKUNGAN TEMA CERAH (LIGHT MODE) UNTUK SPCT IoT
    =================================================================== */
 html.light-theme body {
-  background-color: #eef5f1 !important;
-  color: #1e293b !important;
+  background-color: #f6f8fa !important;
+  color: #0f172a !important;
 }
 
 html.light-theme .bg-background {
-  background-color: #eef5f1 !important;
+  background-color: #f6f8fa !important;
 }
 
 html.light-theme .bg-surface {
@@ -244,48 +335,129 @@ html.light-theme .text-system-info {
 }
 
 /* ===================================================================
-   HALAMAN AUTENTIKASI (LOGIN, REGISTRASI, RESET PASSWORD) TEMA CERAH
+   HALAMAN AUTENTIKASI (LOGIN, REGISTRASI, RESET PASSWORD) DARK & LIGHT
    =================================================================== */
+.auth-page-wrapper {
+  background-color: var(--spct-canvas);
+  color: #e6edf3;
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.09), transparent 70%);
+}
+
 html.light-theme .auth-page-wrapper {
-  background-color: #f1f5f9 !important;
-  color: #1e293b !important;
+  background-color: #f6f8fa !important;
+  color: #0f172a !important;
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.08), transparent 70%);
+}
+
+.auth-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 35%, #000 30%, transparent 100%);
+}
+
+html.light-theme .auth-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+}
+
+.auth-card {
+  background-color: #10161e;
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 24px 48px -12px rgba(0, 0, 0, 0.65);
 }
 
 html.light-theme .auth-card {
   background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.07), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 36px -10px rgba(15, 23, 42, 0.08) !important;
+}
+
+.auth-card-header {
+  border-color: rgba(255, 255, 255, 0.075);
 }
 
 html.light-theme .auth-card-header {
   border-color: #e2e8f0 !important;
 }
 
+.auth-title {
+  color: #f8fafc;
+}
+
 html.light-theme .auth-title {
   color: #0f172a !important;
+}
+
+.auth-subtitle {
+  color: #94a3b8;
 }
 
 html.light-theme .auth-subtitle {
   color: #64748b !important;
 }
 
+.auth-label {
+  color: #cbd5e1;
+}
+
 html.light-theme .auth-label {
   color: #334155 !important;
 }
 
+.auth-input {
+  background-color: var(--spct-input-bg);
+  border-color: var(--spct-input-border);
+  color: var(--spct-input-text);
+}
+
+.auth-input::placeholder {
+  color: var(--spct-input-placeholder);
+}
+
+.auth-input:hover {
+  border-color: rgba(255, 255, 255, 0.19);
+}
+
+.auth-input:focus,
+.auth-input:focus-visible {
+  background-color: var(--spct-input-bg-focus);
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  outline: none;
+}
+
 html.light-theme .auth-input {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
 }
 
-html.light-theme .auth-input:focus {
-  border-color: #0284c7 !important;
+html.light-theme .auth-input:hover {
+  border-color: #94a3b8 !important;
+}
+
+html.light-theme .auth-input:focus,
+html.light-theme .auth-input:focus-visible {
+  border-color: #059669 !important;
   background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14) !important;
+  outline: none !important;
 }
 
 html.light-theme .auth-input::placeholder {
   color: #94a3b8 !important;
+}
+
+.auth-subcard {
+  background-color: #0b1016;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 html.light-theme .auth-subcard {
@@ -297,6 +469,11 @@ html.light-theme .auth-subcard-text {
   color: #64748b !important;
 }
 
+.auth-footer-border {
+  border-color: rgba(255, 255, 255, 0.06);
+  color: #64748b;
+}
+
 html.light-theme .auth-footer-border {
   border-color: #e2e8f0 !important;
   color: #64748b !important;
@@ -305,6 +482,10 @@ html.light-theme .auth-footer-border {
 html.light-theme .auth-brand-badge {
   background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
+}
+
+.auth-brand-text {
+  color: #f8fafc;
 }
 
 html.light-theme .auth-brand-text {
@@ -336,30 +517,42 @@ html.light-theme .auth-ssl-badge .auth-ssl-text {
 html.light-theme .auth-role-badge-rs {
   background-color: #e0f2fe !important;
   border-color: #bae6fd !important;
-  color: #0284c7 !important;
+  color: #0369a1 !important;
 }
 
 html.light-theme .auth-role-badge-field {
   background-color: #ecfdf5 !important;
   border-color: #a7f3d0 !important;
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
 /* Badge & Pill Terverifikasi */
 html.light-theme .auth-verified-badge {
   background-color: #ecfdf5 !important;
   border-color: #a7f3d0 !important;
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
-/* Banner Pesan Galat (Error) pada Halaman Autentikasi Tema Cerah */
+/* Banner Pesan Galat (Error) pada Halaman Autentikasi */
+.auth-error-banner {
+  background-color: rgba(127, 29, 29, 0.25);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
 html.light-theme .auth-error-banner {
   background-color: #fef2f2 !important;
-  border-color: #fca5a5 !important;
+  border-color: #fecaca !important;
   color: #b91c1c !important;
 }
 
-/* Banner Pesan Sukses pada Halaman Autentikasi Tema Cerah */
+/* Banner Pesan Sukses pada Halaman Autentikasi */
+.auth-success-banner {
+  background-color: rgba(6, 78, 59, 0.3);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
 html.light-theme .auth-success-banner {
   background-color: #ecfdf5 !important;
   border-color: #a7f3d0 !important;
@@ -368,12 +561,20 @@ html.light-theme .auth-success-banner {
 
 /* Badge Metadata & Node Ping */
 html.light-theme .auth-meta-badge {
-  background-color: #f8fafc !important;
+  background-color: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
-  color: #64748b !important;
+  color: #475569 !important;
 }
 
 /* Tombol Ikon Interaktif (Tampil/Sembunyikan Password) */
+.auth-icon-btn {
+  color: #8b98a8;
+}
+
+.auth-icon-btn:hover {
+  color: #e2e8f0;
+}
+
 html.light-theme .auth-icon-btn {
   color: #64748b !important;
 }
@@ -382,23 +583,198 @@ html.light-theme .auth-icon-btn:hover {
   color: #0f172a !important;
 }
 
-/* Tautan Navigasi Autentikasi (Daftar di sini, Masuk di sini, Kembali ke Masuk) */
+/* Tautan Navigasi Autentikasi */
 .auth-link {
-  color: #7ad0ff;
+  color: #34d399;
   transition: color 0.15s ease, opacity 0.15s ease;
 }
 
 .auth-link:hover {
-  color: #ffffff;
+  color: #6ee7b7;
 }
 
-/* Pada tema cerah, teks tautan saat hover berubah menjadi biru tua kontras dan tidak menjadi putih */
 html.light-theme .auth-link {
-  color: #0284c7 !important;
+  color: #059669 !important;
 }
 
 html.light-theme .auth-link:hover {
+  color: #047857 !important;
+}
+
+/* ===================================================================
+   SISTEM TOMBOL STANDAR WEB MODERN (PRIMARY, SECONDARY, DANGER, OUTLINE)
+   =================================================================== */
+.spct-btn-primary {
+  background-color: #059669;
+  color: #ffffff;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.spct-btn-primary:hover:not(:disabled) {
+  background-color: #10b981;
+  border-color: rgba(110, 231, 183, 0.42);
+}
+
+.spct-btn-primary:active:not(:disabled) {
+  background-color: #047857;
+  transform: translateY(0.5px);
+}
+
+.spct-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #090d11, 0 0 0 4px rgba(16, 185, 129, 0.65);
+}
+
+html.light-theme .spct-btn-primary {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  border-color: #047857 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light-theme .spct-btn-primary:hover:not(:disabled) {
+  background-color: #047857 !important;
+}
+
+html.light-theme .spct-btn-primary:focus-visible {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(5, 150, 105, 0.5) !important;
+}
+
+/* Tombol Sekunder Netral (Hairline Craft) */
+.spct-btn-secondary {
+  background-color: #161c24;
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.spct-btn-secondary:hover:not(:disabled) {
+  background-color: #1d2530;
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.spct-btn-secondary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.spct-btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #090d11, 0 0 0 4px rgba(148, 163, 184, 0.45);
+}
+
+html.light-theme .spct-btn-secondary {
+  background-color: #ffffff !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.light-theme .spct-btn-secondary:hover:not(:disabled) {
+  background-color: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Tombol Aksi Bahaya / Eskalasi (Solid Muted Rose) */
+.spct-btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.spct-btn-danger:hover:not(:disabled) {
+  background-color: #ef4444;
+  border-color: rgba(252, 165, 165, 0.4);
+}
+
+.spct-btn-danger:active:not(:disabled) {
+  background-color: #b91c1c;
+  transform: translateY(0.5px);
+}
+
+html.light-theme .spct-btn-danger {
+  background-color: #dc2626 !important;
+  border-color: #b91c1c !important;
+}
+
+html.light-theme .spct-btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c !important;
+}
+
+/* Tombol Semantik Halus (Tint Outline) */
+.spct-btn-outline-emerald {
+  background-color: rgba(16, 185, 129, 0.09);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.spct-btn-outline-emerald:hover:not(:disabled) {
+  background-color: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+html.light-theme .spct-btn-outline-emerald {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #a7f3d0 !important;
+}
+
+html.light-theme .spct-btn-outline-emerald:hover:not(:disabled) {
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+}
+
+.spct-btn-outline-rose {
+  background-color: rgba(244, 63, 94, 0.09);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.spct-btn-outline-rose:hover:not(:disabled) {
+  background-color: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.45);
+}
+
+html.light-theme .spct-btn-outline-rose {
+  background-color: #fff1f2 !important;
+  color: #be123c !important;
+  border-color: #fecdd3 !important;
+}
+
+html.light-theme .spct-btn-outline-rose:hover:not(:disabled) {
+  background-color: #ffe4e6 !important;
+  border-color: #fda4af !important;
+}
+
+.spct-btn-outline-sky {
+  background-color: rgba(14, 165, 233, 0.09);
+  color: #38bdf8;
+  border: 1px solid rgba(14, 165, 233, 0.26);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.spct-btn-outline-sky:hover:not(:disabled) {
+  background-color: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+html.light-theme .spct-btn-outline-sky {
+  background-color: #f0f9ff !important;
   color: #0369a1 !important;
+  border-color: #bae6fd !important;
+}
+
+html.light-theme .spct-btn-outline-sky:hover:not(:disabled) {
+  background-color: #e0f2fe !important;
+  border-color: #7dd3fc !important;
 }
 
 /* Hover teks persetujuan syarat & ketentuan di halaman registrasi */
@@ -433,8 +809,8 @@ html.light-theme label:hover .auth-terms-text {
 /* Dukungan Tema Cerah untuk Panel Notifikasi */
 html.light-theme .notification-popover {
   background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 20px 30px -8px rgba(15, 23, 42, 0.12), 0 8px 12px -6px rgba(15, 23, 42, 0.05) !important;
 }
 
 html.light-theme .notification-popover-header {
@@ -451,13 +827,13 @@ html.light-theme .notification-popover-filter {
 }
 
 html.light-theme .notification-filter-active {
-  background-color: #e0f2fe !important;
-  border-color: #bae6fd !important;
-  color: #0284c7 !important;
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
 }
 
 html.light-theme .notification-filter-active-anomaly {
-  background-color: #fee2e2 !important;
+  background-color: #fef2f2 !important;
   border-color: #fecaca !important;
   color: #dc2626 !important;
 }
@@ -484,7 +860,7 @@ html.light-theme .notification-item:hover {
 }
 
 html.light-theme .notification-item-unread {
-  background-color: #f0f9ff !important;
+  background-color: #f0fdf4 !important;
 }
 
 html.light-theme .notification-item-title {
@@ -502,7 +878,7 @@ html.light-theme .notification-item-time {
 html.light-theme .notification-item-slot {
   background-color: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
-  color: #0284c7 !important;
+  color: #0369a1 !important;
 }
 
 html.light-theme .notification-popover-footer {
@@ -510,124 +886,162 @@ html.light-theme .notification-popover-footer {
   border-color: #e2e8f0 !important;
 }
 
-/* ===================================================================
-   BILAH ATAS HIJAU PENUH & SIDEBAR MELAYANG (GAYA ARCHITECTUI)
-   =================================================================== */
-/* Bilah brand kiri di atas sidebar satu tingkat lebih pekat agar selaras namun tetap terbedakan dari TopBar */
-.spct-brand-bar {
-  background-color: #064e3b !important;
-  border-bottom: 1px solid rgba(52, 211, 153, 0.25) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+html.light-theme .notification-popover-footer button,
+html.light-theme .notification-popover-header button {
+  color: #047857 !important;
 }
 
-.spct-topbar-green {
-  background-color: #065f46 !important;
-  border-bottom: 1px solid rgba(52, 211, 153, 0.25) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+/* ===================================================================
+   HEADER FROSTED & SIDEBAR ARSITEKTURAL MODERN (LINEAR / VERCEL CRAFT)
+   =================================================================== */
+.spct-brand-bar {
+  background-color: #0c1117;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.spct-topbar-green,
+.spct-topbar {
+  background-color: rgba(9, 13, 17, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 html.light-theme .spct-brand-bar {
-  background-color: #2ba866 !important;
-  border-bottom: 1px solid rgba(4, 120, 87, 0.18) !important;
-  box-shadow: 0 4px 18px rgba(4, 9, 20, 0.08) !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
 }
 
-html.light-theme .spct-topbar-green {
-  background-color: #3ac47d !important;
-  border-bottom: 1px solid rgba(4, 120, 87, 0.14) !important;
-  box-shadow: 0 4px 18px rgba(4, 9, 20, 0.08) !important;
+html.light-theme .spct-topbar-green,
+html.light-theme .spct-topbar {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0 !important;
 }
 
-/* Sidebar mengambang lembut dengan sudut kanan melengkung dan bayangan halus tanpa garis pembatas vertikal */
+/* Sidebar bersih berbatas hairline 1px kanan tanpa sudut melengkung kartun */
 .spct-sidebar-elevated {
-  border-right: none !important;
-  border-top-right-radius: 26px;
-  border-bottom-right-radius: 26px;
-  overflow: hidden;
-  box-shadow: 4px 0 22px rgba(0, 0, 0, 0.35);
+  background-color: #0c1117;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 html.light-theme .spct-sidebar-elevated {
   background-color: #ffffff !important;
-  border-right: none !important;
-  box-shadow: 7px 0 24px rgba(4, 9, 20, 0.06) !important;
+  border-right: 1px solid #e2e8f0 !important;
 }
 
-/* Tab menu aktif hijau solid menempel sisi kiri dengan sudut kanan melengkung */
+/* Pill navigasi aktif beraksen emerald halus dengan indikator garis kiri presisi */
 .spct-nav-pill-active {
-  background: linear-gradient(90deg, #065f46 0%, #059669 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.45);
+  background-color: rgba(16, 185, 129, 0.11) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  box-shadow: inset 2px 0 0 #10b981;
 }
 
 html.light-theme .spct-nav-pill-active {
-  background: linear-gradient(90deg, #2ba866 0%, #3ac47d 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 6px 16px -4px rgba(43, 168, 102, 0.4) !important;
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1px solid #a7f3d0 !important;
+  box-shadow: inset 2px 0 0 #059669 !important;
 }
 
-/* Hover lembut bernuansa hijau pada item menu sidebar yang sedang tidak aktif */
+/* Hover lembut pada item menu sidebar idle */
+.spct-nav-pill-idle {
+  border: 1px solid transparent;
+}
+
 .spct-nav-pill-idle:hover {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-  color: #6ee7b7 !important;
+  background-color: rgba(255, 255, 255, 0.045) !important;
+  color: #f1f5f9 !important;
 }
 
 html.light-theme .spct-nav-pill-idle:hover {
-  background-color: rgba(58, 196, 125, 0.12) !important;
-  color: #15803d !important;
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
 }
 
 /* ===================================================================
-   BAYANGAN & EFEK MELAYANG (HOVER FLOAT) KARTU DASHBOARD
+   ELEVASI & BORDER KARTU DASHBOARD YANG NATURAL & NYAMAN DI MATA
    =================================================================== */
 .dashboard-card {
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 2px 10px -2px rgba(0, 0, 0, 0.35);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
-  will-change: transform;
+  background-color: #10151c;
+  border-color: rgba(255, 255, 255, 0.068);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 1px 2px rgba(0, 0, 0, 0.24),
+    0 8px 24px -10px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(52, 211, 153, 0.35);
-  box-shadow: 0 18px 36px -6px rgba(0, 0, 0, 0.68), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.125);
 }
 
 html.light-theme .dashboard-card {
   background-color: #ffffff !important;
-  border-color: #e6ebf1 !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
   box-shadow:
-    0 7px 30px rgba(4, 9, 20, 0.045),
-    0 12px 22px rgba(4, 9, 20, 0.04),
-    0 4px 10px rgba(4, 9, 20, 0.05),
-    0 2px 4px rgba(4, 9, 20, 0.03) !important;
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 6px 16px -6px rgba(15, 23, 42, 0.045) !important;
 }
 
 html.light-theme .dashboard-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(58, 196, 125, 0.45) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
   box-shadow:
-    0 18px 40px -6px rgba(4, 9, 20, 0.11),
-    0 12px 24px -4px rgba(58, 196, 125, 0.10),
-    0 4px 10px rgba(4, 9, 20, 0.06) !important;
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    0 10px 20px -6px rgba(15, 23, 42, 0.06) !important;
 }
 
-/* Judul kartu bernuansa biru elegan pada mode terang seperti referensi ArchitectUI */
 html.light-theme .dashboard-card h2,
 html.light-theme .dashboard-card h3 {
-  color: #2b4c7e !important;
+  color: #0f172a !important;
 }
 
-/* Efek melayang ringan untuk tombol/tab kartu berwarna tanpa menimpa warna latar atau border aktifnya */
+/* Penyesuaian warna aksen lembut agar kartu status aman untuk pemantauan basement jangka panjang */
+html.light-theme .spct-node-on {
+  background-color: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+  color: #15803d !important;
+}
+
+html.light-theme .spct-node-on span:last-child {
+  color: #15803d !important;
+}
+
+html.light-theme .spct-node-off {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+}
+
+html.light-theme .spct-node-off span:last-child {
+  color: #dc2626 !important;
+}
+
+/* Efek interaksi halus khusus elemen/kartu yang memang dapat diklik */
 .hover-float {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
-  will-change: transform;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .hover-float:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.45);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.4);
 }
 
 html.light-theme .hover-float:hover {
-  box-shadow: 0 12px 24px -6px rgba(4, 9, 20, 0.12), 0 4px 10px -2px rgba(4, 9, 20, 0.06) !important;
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Tab / segmented control aktif adaptif mode gelap & terang */
+.spct-seg-active {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+html.light-theme .spct-seg-active {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #a7f3d0 !important;
 }

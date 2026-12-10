@@ -1,14 +1,48 @@
-// Import hook useState dari pustaka react untuk penanganan state lokal formulir
-import { useState } from 'react';
+// Import hook useState dan useEffect dari pustaka react untuk penanganan state dan sinkronisasi tema
+import { useState, useEffect } from 'react';
 // Import hook useNavigate dari react-router-dom untuk navigasi perpindahan halaman
 import { useNavigate } from 'react-router-dom';
+// Import ikon Lucide profesional untuk form atur ulang kata sandi
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  IdCard,
+  Loader2,
+  Lock,
+} from 'lucide-react';
 // Import komponen AuthBrand untuk identitas visual logo SPCT
 import AuthBrand from '../components/AuthBrand';
 // Import komponen AuthFooter untuk catatan kaki antarmuka autentikasi
 import AuthFooter from '../components/AuthFooter';
+// Import komponen AuthThemeToggle untuk beralih antara mode gelap dan terang di portal tamu
+import AuthThemeToggle from '../components/AuthThemeToggle';
+// Import utilitas sinkronisasi tema tamu terisolasi
+import { syncCurrentUserTheme } from '../utils/userPreferences';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
+// Deklarasi konstanta alamat dasar backend Spring Boot
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
+
+// Komponen pembantu PillReq untuk menampilkan status pemenuhan syarat kata sandi
+function PillReq({ met, children }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono transition-colors ${met ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 auth-verified-badge' : 'auth-subcard auth-subtitle'}`}>
+      {met ? (
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      ) : (
+        <Circle className="w-3.5 h-3.5 shrink-0 opacity-60" strokeWidth={1.8} aria-hidden="true" />
+      )}
+      {children}
+    </span>
+  );
+}
 
 // Deklarasi fungsi komponen publik ResetPasswordPage untuk penataan ulang kata sandi pengguna
 export default function ResetPasswordPage() {
@@ -31,6 +65,11 @@ export default function ResetPasswordPage() {
   // Inisialisasi fungsi navigate menggunakan hook useNavigate
   const navigate = useNavigate();
 
+  // Menyinkronkan tema portal autentikasi dari kunci tamu terisolasi
+  useEffect(() => {
+    syncCurrentUserTheme(null, '/reset-password');
+  }, []);
+
   // Evaluasi boolean apakah panjang kata sandi baru minimal 8 karakter
   const hasLength = newPassword.length >= 8;
   // Evaluasi boolean apakah kata sandi baru mengandung kombinasi huruf dan angka
@@ -43,9 +82,9 @@ export default function ResetPasswordPage() {
     // Jika kolom konfirmasi masih kosong, tidak menampilkan teks tambahan
     if (!confirmPassword) return { text: '', cls: '' };
     // Jika kata sandi cocok, kembalikan indikator hijau
-    if (newPassword === confirmPassword) return { text: '✓ Cocok', cls: 'text-[#7ed99e]' };
-    // Jika belum cocok, kembalikan indikator merah oranye
-    return { text: '✗ Belum cocok', cls: 'text-[#FF4500]' };
+    if (newPassword === confirmPassword) return { text: 'Cocok', cls: 'text-emerald-400' };
+    // Jika belum cocok, kembalikan indikator merah mawar
+    return { text: 'Belum cocok', cls: 'text-rose-400' };
   };
   // Menyimpan hasil evaluasi status kecocokan sandi
   const match = matchStatus();
@@ -131,38 +170,40 @@ export default function ResetPasswordPage() {
     }
   };
 
-  // Komponen pembantu PillReq untuk menampilkan status pemenuhan syarat kata sandi
-  const PillReq = ({ met, children }) => (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${met ? 'bg-[#122820] border-[#23583c] text-[#7ed99e] auth-verified-badge' : 'bg-[#11171d] border-[#2d3a46] text-[#9bb0c1] auth-meta-badge'}`}>
-      <span className="material-symbols-outlined text-[13px]">{met ? 'check_circle' : 'radio_button_unchecked'}</span>
-      {children}
-    </span>
-  );
-
   // Mengembalikan elemen antarmuka JSX halaman pengaturan ulang kata sandi
   return (
-    // Wadah utama layar penuh bertema gelap dengan penataan vertikal responsif
-    <div className="min-h-screen bg-[#0c1014] text-[#dee3e8] auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative">
+    // Wadah utama layar penuh dengan penataan vertikal adaptif
+    <div className="min-h-screen auth-page-wrapper flex flex-col justify-between transition-colors duration-200 relative overflow-hidden">
+      {/* Lapisan kisi arsitektural tipis di latar belakang */}
+      <div className="pointer-events-none absolute inset-0 auth-grid-overlay" aria-hidden="true" />
+
+      {/* Pengalih mode gelap/terang khusus halaman tamu */}
+      <AuthThemeToggle />
+
       {/* Bagian tengah kartu reset kata sandi */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10 sm:p-6">
         {/* Identitas merek logo SPCT */}
         <AuthBrand />
 
         {/* Kontainer kartu formulir reset password */}
-        <main className="w-full max-w-md bg-[#182026] border border-[#2c3742] auth-card rounded-xl shadow-lg p-6 sm:p-8 transition-colors duration-200">
+        <main className="w-full max-w-[420px] auth-card border rounded-2xl p-6 sm:p-8 transition-colors duration-200">
 
           {/* Judul dan penjelasan instruksi reset kata sandi */}
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold tracking-tight text-white auth-title mb-1">Atur Ulang Kata Sandi</h1>
-            <p className="text-sm text-[#bcc8d1] auth-subtitle leading-relaxed">
-              Silakan masukkan 8 digit NIP Anda dan buat kata sandi baru untuk mengamankan akun SPCT Anda.
+          <div className="flex flex-col gap-1.5 mb-6">
+            <h1 className="text-[22px] font-semibold tracking-tight auth-title">Atur Ulang Kata Sandi</h1>
+            <p className="text-[13px] auth-subtitle leading-relaxed">
+              Masukkan 8 digit NIP Anda dan buat kata sandi baru untuk mengamankan akun SPCT Anda.
             </p>
           </div>
 
           {/* Tampilan pesan kesalahan jika validasi gagal */}
           {error && (
-            <div className="mb-4 rounded-lg p-3 px-4 flex items-center gap-2 bg-red-950/40 border border-red-700/50 auth-error-banner text-red-400 text-xs font-mono">
-              <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
+            <div
+              role="alert"
+              aria-live="polite"
+              className="mb-5 rounded-lg px-3.5 py-3 flex items-start gap-2.5 border auth-error-banner text-[13px] leading-snug"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -172,109 +213,158 @@ export default function ResetPasswordPage() {
 
             {/* Kolom masukan NIP 8 digit */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-xs font-medium text-slate-200 auth-label uppercase tracking-wider flex items-center justify-between" htmlFor="nip">
-                <span>Nomor Induk Pegawai (NIP)</span>
-                <span className="text-[#38bdf8] text-[11px] font-normal tracking-normal font-mono">8 digit angka</span>
-              </label>
-              <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">id_card</span>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[13px] font-medium auth-label" htmlFor="nip">
+                  Nomor Induk Pegawai (NIP)
+                </label>
+                <span className="font-mono text-[11px] auth-subtitle">8 digit angka</span>
+              </div>
+              <div className="relative group">
+                <IdCard
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 <input
                   id="nip"
+                  name="nip"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="off"
+                  spellCheck={false}
                   maxLength={8}
-                  placeholder="Contoh: 10000001"
+                  placeholder="Contoh: 10000001…"
                   required
                   value={nip}
                   onChange={(e) => setNip(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                  className="w-full h-12 pl-12 pr-4 bg-[#11171d] border border-[#323d47] auth-input text-white font-mono text-sm rounded-lg outline-none placeholder:text-slate-500 focus:border-[#38bdf8] transition-colors"
+                  className="w-full h-11 pl-10 pr-3.5 auth-input border font-mono text-sm rounded-lg transition-colors"
                 />
               </div>
             </div>
 
             {/* Kolom masukan Kata Sandi Baru */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-xs font-medium text-slate-200 auth-label uppercase tracking-wider flex items-center justify-between" htmlFor="new-password">
-                <span>Kata Sandi Baru</span>
+              <label className="text-[13px] font-medium auth-label" htmlFor="new-password">
+                Kata Sandi Baru
               </label>
-              <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">lock</span>
+              <div className="relative group">
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 <input
                   id="new-password"
+                  name="new-password"
                   type={showNew ? 'text' : 'password'}
-                  placeholder="••••••••••••"
+                  autoComplete="new-password"
+                  placeholder="Minimal 8 karakter…"
                   minLength={8}
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full h-12 pl-12 pr-12 bg-[#11171d] border border-[#323d47] auth-input text-white text-sm rounded-lg outline-none placeholder:text-slate-500 focus:border-[#38bdf8] transition-colors"
+                  className="w-full h-11 pl-10 pr-10 auth-input border text-sm rounded-lg transition-colors"
                 />
-                <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-4 text-slate-400 auth-icon-btn hover:text-white transition-colors p-1 cursor-pointer">
-                  <span className="material-symbols-outlined text-[20px]">{showNew ? 'visibility' : 'visibility_off'}</span>
+                <button
+                  type="button"
+                  onClick={() => setShowNew(!showNew)}
+                  aria-label={showNew ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+                  className="auth-icon-btn absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
+                >
+                  {showNew ? (
+                    <EyeOff className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                  )}
                 </button>
               </div>
 
               {/* Lencana verifikasi kekuatan kata sandi */}
               <div className="flex flex-wrap gap-2 pt-1">
                 <PillReq met={hasLength}>8+ Karakter</PillReq>
-                <PillReq met={hasAlphaNum}>Huruf & Angka</PillReq>
+                <PillReq met={hasAlphaNum}>Huruf &amp; Angka</PillReq>
                 <PillReq met={hasSpecial}>Karakter Spesial</PillReq>
               </div>
             </div>
 
             {/* Kolom masukan Konfirmasi Kata Sandi */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-xs font-medium text-slate-200 auth-label uppercase tracking-wider flex items-center justify-between" htmlFor="confirm-password">
-                <span>Konfirmasi Kata Sandi</span>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[13px] font-medium auth-label" htmlFor="confirm-password">
+                  Konfirmasi Kata Sandi
+                </label>
                 {match.text && <span className={`font-mono text-[11px] ${match.cls}`}>{match.text}</span>}
-              </label>
-              <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-4 text-slate-400 auth-subtitle text-[20px] pointer-events-none">lock_clock</span>
+              </div>
+              <div className="relative group">
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 <input
                   id="confirm-password"
+                  name="confirm-password"
                   type={showConfirm ? 'text' : 'password'}
-                  placeholder="••••••••••••"
+                  autoComplete="new-password"
+                  placeholder="Ulangi kata sandi baru…"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full h-12 pl-12 pr-12 bg-[#11171d] border border-[#323d47] auth-input text-white text-sm rounded-lg outline-none placeholder:text-slate-500 focus:border-[#38bdf8] transition-colors"
+                  className="w-full h-11 pl-10 pr-10 auth-input border text-sm rounded-lg transition-colors"
                 />
-                <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-4 text-slate-400 auth-icon-btn hover:text-white transition-colors p-1 cursor-pointer">
-                  <span className="material-symbols-outlined text-[20px]">{showConfirm ? 'visibility' : 'visibility_off'}</span>
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(!showConfirm)}
+                  aria-label={showConfirm ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                  className="auth-icon-btn absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
+                >
+                  {showConfirm ? (
+                    <EyeOff className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </div>
 
             {/* Kotak notifikasi sukses pembaruan kata sandi */}
             {success && (
-              <div className="rounded-lg p-3 px-4 flex items-center gap-2 bg-[#0d2a1b] border border-[#1b6b3e] text-[#4ade80] text-xs font-mono">
-                <span className="material-symbols-outlined text-[18px]">verified</span>
-                <span>Kata sandi berhasil diperbarui. Mengalihkan ke login...</span>
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-lg p-3 px-3.5 flex items-center gap-2.5 border auth-success-banner text-[13px]"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>Kata sandi berhasil diperbarui. Mengalihkan ke login…</span>
               </div>
             )}
 
             {/* Tombol aksi submit dan tombol kembali */}
-            <div className="flex flex-col gap-3 pt-1">
+            <div className="flex flex-col gap-2.5 pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 rounded-lg bg-[#f97316] hover:bg-[#ea580c] transition-all duration-200 text-white text-sm font-bold flex items-center justify-center gap-2 border border-[#ea580c] active:scale-[0.99] cursor-pointer disabled:opacity-75"
+                className="spct-btn-primary w-full h-11 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#10161e] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
-                    <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                    <span>Memproses...</span>
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <span>Memproses…</span>
                   </>
                 ) : (
                   <>
-                    <span>Atur Ulang Kata Sandi</span>
-                    <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                    <span>Simpan Kata Sandi Baru</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                   </>
                 )}
               </button>
-              <button type="button" onClick={() => navigate('/')} className="flex items-center justify-center gap-2 auth-link font-medium text-sm py-2 cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                <span>Kembali ke Masuk</span>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="flex items-center justify-center gap-1.5 auth-link font-medium text-[13px] py-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                <span>Kembali ke Halaman Masuk</span>
               </button>
             </div>
           </form>

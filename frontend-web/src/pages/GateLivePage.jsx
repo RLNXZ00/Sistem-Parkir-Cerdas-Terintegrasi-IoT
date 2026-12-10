@@ -1,5 +1,17 @@
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk state dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
+// Import ikon SVG standar modern (Lucide) untuk tampilan kamera dan status gerbang
+import {
+  Cctv,
+  History,
+  Loader2,
+  Network,
+  ParkingSquare,
+  RefreshCw,
+  Video,
+  VideoOff,
+  X,
+} from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka halaman aplikasi web
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage untuk dukungan internasionalisasi teks
@@ -21,12 +33,12 @@ const KAMERA_LABELS = {
   'PG-OUT-MOT': { id: 'Exit-Motor',      en: 'Exit-Motorcycle',      arah: 'KELUAR' }, // Kamera gerbang keluar motor
 };
 
-// Objek konfigurasi gaya tampilan visual status deteksi kamera ANPR
+// Objek konfigurasi gaya tampilan visual status deteksi kamera ANPR yang nyaman di mata
 const statusStyles = {
-  success: { labelKey: 'gate.statusReadable',   defaultLabel: 'TERBACA',      cls: 'bg-eco-success/20 text-eco-success border border-eco-success/30',       dot: 'bg-eco-success',    border: 'border-outline-variant' }, // Status plat nomor berhasil dikenali
-  anomaly: { labelKey: 'gate.statusBalanceLow', defaultLabel: 'SALDO KURANG', cls: 'bg-alert-anomaly/20 text-alert-anomaly border border-alert-anomaly/30 animate-pulse', dot: 'bg-alert-anomaly', border: 'border-alert-anomaly/50' }, // Status anomali pembayaran gerbang keluar
-  idle:    { labelKey: null,                    defaultLabel: 'IDLE',         cls: 'bg-surface-variant text-on-surface-variant border border-outline-variant', dot: 'bg-outline-variant', border: 'border-outline-variant' }, // Status siaga menunggu kendaraan
-  offline: { labelKey: null,                    defaultLabel: 'OFFLINE',      cls: 'bg-red-950/30 text-red-400 border border-red-700/40',                  dot: 'bg-red-500',        border: 'border-red-700/40' }, // Status kamera terputus
+  success: { labelKey: 'gate.statusReadable',   defaultLabel: 'TERBACA',      cls: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30', dot: 'bg-emerald-400', border: 'border-outline-variant/60' },
+  anomaly: { labelKey: 'gate.statusBalanceLow', defaultLabel: 'SALDO KURANG', cls: 'bg-rose-500/15 text-rose-400 border border-rose-500/35',         dot: 'bg-rose-400',    border: 'border-rose-500/45' },
+  idle:    { labelKey: null,                    defaultLabel: 'IDLE',         cls: 'bg-white/10 text-slate-300 border border-white/15',               dot: 'bg-slate-400',   border: 'border-outline-variant/60' },
+  offline: { labelKey: null,                    defaultLabel: 'OFFLINE',      cls: 'bg-rose-950/60 text-rose-300 border border-rose-500/40',         dot: 'bg-rose-500',    border: 'border-rose-500/45' },
 };
 
 // Komponen pembantu CameraCard untuk merender siaran langsung MJPEG kamera gerbang dan HUD OCR
@@ -87,9 +99,9 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVe
 
   // Mengembalikan elemen JSX kartu visual kamera live OCR
   return (
-    // Wadah kartu kamera bernuansa monitor terminal hitam dengan bayangan dalam
-    <div className={`relative isolate z-0 bg-black rounded-lg border overflow-hidden shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] ${isScanningHere ? 'border-amber-400/80 ring-1 ring-amber-400/40' : (isLiveVisible ? 'border-eco-success/60' : style.border)} ${styleKey === 'anomaly' ? 'shadow-[inset_0_0_20px_rgba(255,69,0,0.1)]' : ''}`}>
-      {/* Lapisan video siaran langsung MJPEG ketika kamera gerbang ALPR menyala, atau latar simulasi cadangan */}
+    // Wadah kartu kamera monitor bersih dengan border natural dan bayangan lembut
+    <div className={`relative isolate z-0 bg-[#0b1016] rounded-xl border overflow-hidden shadow-md transition-colors ${isScanningHere ? 'border-amber-400/70 ring-1 ring-amber-400/30' : (isLiveVisible ? 'border-emerald-500/50' : style.border)}`}>
+      {/* Lapisan video siaran langsung MJPEG ketika kamera gerbang ALPR menyala, atau latar siaga */}
       {isLiveVisible ? (
         <img
           src={liveFeedSrc}
@@ -98,78 +110,79 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVe
           className="absolute inset-0 w-full h-full object-cover bg-black"
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
-          {isOffline
-            ? <span className="material-symbols-outlined text-[80px] text-red-900 opacity-30">videocam_off</span>
-            : hasDeteksi
-              ? <span className="material-symbols-outlined text-[80px] text-surface-variant opacity-20">local_parking</span>
-              : <span className="material-symbols-outlined text-[80px] text-text-muted opacity-10">videocam</span>
-          }
+        <div className="absolute inset-0 bg-[#0b1016] flex items-center justify-center">
+          {isOffline ? (
+            <VideoOff className="w-16 h-16 text-rose-500/30" strokeWidth={1.4} aria-hidden="true" />
+          ) : hasDeteksi ? (
+            <ParkingSquare className="w-16 h-16 text-slate-600/30" strokeWidth={1.4} aria-hidden="true" />
+          ) : (
+            <Cctv className="w-16 h-16 text-slate-600/25" strokeWidth={1.4} aria-hidden="true" />
+          )}
         </div>
       )}
 
-      {/* Animasi garis pemindai sinar inframerah horizontal saat kamera online tetapi belum menampilkan video live */}
+      {/* Animasi garis pemindai halus saat kamera online tetapi belum menampilkan video live */}
       {!isOffline && !isLiveVisible && (
-        <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-20">
-          <div className="absolute w-full h-[2px] bg-gradient-to-r from-transparent via-[#7ad0ff] to-transparent animate-[scan_3s_linear_infinite]" style={{animation: 'scan 3s linear infinite'}}></div>
+        <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-15">
+          <div className="absolute w-full h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent" style={{ animation: 'scan 3s linear infinite' }} />
         </div>
       )}
-      {/* Lapisan aksen kemerahan saat terjadi anomali */}
-      {styleKey === 'anomaly' && <div className="absolute inset-0 bg-alert-anomaly/10 pointer-events-none"></div>}
+      {/* Lapisan aksen lembut saat terjadi anomali */}
+      {styleKey === 'anomaly' && <div className="absolute inset-0 bg-rose-500/[0.06] pointer-events-none" />}
 
       {/* Bagian HUD atas kartu kamera memuat label lokasi, badge LIVE, dan status aktif */}
-      <div className="absolute top-0 left-0 w-full p-3 flex justify-between items-start bg-gradient-to-b from-black/85 via-black/45 to-transparent z-[2]">
+      <div className="absolute top-0 left-0 w-full p-3.5 flex justify-between items-start bg-gradient-to-b from-black/80 via-black/40 to-transparent z-[2]">
         <div className="flex items-center gap-2">
-          <span className={`material-symbols-outlined text-sm ${isOffline ? 'text-red-500' : isLiveVisible ? 'text-eco-success' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>videocam</span>
-          <span className={`font-mono text-xs font-bold tracking-widest ${isOffline ? 'text-red-400' : isLiveVisible ? 'text-white drop-shadow' : hasDeteksi ? 'text-system-info' : 'text-text-muted'}`}>{cameraLabel}</span>
+          <Video className={`w-3.5 h-3.5 ${isOffline ? 'text-rose-400' : isLiveVisible ? 'text-emerald-400' : hasDeteksi ? 'text-sky-400' : 'text-slate-400'}`} strokeWidth={1.9} aria-hidden="true" />
+          <span className={`font-mono text-xs font-semibold tracking-wider ${isOffline ? 'text-rose-300' : 'text-slate-100'}`}>{cameraLabel}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
           {/* Lencana siaran langsung LIVE atau SCANNING saat terhubung ke Edge ALPR */}
           {isLiveVisible && (
-            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm flex items-center gap-1 ${isScanningHere ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse' : 'bg-red-600/80 text-white border border-red-400/60'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${isScanningHere ? 'bg-amber-300' : 'bg-white animate-pulse'}`}></span>
+            <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tracking-wider backdrop-blur-sm flex items-center gap-1 ${isScanningHere ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-rose-600/90 text-white border border-rose-400/50'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isScanningHere ? 'bg-amber-300 animate-pulse' : 'bg-white animate-pulse'}`} />
               {isScanningHere ? t('gate.scanningBadge', 'MEMINDAI') : t('gate.liveBadge', 'LIVE')}
             </span>
           )}
-          <span className="font-mono text-[9px] text-[#7ad0ff] bg-black/70 px-1.5 py-0.5 rounded border border-outline-variant/20">{kamera.idKamera}</span>
-          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm flex items-center gap-1 ${style.cls}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`}></span>
+          <span className="font-mono text-[10px] text-slate-300 bg-black/60 px-2 py-0.5 rounded-md border border-white/10">{kamera.idKamera}</span>
+          <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tracking-wider backdrop-blur-sm flex items-center gap-1 ${style.cls}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
             {statusLabel}
           </span>
         </div>
       </div>
 
-      {/* Bagian HUD bawah kartu kamera menampilkan hasil deteksi plat nomor dan tingkat keyakinan (confidence) */}
-      <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/90 via-black/65 to-transparent z-[2]">
+      {/* Bagian HUD bawah kartu kamera menampilkan hasil deteksi plat nomor dan tingkat keyakinan */}
+      <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/85 via-black/55 to-transparent z-[2]">
         {isOffline ? (
-          <p className="font-mono text-xs text-red-400 tracking-widest text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE — PERLU PERAWATAN')}</p>
+          <p className="font-mono text-xs text-rose-300 tracking-wider text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE — PERLU PERAWATAN')}</p>
         ) : plateTampil ? (
           <div className="flex justify-between items-end">
             <div>
-              <p className="text-[10px] text-slate-300 font-mono uppercase tracking-widest mb-1">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
-              <p className="font-mono text-xl font-bold tracking-widest drop-shadow-lg text-primary">
+              <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-0.5">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
+              <p className="font-mono text-xl font-bold tracking-wider text-slate-100">
                 {plateTampil}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-slate-300 font-mono uppercase tracking-widest mb-1">{t('gate.confidence', 'Confidence')}</p>
-              <p className="font-mono text-sm text-eco-success font-bold">
+              <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-0.5">{t('gate.confidence', 'Confidence')}</p>
+              <p className="font-mono text-sm text-emerald-400 font-semibold">
                 {confTampil ? `${(Number(confTampil) * 100).toFixed(1)}%` : 'N/A'}
               </p>
             </div>
           </div>
         ) : (
-          <p className="font-mono text-xs text-slate-300 tracking-widest text-center">
+          <p className="font-mono text-xs text-slate-400 tracking-wider text-center">
             {isLiveVisible
-              ? t('gate.waitingVehicle', 'MENUNGGU KENDARAAN...')
-              : t('gate.alprWaitingService', 'MENUNGGU KAMERA ALPR MENYALA...')}
+              ? t('gate.waitingVehicle', 'MENUNGGU KENDARAAN…')
+              : t('gate.alprWaitingService', 'MENUNGGU KAMERA ALPR MENYALA…')}
           </p>
         )}
       </div>
 
-      {/* Garis bingkai bidikan scanner kamera jika deteksi teridentifikasi atau sedang memindai */}
+      {/* Garis bingkai halus jika deteksi teridentifikasi atau sedang memindai */}
       {(hasDeteksi || isScanningHere) && (
-        <div className={`absolute inset-0 border-[0.5px] m-6 rounded pointer-events-none ${isScanningHere ? 'border-amber-400/50' : 'border-system-info/20'}`}></div>
+        <div className={`absolute inset-0 border m-5 rounded-lg pointer-events-none ${isScanningHere ? 'border-amber-400/45' : 'border-emerald-400/20'}`} />
       )}
     </div>
   );
@@ -344,21 +357,24 @@ export default function GateLivePage() {
         }
       `}</style>
       {/* Wadah isi utama halaman */}
-      <div className="p-6 bg-bg-surface flex flex-col gap-6 min-h-full">
+      <div className="p-6 bg-background flex flex-col gap-5 min-h-full">
 
         {/* Baris header judul halaman, status koneksi Edge ALPR, dan tombol refresh */}
-        <div className="flex flex-wrap justify-between items-end gap-4 border-b border-surface-container-highest pb-4">
-          <div>
-            <h1 className="text-4xl font-bold text-on-surface tracking-tight">{t('gate.title', 'Live OCR Feed')}</h1>
-            <p className="text-text-muted font-mono text-sm mt-1">
-              GATE_CLUSTER // {totalOnline} {lang === 'en' ? 'ACTIVE CAMERAS' : 'KAMERA AKTIF'} {totalOffline > 0 && `• ${totalOffline} OFFLINE`}
-              {lastRefresh && <span className="ml-3 text-[#5d8099]">{t('gate.lastUpdate', 'Pembaruan terakhir')}: {lastRefresh}</span>}
+        <div className="flex flex-wrap justify-between items-end gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('gate.title', 'Live OCR Feed')}</h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
+              <span>{lang === 'en' ? 'Real-time gate ANPR camera streams and OCR reads' : 'Siaran langsung kamera ANPR gerbang masuk/keluar dan deteksi OCR'}</span>
+              <span className="font-mono text-xs text-text-muted ml-2">
+                · {totalOnline} {lang === 'en' ? 'active' : 'aktif'}{totalOffline > 0 ? ` · ${totalOffline} offline` : ''}
+                {lastRefresh ? ` · ${t('gate.lastUpdate', 'Pembaruan terakhir')}: ${lastRefresh}` : ''}
+              </span>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {/* Lencana status koneksi langsung ke layanan kamera Edge ALPR */}
-            <span className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded border ${alprStatus.online ? 'text-eco-success bg-eco-success/10 border-eco-success/30' : 'text-on-surface-variant bg-surface-container border-outline-variant/40'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${alprStatus.online ? 'bg-eco-success animate-pulse' : 'bg-outline-variant'}`}></span>
+            <span className={`inline-flex items-center gap-1.5 h-9 text-xs font-mono px-3 rounded-lg border ${alprStatus.online ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25' : 'text-text-muted bg-surface-container border-outline-variant/50'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${alprStatus.online ? 'bg-emerald-500' : 'bg-outline-variant'}`} />
               {alprStatus.online
                 ? `${t('gate.alprLive', 'KAMERA ALPR AKTIF')} (${alprStatus.state || 'STANDBY'})`
                 : t('gate.alprOffline', 'KAMERA ALPR MATI')}
@@ -366,18 +382,18 @@ export default function GateLivePage() {
 
             {/* Pilihan mode penayangan live feed ketika layanan kamera ALPR sedang menyala */}
             {alprStatus.online && (
-              <div className="flex items-center bg-surface-container p-0.5 rounded border border-outline-variant/40 text-xs font-mono">
+              <div className="flex items-center bg-surface-container p-1 rounded-lg border border-outline-variant/50 text-xs">
                 <button
                   type="button"
                   onClick={() => handleToggleFeedMode('ACTIVE')}
-                  className={`px-2.5 py-1 rounded transition-colors ${feedDisplayMode === 'ACTIVE' ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:text-on-surface'}`}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${feedDisplayMode === 'ACTIVE' ? 'spct-seg-active border font-semibold' : 'border border-transparent text-text-muted hover:text-on-surface'}`}
                 >
                   {t('gate.feedModeActive', 'Gerbang Aktif')}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleToggleFeedMode('ALL')}
-                  className={`px-2.5 py-1 rounded transition-colors ${feedDisplayMode === 'ALL' ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:text-on-surface'}`}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${feedDisplayMode === 'ALL' ? 'spct-seg-active border font-semibold' : 'border border-transparent text-text-muted hover:text-on-surface'}`}
                 >
                   {t('gate.feedModeAll', 'Semua Gerbang ON')}
                 </button>
@@ -386,13 +402,13 @@ export default function GateLivePage() {
 
             {/* Lencana ringkasan status online dan offline kamera di basis data */}
             <div className="flex gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-mono text-eco-success bg-eco-success/10 border border-eco-success/20 px-3 py-1.5 rounded">
-                <span className="w-1.5 h-1.5 rounded-full bg-eco-success animate-pulse"></span>
+              <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 rounded-lg">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 {totalOnline} Online
               </span>
               {totalOffline > 0 && (
-                <span className="flex items-center gap-1.5 text-xs font-mono text-red-400 bg-red-950/30 border border-red-700/40 px-3 py-1.5 rounded">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono text-rose-400 bg-rose-500/10 border border-rose-500/25 px-3 rounded-lg">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                   {totalOffline} Offline
                 </span>
               )}
@@ -402,33 +418,34 @@ export default function GateLivePage() {
             <button
               type="button"
               onClick={() => { setTempLaptopUrl(laptopUrl); setShowConfigModal(true); }}
-              className="bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant/40 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all flex items-center gap-1.5"
+              className="spct-btn-secondary h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               title={t('gate.alprConfigTitle', 'Konfigurasi Alamat Kamera ALPR')}
             >
-              <span className="material-symbols-outlined text-[16px]">settings_ethernet</span>
-              {t('gate.alprConfigBtn', 'IP Kamera')}
+              <Network className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.9} aria-hidden="true" />
+              <span>{t('gate.alprConfigBtn', 'IP Kamera')}</span>
             </button>
 
             {/* Tombol manual untuk menyegarkan data feed dan menyambung ulang stream kamera */}
             <button
+              type="button"
               onClick={() => fetchAll(true)}
               disabled={isLoading}
-              className="bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-50 px-3 py-1.5 rounded text-sm font-mono font-bold transition-all flex items-center gap-1.5"
+              className="spct-btn-primary disabled:opacity-50 h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className={`material-symbols-outlined text-[16px] ${isLoading ? 'animate-spin' : ''}`}>refresh</span>
-              {t('gate.refreshFeed', 'REFRESH FEED')}
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} strokeWidth={2} aria-hidden="true" />
+              <span>{t('gate.refreshFeed', 'Muat Ulang')}</span>
             </button>
           </div>
         </div>
 
         {/* Grid 4 kamera ANPR gerbang masuk dan keluar */}
         {isLoading && kameraList.length === 0 ? (
-          <div className="h-[600px] flex items-center justify-center text-text-muted font-mono text-sm">
-            <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
-            {t('dash.loadingCamera', 'Memuat data kamera...')}
+          <div className="h-[520px] flex items-center justify-center text-text-muted font-mono text-xs gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-emerald-500" strokeWidth={2} aria-hidden="true" />
+            <span>{t('dash.loadingCamera', 'Memuat data kamera…')}</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" style={{ height: '600px' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" style={{ minHeight: '520px' }}>
             {/* Looping untuk merender masing-masing kartu feed kamera */}
             {kameraList.map(kam => (
               <CameraCard
@@ -444,9 +461,9 @@ export default function GateLivePage() {
         )}
 
         {/* Bagian panel Activity Stream rekam jejak deteksi plat nomor */}
-        <div className="bg-surface-container rounded-xl border border-surface-container-highest p-5">
-          <div className="flex justify-between items-center border-b border-surface-container-highest pb-3 mb-3">
-            <h3 className="font-mono text-sm text-on-surface font-bold tracking-wider">
+        <div className="dashboard-card rounded-xl border p-5">
+          <div className="flex justify-between items-center border-b border-outline-variant/50 pb-3 mb-3">
+            <h3 className="text-sm text-on-surface font-semibold">
               {t('gate.activityStreamTitle', 'Activity Stream — Log Deteksi Plat')}
             </h3>
             <span className="text-xs text-text-muted font-mono">
@@ -456,9 +473,9 @@ export default function GateLivePage() {
 
           {/* Tampilan pesan kosong jika log deteksi belum ada data */}
           {logDeteksi.length === 0 ? (
-            <div className="py-8 text-center text-text-muted font-mono text-xs">
-              <span className="material-symbols-outlined text-[40px] mb-2 block opacity-30">history</span>
-              {t('gate.noPlateLogs', 'Belum ada log deteksi plat. Simulasi ALPR akan mengisi tabel ini.')}
+            <div className="py-10 text-center text-text-muted text-xs flex flex-col items-center gap-2">
+              <History className="w-8 h-8 opacity-35" strokeWidth={1.6} aria-hidden="true" />
+              <span>{t('gate.noPlateLogs', 'Belum ada log deteksi plat. Simulasi ALPR akan mengisi tabel ini.')}</span>
             </div>
           ) : (
             // Daftar baris log deteksi plat nomor
@@ -470,31 +487,31 @@ export default function GateLivePage() {
                 return (
                   <div
                     key={log.idLogDeteksi || i}
-                    className={`flex items-center justify-between py-2 border-b border-surface-container-lowest hover:bg-surface-container-high px-2 rounded transition-colors ${isGagal ? 'bg-alert-anomaly/5 border-l-2 border-l-alert-anomaly' : ''}`}
+                    className={`flex items-center justify-between py-2 border-b border-outline-variant/30 hover:bg-surface-container/60 px-2.5 rounded-lg transition-colors ${isGagal ? 'bg-rose-500/[0.06] border-l-2 border-l-rose-500' : ''}`}
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       {/* Waktu deteksi jam dan menit */}
                       <span className="font-mono text-xs text-text-muted">
                         {log.waktuDeteksi ? new Date(log.waktuDeteksi).toLocaleTimeString('id-ID') : '-'}
                       </span>
                       {/* Nomor plat kendaraan terdeteksi */}
-                      <span className={`px-2 py-0.5 rounded text-xs font-mono border ${isGagal ? 'text-alert-anomaly border-alert-anomaly/30 bg-surface-container-highest' : 'text-primary border-surface-variant bg-surface-container-highest'}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-xs font-mono border ${isGagal ? 'text-rose-400 border-rose-500/30 bg-rose-500/10' : 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10'}`}>
                         {log.kendaraanTerdeteksi?.platNomor || t('gate.unreadable', 'TIDAK TERBACA')}
                       </span>
                       {/* Label identitas kamera penangkap */}
-                      <span className="text-xs text-on-surface-variant">{kameraLabel}</span>
+                      <span className="text-xs text-on-surface-variant truncate">{kameraLabel}</span>
                       {/* Arah pergerakan kendaraan (MASUK/KELUAR) */}
-                      <span className="text-xs text-[#5d8099] font-mono">{translateGateDirection(log.arah, lang)}</span>
+                      <span className="text-xs text-text-muted font-mono">{translateGateDirection(log.arah, lang)}</span>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 shrink-0">
                       {/* Persentase skor keyakinan OCR */}
                       {log.confidenceScore && (
-                        <span className="text-xs font-mono text-[#5d8099]">
+                        <span className="text-xs font-mono text-text-muted">
                           {(log.confidenceScore * 100).toFixed(1)}%
                         </span>
                       )}
                       {/* Status hasil pembacaan plat nomor */}
-                      <span className={`text-xs font-mono ${isGagal ? 'text-alert-anomaly' : 'text-eco-success'}`}>
+                      <span className={`text-xs font-mono font-medium ${isGagal ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {translateDetectionResult(log.hasilDeteksi, lang)}
                       </span>
                     </div>
@@ -509,20 +526,21 @@ export default function GateLivePage() {
       {/* Modal Konfigurasi Alamat IP Microservice Kamera ALPR */}
       {showConfigModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-surface-container border border-outline-variant rounded-xl p-6 w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between mb-3 pb-3 border-b border-surface-container-highest">
+          <div className="bg-surface border border-outline-variant/60 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-3 pb-3 border-b border-outline-variant/50">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">videocam</span>
-                <h3 className="font-mono font-bold text-sm text-on-surface">
+                <Video className="w-4 h-4 text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
+                <h3 className="font-semibold text-sm text-on-surface">
                   {t('gate.alprConfigTitle', 'Konfigurasi Alamat Kamera ALPR')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConfigModal(false)}
-                className="text-text-muted hover:text-on-surface"
+                aria-label="Tutup"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
             <p className="text-xs text-text-muted mb-4 leading-relaxed">
@@ -534,19 +552,19 @@ export default function GateLivePage() {
                 value={tempLaptopUrl}
                 onChange={(e) => setTempLaptopUrl(e.target.value)}
                 placeholder={alprStatus?.alprBaseUrl || 'http://127.0.0.1:5001'}
-                className="w-full bg-bg-surface border border-outline-variant rounded-lg px-3 py-2 text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
+                className="w-full auth-input border rounded-lg px-3 py-2 text-sm font-mono transition-colors"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(false)}
-                  className="px-4 py-1.5 rounded-lg text-xs font-mono border border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                  className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   {t('gate.alprConfigCancel', 'Batal')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-primary-container text-on-primary-container hover:brightness-110"
+                  className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   {t('gate.alprConfigSave', 'Simpan & Hubungkan')}
                 </button>
