@@ -58,10 +58,10 @@ export default function SettingsPage() {
 
   // Inisialisasi state sopCategory bertipe string bernilai 'ALL' untuk filter kategori dokumen SOP
   const [sopCategory, setSopCategory] = useState('ALL');
-  // Inisialisasi state sopSearch bertipe string bernilai '' untuk kata kunci pencarian dokumen use case SOP
+  // Inisialisasi state sopSearch bertipe string bernilai '' untuk kata kunci pencarian dokumen prosedur SOP
   const [sopSearch, setSopSearch] = useState('');
-  // Inisialisasi state expandedSopId bertipe string bernilai 'PK-UC001' untuk akordion kartu SOP yang sedang terbuka
-  const [expandedSopId, setExpandedSopId] = useState('PK-UC001');
+  // Inisialisasi state expandedSopId bertipe string bernilai 'SOP-01' untuk akordion kartu SOP yang sedang terbuka
+  const [expandedSopId, setExpandedSopId] = useState('SOP-01');
 
   // Inisialisasi state showNewPassword bertipe boolean bernilai awal false untuk sakelar intip kata sandi baru
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -234,10 +234,10 @@ export default function SettingsPage() {
     }
   };
 
-  // Deklarasi array dokumen SOP terintegrasi berisi 10 narasi Use Case resmi (PK-UC001 sampai PK-UC010)
+  // Deklarasi array dokumen SOP terintegrasi berisi 10 prosedur operasional standar (SOP-01 sampai SOP-10)
   const panduanList = [
     {
-      id: 'PK-UC001',
+      id: 'SOP-01',
       title: lang === 'id' ? 'Mendeteksi Plat & Klasifikasi Kendaraan' : 'License Plate Recognition & Vehicle Classification',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Gerbang Masuk' : 'Entry Gate',
@@ -261,7 +261,7 @@ export default function SettingsPage() {
         : 'Drivers must enter via correct lane (Car vs Motorcycle) for proper slot allocation.'
     },
     {
-      id: 'PK-UC002',
+      id: 'SOP-02',
       title: lang === 'id' ? 'Mencari & Mengalokasikan Slot Parkir Cerdas' : 'Intelligent Parking Slot Search & Allocation',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Alokasi Algoritma' : 'Allocation Logic',
@@ -285,7 +285,7 @@ export default function SettingsPage() {
         : 'RESERVED slots expire if vehicle fails to reach the slot within the tolerance grace period.'
     },
     {
-      id: 'PK-UC003',
+      id: 'SOP-03',
       title: lang === 'id' ? 'Menampilkan Panduan Rute Denah Visual' : 'Interactive Navigation & Route Visualizer',
       category: 'NAVIGATION',
       badge: lang === 'id' ? 'Navigasi Kiosk' : 'Kiosk Guidance',
@@ -307,7 +307,7 @@ export default function SettingsPage() {
         : 'SPCT is 100% paperless, eliminating physical tickets and thermal paper waste.'
     },
     {
-      id: 'PK-UC004',
+      id: 'SOP-04',
       title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
@@ -330,7 +330,7 @@ export default function SettingsPage() {
         : 'A 4-second debounce prevents pedestrian movement from falsely occupying slots.'
     },
     {
-      id: 'PK-UC005',
+      id: 'SOP-05',
       title: lang === 'id' ? 'Deteksi Anomali & Peringatan Salah Parkir' : 'Parking Anomaly & Misplacement Alert',
       category: 'OPS',
       badge: lang === 'id' ? 'Operasional Lapangan' : 'Field Operations',
@@ -353,7 +353,7 @@ export default function SettingsPage() {
         : 'All CRITICAL anomalies must be resolved before daily shift reconciliation.'
     },
     {
-      id: 'PK-UC006',
+      id: 'SOP-06',
       title: lang === 'id' ? 'Menghitung Durasi & Tarif Parkir Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
       category: 'EXIT',
       badge: lang === 'id' ? 'Gerbang Keluar' : 'Exit Gate',
@@ -377,7 +377,7 @@ export default function SettingsPage() {
         : 'Tariff is calculated hourly with upward rounding after grace period.'
     },
     {
-      id: 'PK-UC007',
+      id: 'SOP-07',
       title: lang === 'id' ? 'Proses Pembayaran Nirkontak (Cashless Gateway)' : 'Cashless Payment Gateway Processing',
       category: 'EXIT',
       badge: lang === 'id' ? 'Pembayaran Digital' : 'Cashless Gateway',
@@ -400,7 +400,7 @@ export default function SettingsPage() {
         : 'Automated gates are strictly cashless to prevent bottleneck queues.'
     },
     {
-      id: 'PK-UC008',
+      id: 'SOP-08',
       title: lang === 'id' ? 'Pembukaan Palang Gerbang Keluar Otomatis' : 'Automated Exit Barrier Gate Opening',
       category: 'EXIT',
       badge: lang === 'id' ? 'Otomasi Palang' : 'Barrier Automation',
@@ -423,7 +423,7 @@ export default function SettingsPage() {
         : 'Barrier will not open until transaction is marked PAID.'
     },
     {
-      id: 'PK-UC009',
+      id: 'SOP-09',
       title: lang === 'id' ? 'Pemantauan Kondisi Real-Time (Command Center)' : 'Real-Time Field Operations Command Center',
       category: 'OPS',
       badge: lang === 'id' ? 'Petugas Lapangan' : 'Field Operator',
@@ -446,7 +446,7 @@ export default function SettingsPage() {
         : 'Field operators have operational visibility, while financial metrics are restricted to management.'
     },
     {
-      id: 'PK-UC010',
+      id: 'SOP-10',
       title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Management Analytics & Official Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'RS Management',
@@ -861,7 +861,7 @@ export default function SettingsPage() {
                         <span className="text-2xl">🇮🇩</span>
                         <div>
                           <p className="font-bold text-sm text-on-surface">Bahasa Indonesia</p>
-                          <p className="text-xs text-text-muted font-mono">Bahasa Resmi Sistem (Standar RPL)</p>
+                          <p className="text-xs text-text-muted font-mono">Bahasa Resmi Operasional Sistem</p>
                         </div>
                       </div>
                       {lang === 'id' && (
@@ -903,7 +903,7 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {/* Panel Tab: Panduan Sistem SOP (SOP Terintegrasi Blueprint RPL) */}
+            {/* Panel Tab: Panduan Sistem SOP */}
             {activeTab === 'sop' && (
               <div className="space-y-6">
                 <div>
@@ -913,7 +913,7 @@ export default function SettingsPage() {
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Dokumentasi langkah kerja resmi dan standar operasional sistem parkir cerdas (Blueprint RPL).'
+                      ? 'Dokumentasi langkah kerja resmi dan standar operasional sistem parkir cerdas.'
                       : 'Official standard operating procedures for smart parking system operations.'}
                   </p>
                 </div>
@@ -950,7 +950,7 @@ export default function SettingsPage() {
                     </span>
                     <input
                       type="text"
-                      placeholder={lang === 'id' ? 'Cari use case...' : 'Search use case...'}
+                      placeholder={lang === 'id' ? 'Cari prosedur atau kata kunci...' : 'Search procedure or keyword...'}
                       value={sopSearch}
                       onChange={(e) => setSopSearch(e.target.value)}
                       className="w-full bg-surface-container-lowest border border-outline rounded-lg pl-8 pr-3 py-1 text-xs text-on-surface font-mono outline-none focus:border-primary"
@@ -1010,7 +1010,7 @@ export default function SettingsPage() {
                             <div>
                               <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-eco-success text-[16px]">format_list_numbered</span>
-                                {lang === 'id' ? 'Alur Prosedur Standar (Typical Events):' : 'Standard Event Flow:'}
+                                {lang === 'id' ? 'Alur Prosedur Standar:' : 'Standard Operating Flow:'}
                               </p>
                               <div className="flex flex-col gap-1.5">
                                 {item.steps.map((st) => (
