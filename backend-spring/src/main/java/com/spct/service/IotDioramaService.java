@@ -302,6 +302,9 @@ public class IotDioramaService
                 public void connectComplete(boolean reconnect, String serverURI)
                 {
                     offlineLoggedOnce = false;
+                    // Reset cache OLED & LED agar seluruh 4 layar OLED dan LED langsung tersinkron saat terhubung/reconnect
+                    lastPublishedLedsSignature = "";
+                    Arrays.fill(lastOledSignature, "");
                     System.out.println("[IOT-MQTT] " + (reconnect ? "Tersambung kembali" : "Terhubung") + " ke broker MQTT: " + serverURI);
                     // Jalankan subscribe secara asinkron di luar callback thread Paho untuk mencegah deadlock/Connection lost
                     eventExecutor.submit(() -> {
@@ -487,7 +490,36 @@ public class IotDioramaService
                                 perluSinkronDiorama = true;
                                 // Kirim sinyal telemetri ke service utama MonitoringFisikService di worker thread
                                 eventExecutor.submit(() -> {
+                                    // Cek apakah slot sedang DIPESAN sebelum menjadi TERISI agar OLED menampilkan info kendaraan selama 5 detik lalu kembali ke default
+                                    String platMenempati = null;
+                                    boolean transisiDipesanKeTerisi = false;
+                                    if ("TERISI".equals(statusBaru))
+                                    {
+                                        SlotParkir slotSebelum = slotParkirRepository.findById(idSlotTarget).orElse(null);
+                                        if (slotSebelum != null && slotSebelum.getStatusSlot() == StatusSlot.DIPESAN)
+                                        {
+                                            transisiDipesanKeTerisi = true;
+                                            if (slotSebelum.getKendaraanAktif() != null)
+                                            {
+                                                platMenempati = slotSebelum.getKendaraanAktif().getPlatNomor();
+                                            }
+                                        }
+                                    }
+
                                     monitoringFisikService.prosesTelemetriSensor(idSlotTarget, statusBaru);
+
+                                    if (transisiDipesanKeTerisi)
+                                    {
+                                        int gateMasuk = idSlotTarget.startsWith("M") ? 2 : 1;
+                                        kirimOledSementara(
+                                            gateMasuk,
+                                            platMenempati != null ? platMenempati : idSlotTarget,
+                                            "SLOT: " + idSlotTarget,
+                                            "PARKIR TERISI",
+                                            5000
+                                        );
+                                    }
+
                                     sinkronkanAutoFullDiorama();
                                     sinkronkanLedDanOledKeEsp32();
                                 });
@@ -554,8 +586,7 @@ public class IotDioramaService
         // Pastikan masih ada minimal satu dari 2 slot fisik diorama kategori terkait yang berstatus KOSONG
         if (!apakahAdaSlotFisikKosong(jenis))
         {
-            String labelJenis = jenis == JenisKendaraan.MOTOR ? "MOTOR: 0/2" : "MOBIL: 0/2";
-            kirimOledSementara(gate, "PARKIR PENUH", labelJenis, "MOHON TUNGGU", 6000);
+            kirimOledSementara(gate, "PARKIR PENUH", "SLOT: 0/2", "MOHON TUNGGU", 5000);
             simpanLastEntryEvent(gate, "BASEMENT_PENUH", null, jenis.name(), null, null, null,
                 "PARKIR PENUH (0/2 slot " + jenis.name().toLowerCase() + " tersedia). Mohon tunggu kendaraan keluar.");
             return;
@@ -579,8 +610,8 @@ public class IotDioramaService
 
             // Buka palang servo gerbang masuk secara otomatis selama konfigurasi autoCloseMs
             kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
-            // Tampilkan nomor plat & kode slot pada OLED gerbang masuk terkait
-            kirimOledSementara(gate, plat, "SLOT: " + idSlot, "SILAKAN MASUK", 6000);
+            // Tampilkan nomor plat & kode slot pada OLED gerbang masuk selama 5 detik lalu otomatis kembali ke tampilan default
+            kirimOledSementara(gate, plat, "SLOT: " + idSlot, "SILAKAN MASUK", 5000);
             // Beri jeda singkat agar buffer PubSubClient ESP32 tidak kehilangan paket perintah LED setelah servo & OLED
             try
             {
@@ -827,7 +858,7 @@ public class IotDioramaService
             platNomor != null ? platNomor : "KELUAR",
             isGratis ? "GRATIS - KELUAR" : "LUNAS - HATI2",
             "SILAKAN KELUAR",
-            6000
+            5000
         );
         try
         {
@@ -885,6 +916,10 @@ public class IotDioramaService
         }
         else
         {
+            // Reset cache OLED & LED agar keempat OLED langsung menampilkan tampilan default masing-masing
+            Arrays.fill(oledCustomUntilMs, 0L);
+            Arrays.fill(lastOledSignature, "");
+            lastPublishedLedsSignature = "";
             // Sinkronkan cache status sensor awal dengan DB lalu jalankan auto-full dan update LED/OLED
             sinkronkanStatusStabilDariDb();
             sinkronkanAutoFullDiorama();
@@ -961,6 +996,7 @@ public class IotDioramaService
         this.pendingExitSession = buatEmptyPendingExit();
         this.lastEntryEvent = buatEmptyEntryEvent();
         this.lastPublishedLedsSignature = "";
+        Arrays.fill(this.lastOledSignature, "");
 
         // Tutup semua servo dan matikan seluruh LED MKH lalu perbarui tampilan OLED
         for (int g = 1; g <= 4; g++)
@@ -1136,11 +1172,13 @@ public class IotDioramaService
             lastPublishedLedsSignature = signature;
         }
 
-        // Perbarui OLED Gerbang Masuk Mobil (1) dan Motor (2) apabila tidak sedang menampilkan pesan transaksi sementara
+        // Perbarui keempat OLED (Masuk 1..2 & Keluar 3..4) kembali ke tampilan default apabila durasi tampil data kendaraan sudah habis
         if (MODE_IOT_DIORAMA.equals(modeAktif))
         {
             perbaruiOledKapasitasMasuk(1, JenisKendaraan.MOBIL, "B1-01", "B1-02", this.fullMobil);
             perbaruiOledKapasitasMasuk(2, JenisKendaraan.MOTOR, "M1-01", "M1-02", this.fullMotor);
+            perbaruiOledDefaultKeluar(3);
+            perbaruiOledDefaultKeluar(4);
         }
     }
 
@@ -1202,15 +1240,25 @@ public class IotDioramaService
         if (s1 != null && s1.getStatusSlot() == StatusSlot.KOSONG) sisa++;
         if (s2 != null && s2.getStatusSlot() == StatusSlot.KOSONG) sisa++;
 
-        String namaKat = kategori == JenisKendaraan.MOTOR ? "MOTOR" : "MOBIL";
         if (flagPenuh || sisa == 0)
         {
-            kirimPerintahOled(gate, "PARKIR PENUH", namaKat + ": 0/2", "MOHON TUNGGU");
+            kirimPerintahOled(gate, "PARKIR PENUH", "SPCT IoT", "SLOT: 0/2 PENUH");
         }
         else
         {
-            kirimPerintahOled(gate, namaKat + ": " + sisa + "/2", "TERSEDIA", "TEKAN TOMBOL");
+            kirimPerintahOled(gate, "Selamat Datang", "SPCT IoT", "SLOT: " + sisa + "/2 TERSEDIA");
         }
+    }
+
+    // Method pembantu perbaruiOledDefaultKeluar untuk mengembalikan OLED gerbang keluar ke tampilan default setelah pesan transaksi selesai
+    private void perbaruiOledDefaultKeluar(int gate)
+    {
+        int idx = gate - 1;
+        if (System.currentTimeMillis() < oledCustomUntilMs[idx])
+        {
+            return;
+        }
+        kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
     }
 
     // Method sinkronkanStatusStabilDariDb untuk menyamakan cache debounce awal sensor dengan status database saat ini
@@ -1346,18 +1394,20 @@ public class IotDioramaService
         {
             return;
         }
-        lastOledSignature[idx] = sig;
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("oled", gate);
         payload.put("line1", l1);
         payload.put("line2", l2);
         payload.put("line3", l3);
-        kirimMqttCmd(payload);
+        if (kirimMqttCmd(payload))
+        {
+            lastOledSignature[idx] = sig;
+        }
     }
 
     // Method kirimMqttCmd untuk menserialisasi objek map menjadi JSON lalu mempublikasikannya ke topik /cmd
-    private void kirimMqttCmd(Map<String, Object> payloadMap)
+    private boolean kirimMqttCmd(Map<String, Object> payloadMap)
     {
         try
         {
@@ -1367,11 +1417,14 @@ public class IotDioramaService
                 MqttMessage msg = new MqttMessage(jsonStr.getBytes(StandardCharsets.UTF_8));
                 msg.setQos(1);
                 mqttClient.publish(normalisasiBaseTopic() + "/cmd", msg);
+                return true;
             }
+            return false;
         }
         catch (Exception ex)
         {
             System.err.println("[IOT-MQTT] Gagal mengirim perintah /cmd: " + ex.getMessage());
+            return false;
         }
     }
 
