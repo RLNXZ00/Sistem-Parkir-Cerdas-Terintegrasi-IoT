@@ -1,7 +1,33 @@
 // Import hook useState, useEffect, dan useRef dari React untuk manajemen state, efek samping siklus hidup, dan referensi elemen DOM
 import { useState, useEffect, useRef } from 'react';
+// Import ikon SVG standar modern (Lucide) untuk tampilan analitik manajemen eksekutif
+import {
+  AlertCircle,
+  AlertTriangle,
+  Banknote,
+  BarChart3,
+  Bike,
+  CarFront,
+  Cctv,
+  CheckCircle2,
+  ChevronRight,
+  Cpu,
+  Filter,
+  Info,
+  Layers,
+  LayoutGrid,
+  Leaf,
+  Map as MapIcon,
+  Radio,
+  Receipt,
+  Router,
+  Wifi,
+  X,
+} from 'lucide-react';
 // Import komponen tata letak AppLayout dari '../components/AppLayout' sebagai wadah antarmuka utama halaman pengawasan manajemen
 import AppLayout from '../components/AppLayout';
+// Import komponen denah parkir 2D arsitektural presisi
+import ParkingFloorPlan from '../components/ParkingFloorPlan';
 // Import pustaka Chart dari 'chart.js/auto' untuk visualisasi grafik analitik interaktif berbasis canvas HTML5
 import Chart from 'chart.js/auto';
 // Import hook useLanguage dari '../context/LanguageContext' untuk dukungan multi-bahasa (internasionalisasi i18n)
@@ -14,6 +40,12 @@ import {
 } from '../i18n/i18nHelpers';
 // Import helper preferensi tema per akun untuk mendeteksi mode terang/gelap grafik sesuai akun aktif
 import { getCurrentUserTheme } from '../utils/userPreferences';
+
+// Alamat dasar server backend Spring Boot (otomatis memakai proxy Vite '/api' saat berjalan di HTTPS)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
 
 // Deklarasi konstanta DEFAULT_MOBIL_SLOTS berisi daftar 16 kode slot parkir mobil pada Basement Lantai 1
 const DEFAULT_MOBIL_SLOTS = [
@@ -129,8 +161,8 @@ export default function DashboardManagementPage() {
     const startTime = performance.now();
     // Melakukan panggilan HTTP GET secara paralel ke endpoint analitik dashboard dan status perangkat kamera ANPR tanpa cache browser
     Promise.all([
-      fetch('http://localhost:8081/api/analitik/dashboard', { cache: 'no-store' }),
-      fetch('http://localhost:8081/api/hardware/kamera', { cache: 'no-store' }).catch(() => null),
+      fetch(`${API_BASE}/api/analitik/dashboard`, { cache: 'no-store' }),
+      fetch(`${API_BASE}/api/hardware/kamera`, { cache: 'no-store' }).catch(() => null),
     ])
       // Tangani respon awal kedua endpoint dari server backend
       .then(async ([analitikRes, kameraRes]) => {
@@ -228,7 +260,7 @@ export default function DashboardManagementPage() {
     // Aktifkan indikator pemuatan log anomali
     setIsLoadingAnomali(true);
     // Melakukan panggilan HTTP GET ke endpoint riwayat log operasional IoT
-    fetch('http://localhost:8081/api/monitoring/log-iot')
+    fetch(`${API_BASE}/api/monitoring/log-iot`)
       // Konversi respon HTTP menjadi objek array JSON
       .then(res => res.json())
       // Tangani array log yang berhasil diterima dari server
@@ -260,9 +292,9 @@ export default function DashboardManagementPage() {
     try {
       // Melakukan request paralel secara simultan ke endpoint slots, log IoT, dan sensor status
       const [slotsRes, logsRes, sensorRes] = await Promise.all([
-        fetch('http://localhost:8081/api/monitoring/slots'),
-        fetch('http://localhost:8081/api/monitoring/log-iot'),
-        fetch('http://localhost:8081/api/hardware/sensor')
+        fetch(`${API_BASE}/api/monitoring/slots`),
+        fetch(`${API_BASE}/api/monitoring/log-iot`),
+        fetch(`${API_BASE}/api/hardware/sensor`)
       ]);
 
       // Parsing respon daftar slot jika HTTP status OK, fallback ke array kosong jika gagal
@@ -451,18 +483,18 @@ export default function DashboardManagementPage() {
     // Tentukan warna garis grid grafik yang adaptif terhadap tema aktif
     const gridColor = isLightChart ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)';
     // Tentukan warna batas lingkaran titik grafik (point border) adaptif tema
-    const pointBorder = isLightChart ? '#ffffff' : '#050B14';
+    const pointBorder = isLightChart ? '#ffffff' : '#10151c';
     // Tentukan warna teks label penanda (tick) sumbu adaptif tema
-    const tickColor = isLightChart ? '#64748b' : '#94A3B8';
+    const tickColor = isLightChart ? '#64748b' : '#8b98a8';
 
     // Dapatkan konteks 2 dimensi (2D context) dari elemen canvas HTML5
     const ctx = chartRef.current.getContext('2d');
     // Buat gradien linear vertikal untuk efek visual area bawah kurva grafik
     const gradient = ctx.createLinearGradient(0, 0, 0, 150);
-    // Beri warna awal hijau translusen di bagian atas kurva
-    gradient.addColorStop(0, 'rgba(46, 139, 87, 0.45)');
+    // Beri warna awal hijau emerald lembut di bagian atas kurva
+    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
     // Beri warna transparan penuh di bagian bawah kurva
-    gradient.addColorStop(1, 'rgba(46, 139, 87, 0.0)');
+    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
     // Jika objek grafik Chart.js sudah terbentuk sebelumnya, perbarui data secara in-place tanpa animasi dan tanpa recreasi objek
     if (chartInstanceRef.current) {
@@ -527,8 +559,8 @@ export default function DashboardManagementPage() {
             borderWidth: 1, // Ketebalan border tooltip
             titleColor: isLightChart ? '#0f172a' : '#ffffff', // Warna teks judul tooltip
             bodyColor: isLightChart ? '#0f172a' : '#ffffff', // Warna teks isi tooltip
-            titleFont: { family: 'Space Grotesk', size: 12 }, // Konfigurasi font judul tooltip
-            bodyFont: { family: 'Space Grotesk', size: 13, weight: 'bold' }, // Konfigurasi font isi tooltip
+            titleFont: { family: 'Plus Jakarta Sans', size: 12 }, // Konfigurasi font judul tooltip
+            bodyFont: { family: 'JetBrains Mono', size: 13, weight: 'bold' }, // Konfigurasi font isi tooltip
             callbacks: {
               // Format angka nominal ke standar mata uang Rupiah Indonesia
               label: (context) => `Rp ${Number(context.raw).toLocaleString('id-ID')}`
@@ -540,7 +572,7 @@ export default function DashboardManagementPage() {
             grid: { color: gridColor }, // Terapkan warna garis panduan vertikal adaptif tema
             ticks: {
               color: tickColor, // Warna teks penanda sumbu X
-              font: { family: 'Space Grotesk', size: 11 } // Gaya font penanda sumbu X
+              font: { family: 'JetBrains Mono', size: 11 } // Gaya font penanda sumbu X
             }
           },
           y: {
@@ -548,7 +580,7 @@ export default function DashboardManagementPage() {
             grid: { color: gridColor }, // Terapkan warna garis panduan horizontal adaptif tema
             ticks: {
               color: tickColor, // Warna teks penanda sumbu Y
-              font: { family: 'Space Grotesk', size: 10 }, // Gaya font penanda sumbu Y
+              font: { family: 'JetBrains Mono', size: 10 }, // Gaya font penanda sumbu Y
               // Format nominal ribuan dengan akhiran 'k' untuk keterbacaan yang ringkas
               callback: (val) => val >= 1000 ? `${val / 1000}k` : val
             }
@@ -701,34 +733,38 @@ export default function DashboardManagementPage() {
 
   // Deklarasi array 4 metrik kinerja utama (KPI) eksekutif manajemen
   const KPI_DATA = [
-    { 
-      label: t('mgmt.totalRevenue', 'Pendapatan Hari Ini'), 
-      value: `Rp ${Number(pendapatanHariIniVal).toLocaleString('id-ID')}`, 
+    {
+      label: t('mgmt.totalRevenue', 'Pendapatan Hari Ini'),
+      value: `Rp ${Number(pendapatanHariIniVal).toLocaleString('id-ID')}`,
       sub: pctHarianFormatted,
       subClass: pctTrendClass,
-      icon: 'payments', 
-      color: 'text-eco-success' 
+      Icon: Banknote,
+      iconBg: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+      valColor: 'text-emerald-500',
     },
-    { 
-      label: t('mgmt.totalTransactions', 'Total Kendaraan'), 
-      value: (safeData.totalKendaraan ?? 0).toLocaleString('id-ID'), 
-      sub: `${safeData.totalKendaraanHariIni || 0} ${lang === 'en' ? 'Vehicles Today' : 'Masuk Hari Ini'}`, 
-      icon: 'directions_car', 
-      color: 'text-primary' 
+    {
+      label: t('mgmt.totalTransactions', 'Total Kendaraan'),
+      value: (safeData.totalKendaraan ?? 0).toLocaleString('id-ID'),
+      sub: `${safeData.totalKendaraanHariIni || 0} ${lang === 'en' ? 'Vehicles Today' : 'Masuk Hari Ini'}`,
+      Icon: CarFront,
+      iconBg: 'bg-sky-500/10 text-sky-500 border-sky-500/20',
+      valColor: 'text-on-surface',
     },
-    { 
-      label: t('mgmt.co2Reduction', 'CO2 Dicegah'), 
-      value: `${safeData.reduksiCo2Kg} kg`, 
-      sub: `${safeData.persentaseCo2}% vs Target ${systemSettings?.targetReduksiPersen || 65}%`, 
-      icon: 'eco', 
-      color: 'text-secondary' 
+    {
+      label: t('mgmt.co2Reduction', 'CO2 Dicegah'),
+      value: `${safeData.reduksiCo2Kg} kg`,
+      sub: `${safeData.persentaseCo2}% vs Target ${systemSettings?.targetReduksiPersen || 65}%`,
+      Icon: Leaf,
+      iconBg: 'bg-teal-500/10 text-teal-500 border-teal-500/20',
+      valColor: 'text-on-surface',
     },
-    { 
-      label: t('mgmt.avgFeeLabel', 'Rata-rata Tarif / Kendaraan'), 
-      value: `Rp ${Number(avgFeeVal).toLocaleString('id-ID')}`, 
-      sub: `${totalTransaksiLunasVal} ${lang === 'en' ? 'Paid Transactions This Month' : 'Transaksi Lunas Bulan Ini'}`, 
-      icon: 'receipt_long', 
-      color: 'text-tertiary' 
+    {
+      label: t('mgmt.avgFeeLabel', 'Rata-rata Tarif / Kendaraan'),
+      value: `Rp ${Number(avgFeeVal).toLocaleString('id-ID')}`,
+      sub: `${totalTransaksiLunasVal} ${lang === 'en' ? 'Paid Transactions This Month' : 'Transaksi Lunas Bulan Ini'}`,
+      Icon: Receipt,
+      iconBg: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+      valColor: 'text-on-surface',
     },
   ];
 
@@ -776,11 +812,17 @@ export default function DashboardManagementPage() {
 
   // Menentukan daftar slot denah aktif berdasarkan lantai dan tab kategori kendaraan yang dipilih
   const activeGridSlots = getSlotsForFloorAndCategory(activeNodeFloor, nodeMapCategory);
-  // Membagi slot denah aktif menjadi 2 baris secara proporsional (Baris 1: 8 slot pertama)
-  const halfSlotCount = Math.ceil(activeGridSlots.length / 2);
-  const row1Slots = activeGridSlots.slice(0, halfSlotCount);
-  // Baris 2 denah (slot berikutnya)
-  const row2Slots = activeGridSlots.slice(halfSlotCount);
+  // Menyiapkan objek slot untuk komponen ParkingFloorPlan dengan indikator jumlah anomali per node
+  const nodeMapFloorPlanSlots = activeGridSlots.map((slotId) => {
+    const anomalyCount = nodeAnomaliMap[slotId]?.length || 0;
+    return {
+      idSlot: slotId,
+      jenisKendaraan: nodeMapCategory,
+      statusSlot: anomalyCount > 0 ? 'ANOMALI' : 'KOSONG',
+      _isAnomali: anomalyCount > 0,
+      _anomalyCount: anomalyCount,
+    };
+  });
 
   // Mengembalikan elemen antarmuka JSX halaman pengawasan manajemen eksekutif
   return (
@@ -800,52 +842,66 @@ export default function DashboardManagementPage() {
       <div className="p-6 bg-background min-h-full flex flex-col gap-6">
 
         {/* Seksi Header Halaman (Judul Utama & Status Pembaruan) */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
             {/* Judul Halaman Pengawasan Manajemen */}
-            <h1 className="text-4xl md:text-5xl font-bold text-on-surface tracking-tight font-sans">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
               {t('mgmt.title', 'Management Oversight')}
             </h1>
             {/* Subjudul penjelasan ringkas halaman eksekutif */}
-            <p className="text-on-surface-variant text-sm md:text-base mt-2">
+            <p className="text-[13px] text-on-surface-variant mt-1">
               {t('mgmt.subtitle', 'Ringkasan eksekutif metrik keuangan, operasional, dan reduksi emisi CO2.')}
             </p>
           </div>
           {/* Lencana status stempel waktu pembaruan data */}
-          <span className="px-4 py-2 rounded-xl bg-surface-container-high border border-outline-variant font-mono text-xs md:text-sm text-on-surface shadow-sm">
-            {lang === 'en' ? 'Last updated: Just now' : 'Pembaruan: Baru saja'}
+          <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant tabular-nums shrink-0 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>{lang === 'en' ? 'Last updated: Just now' : 'Pembaruan: Baru saja'}</span>
           </span>
         </div>
 
         {/* Baris Grid 4 Kartu Indikator Kinerja Utama (KPI Cards Row) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Looping untuk merender masing-masing kartu KPI dari array KPI_DATA */}
-          {KPI_DATA.map(kpi => (
-            <div key={kpi.label} className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-3 group hover:border-primary/40">
-              {/* Ikon material dan label metrik */}
-              <div className="flex items-center gap-2">
-                <span className={`material-symbols-outlined ${kpi.color}`}>{kpi.icon}</span>
-                <span className="text-on-surface-variant text-sm font-mono">{kpi.label}</span>
+          {KPI_DATA.map((kpi) => {
+            const KpiIcon = kpi.Icon;
+            return (
+              <div key={kpi.label} className="dashboard-card rounded-xl p-5 flex flex-col justify-between gap-3.5">
+                {/* Ikon Figma-style dan label metrik */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <span className="text-on-surface-variant text-[13px] font-medium leading-tight">
+                    {kpi.label}
+                  </span>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${kpi.iconBg}`}>
+                    <KpiIcon className="w-[17px] h-[17px]" strokeWidth={1.85} />
+                  </div>
+                </div>
+                {/* Nilai numerik utama metrik yang diformat */}
+                <div className={`text-2xl xl:text-[26px] font-bold font-mono tabular-nums tracking-tight ${kpi.valColor}`}>
+                  {kpi.value}
+                </div>
+                {/* Keterangan perbandingan tren terhadap periode sebelumnya */}
+                <div className={`text-xs font-mono tabular-nums ${kpi.subClass || 'text-text-muted'}`}>
+                  {kpi.sub}
+                </div>
               </div>
-              {/* Nilai numerik utama metrik yang diformat */}
-              <div className={`text-3xl font-bold ${kpi.color}`}>{kpi.value}</div>
-              {/* Keterangan perbandingan tren terhadap periode sebelumnya */}
-              <div className={`text-xs font-mono ${kpi.subClass || 'text-text-muted'}`}>{kpi.sub}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Grid Grafik Pendapatan Harian dan Analisis Dampak Finansial (Financial Impact) */}
         <div className="grid grid-cols-12 gap-4">
           {/* Kolom Kiri: Kartu Grafik Analitik Pendapatan dengan Filter Periode */}
-          <div className="dashboard-card col-span-12 md:col-span-8 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col justify-between">
+          <div className="dashboard-card col-span-12 md:col-span-8 rounded-xl p-5 flex flex-col justify-between">
             <div>
               {/* Header kartu analitik pendapatan dan kontrol filter periode */}
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
                 {/* Judul dinamis kartu dan ikon pembayaran */}
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-eco-success">payments</span>
-                  <h2 className="text-xl font-semibold text-on-surface">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/12 text-emerald-500 border border-emerald-500/20 shrink-0">
+                    <Banknote className="w-[17px] h-[17px]" strokeWidth={1.85} />
+                  </div>
+                  <h2 className="text-lg font-semibold text-on-surface tracking-tight">
                     {revenuePeriod === 'BULANAN' && t('mgmt.revMonthly', 'Pendapatan Bulanan')}
                     {revenuePeriod === 'TAHUNAN' && t('mgmt.revYearly', 'Pendapatan Tahunan')}
                     {revenuePeriod === 'SEMUA' && t('mgmt.revAll', 'Pendapatan Sepanjang Waktu')}
@@ -853,13 +909,13 @@ export default function DashboardManagementPage() {
                 </div>
 
                 {/* Kontrol Tombol Pil Filter Periode: Bulanan | Tahunan | Semua */}
-                <div className="flex items-center gap-1 bg-surface-container p-1 rounded-lg border border-outline-variant/30">
+                <div className="flex items-center gap-1 bg-surface-container/80 p-1 rounded-lg border border-outline-variant/40">
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('BULANAN')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'BULANAN'
-                        ? 'bg-eco-success text-white shadow-sm'
+                        ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
@@ -868,9 +924,9 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('TAHUNAN')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'TAHUNAN'
-                        ? 'bg-eco-success text-white shadow-sm'
+                        ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
@@ -879,9 +935,9 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('SEMUA')}
-                    className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'SEMUA'
-                        ? 'bg-eco-success text-white shadow-sm'
+                        ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
@@ -891,14 +947,14 @@ export default function DashboardManagementPage() {
               </div>
 
               {/* Sub-header: Keterangan konteks rentang dan lencana penanda aktif */}
-              <div className="flex justify-between items-center mb-2">
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                 <span className="text-xs text-text-muted font-mono">
                   {revenuePeriod === 'BULANAN' && t('mgmt.revSubMonthly', 'Rekapitulasi transaksi lunas bulan kalender berjalan')}
                   {revenuePeriod === 'TAHUNAN' && `${t('mgmt.revSubYearly', 'Rekapitulasi riil 12 bulan kalender tahun')} ${CURRENT_CALENDAR_YEAR}`}
                   {revenuePeriod === 'SEMUA' && t('mgmt.revSubAll', 'Rekapitulasi seluruh riwayat transaksi lunas sejak sistem beroperasi')}
                 </span>
                 {/* Lencana penanda periode aktif */}
-                <span className="px-2.5 py-1 bg-eco-success/20 text-eco-success rounded text-xs font-mono font-bold border border-eco-success/30">
+                <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-500 rounded-md text-[11px] font-mono font-semibold border border-emerald-500/25 tabular-nums">
                   {revenuePeriod === 'BULANAN' && `${t('mgmt.revBadgeMonthly', 'Bulan Berjalan')} (${safeData.grafikPendapatanHarian?.length || 1} ${t('mgmt.daysLabel', 'Hari')})`}
                   {revenuePeriod === 'TAHUNAN' && `${t('mgmt.revBadgeYearly', 'Tahun')} ${CURRENT_CALENDAR_YEAR} (12 ${t('mgmt.monthsLabel', 'Bulan')})`}
                   {revenuePeriod === 'SEMUA' && `${t('mgmt.revBadgeAll', 'Histori Database')} (${activeTrxLunasCount} Trx)`}
@@ -906,7 +962,7 @@ export default function DashboardManagementPage() {
               </div>
 
               {/* Teks angka besar akumulasi pendapatan kotor sesuai periode aktif */}
-              <div className="text-[44px] font-bold text-eco-success tracking-tighter leading-none mb-4 font-mono">
+              <div className="text-4xl md:text-[42px] font-bold text-emerald-500 tracking-tight leading-none mb-4 font-mono tabular-nums">
                 Rp {Number(activeRevenueDisplayVal).toLocaleString('id-ID')}
               </div>
             </div>
@@ -925,38 +981,41 @@ export default function DashboardManagementPage() {
           </div>
 
           {/* Kolom Kanan: Kartu Analisis Dampak Finansial & Efisiensi Okupansi */}
-          <div className="dashboard-card col-span-12 md:col-span-4 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-5">
+          <div className="dashboard-card col-span-12 md:col-span-4 rounded-xl p-5 flex flex-col gap-4">
             {/* Header seksi Financial Impact */}
-            <div className="flex items-center gap-2 border-b border-outline-variant/30 pb-4">
-              <span className="material-symbols-outlined text-primary">insert_chart</span>
-              <h2 className="text-xl font-semibold text-on-surface">{t('mgmt.financialImpact', 'Financial Impact')}</h2>
+            <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3.5">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                <BarChart3 className="w-[17px] h-[17px]" strokeWidth={1.85} />
+              </div>
+              <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('mgmt.financialImpact', 'Financial Impact')}</h2>
             </div>
             {/* Kotak Metrik Tarif Rata-rata per Kendaraan (Avg Fee per Vehicle) */}
-            <div className="bg-surface-container p-4 rounded-lg border border-outline-variant/20">
-              <span className="font-mono text-sm text-on-surface-variant block mb-1">{t('mgmt.avgFeeVehicle', 'Avg Fee per Vehicle')}</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl text-primary font-bold">
+            <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
+              <span className="font-mono text-xs text-on-surface-variant block mb-1.5">{t('mgmt.avgFeeVehicle', 'Avg Fee per Vehicle')}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-2xl xl:text-[26px] text-on-surface font-bold font-mono tabular-nums tracking-tight">
                   Rp {Number(activeAvgFeeVal).toLocaleString('id-ID')}
                 </span>
                 {/* Indikator transaksi lunas yang mendasari perhitungan rata-rata */}
-                <span className="text-eco-success font-mono text-xs flex items-center gap-1" title={lang === 'en' ? 'Average fee per paid transaction in active period' : 'Rata-rata pembayaran per transaksi lunas pada periode aktif'}>
-                  <span className="material-symbols-outlined text-[16px]">info</span>{activeTrxLunasCount} {t('mgmt.paidTransactions', 'Transaksi Lunas')}
+                <span className="text-emerald-500 font-mono text-xs flex items-center gap-1 tabular-nums" title={lang === 'en' ? 'Average fee per paid transaction in active period' : 'Rata-rata pembayaran per transaksi lunas pada periode aktif'}>
+                  <Info className="w-3.5 h-3.5 shrink-0" strokeWidth={1.85} />
+                  <span>{activeTrxLunasCount} {t('mgmt.paidTransactions', 'Transaksi Lunas')}</span>
                 </span>
               </div>
             </div>
             {/* Kotak Metrik Imbal Hasil Okupansi & Pendapatan per Kapasitas Slot (RevPAS) */}
-            <div className="bg-surface-container p-4 rounded-lg border border-outline-variant/20">
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-mono text-sm text-on-surface-variant">{t('mgmt.occRevenueYield', 'Occupancy & Revenue Yield')}</span>
-                <span className="text-xs font-mono text-tertiary-container font-semibold" title={lang === 'en' ? 'RevPAS: Average revenue per slot capacity' : 'RevPAS: Pendapatan rata-rata per kapasitas slot'}>
+            <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
+              <div className="flex justify-between items-center gap-2 mb-1.5">
+                <span className="font-mono text-xs text-on-surface-variant">{t('mgmt.occRevenueYield', 'Occupancy & Revenue Yield')}</span>
+                <span className="text-xs font-mono text-amber-500 font-semibold tabular-nums" title={lang === 'en' ? 'RevPAS: Average revenue per slot capacity' : 'RevPAS: Pendapatan rata-rata per kapasitas slot'}>
                   Rp {Number(revenuePerSlotVal).toLocaleString('id-ID')}/slot
                 </span>
               </div>
-              <div className="flex items-baseline gap-2 mb-2">
-                <span className="text-3xl text-tertiary-container font-bold">
+              <div className="flex items-baseline gap-2 mb-2.5">
+                <span className="text-2xl xl:text-[26px] text-amber-500 font-bold font-mono tabular-nums tracking-tight">
                   {pctMobil}%
                 </span>
-                <span className="text-text-muted font-mono text-xs">
+                <span className="text-text-muted font-mono text-xs tabular-nums">
                   {t('mgmt.currentPhysOcc', 'Okupansi Fisik Saat Ini')} ({safeData.slotTerisiSaatIni || 0}/{mobilTotal} {lang === 'en' ? 'Slots' : 'Slot'})
                 </span>
               </div>
@@ -974,112 +1033,115 @@ export default function DashboardManagementPage() {
         {/* Grid Reduksi Emisi Karbon (CO2 Savings) dan Kesehatan Sistem Perangkat Keras (System Health) */}
         <div className="grid grid-cols-12 gap-4">
           {/* Kolom Kiri: Kartu Penghematan Emisi Gas Buang CO2 (Diagram Donat SVG) */}
-          <div className="dashboard-card col-span-12 md:col-span-5 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col items-center justify-center">
+          <div className="dashboard-card col-span-12 md:col-span-5 rounded-xl p-5 flex flex-col items-center justify-center">
             {/* Header kartu penghematan CO2 */}
-            <div className="flex items-center gap-2 mb-4 self-start">
-              <span className="material-symbols-outlined text-eco-success">eco</span>
-              <h2 className="text-lg font-semibold text-on-surface">{t('mgmt.co2SavingsTitle', 'CO2 Savings')}</h2>
+            <div className="flex items-center gap-2.5 mb-4 self-start">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/12 text-emerald-500 border border-emerald-500/20 shrink-0">
+                <Leaf className="w-[17px] h-[17px]" strokeWidth={1.85} />
+              </div>
+              <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('mgmt.co2SavingsTitle', 'CO2 Savings')}</h2>
             </div>
             {/* Visualisasi diagram lingkaran donat SVG untuk pencapaian reduksi emisi */}
             <div className="relative w-48 h-48 flex items-center justify-center">
               <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                {/* Lingkaran latar belakang abu-abu transparan */}
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#30363a" strokeWidth="12" className="co2-track transition-colors duration-200" />
+                {/* Lingkaran latar belakang */}
+                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#212b37" strokeWidth="11" className="co2-track transition-colors duration-200" />
                 {/* Lingkaran hijau progres dengan panjang dasharray terhitung secara matematis */}
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#2E8B57" strokeWidth="12"
-                  strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * safeData.persentaseCo2 / 100)} strokeLinecap="round"
-                  className="drop-shadow-[0_0_6px_rgba(46,139,87,0.6)]" />
+                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" strokeWidth="11"
+                  strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * safeData.persentaseCo2 / 100)} strokeLinecap="round" />
               </svg>
               {/* Teks persentase pencapaian target emisi di pusat diagram donat */}
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-4xl text-eco-success font-bold tracking-tighter">{safeData.persentaseCo2}%</span>
-                <span className="font-mono text-xs text-text-muted uppercase tracking-wider">{t('mgmt.achieved', 'Tercapai')}</span>
+                <span className="text-4xl text-emerald-500 font-bold font-mono tabular-nums tracking-tight">{safeData.persentaseCo2}%</span>
+                <span className="font-mono text-[11px] text-text-muted uppercase tracking-wider">{t('mgmt.achieved', 'Tercapai')}</span>
               </div>
             </div>
             {/* Keterangan total berat emisi CO2 yang berhasil dicegah dalam kilogram */}
             <div className="mt-4 text-center">
-              <div className="font-mono text-2xl text-on-surface font-bold">{safeData.reduksiCo2Kg} kg</div>
-              <div className="text-sm text-on-surface-variant">{t('mgmt.co2SavedDesc', 'Emisi dicegah total berdasarkan sensor IoT')}</div>
+              <div className="font-mono text-2xl text-on-surface font-bold tabular-nums">{safeData.reduksiCo2Kg} kg</div>
+              <div className="text-sm text-on-surface-variant mt-0.5">{t('mgmt.co2SavedDesc', 'Emisi dicegah total berdasarkan sensor IoT')}</div>
             </div>
           </div>
 
           {/* Kolom Kanan: Kartu Kesehatan Sistem Operasional & Latensi Jaringan */}
-          <div className="dashboard-card col-span-12 md:col-span-7 bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-system-info">memory</span>
-                <h2 className="text-xl font-semibold text-on-surface">{t('mgmt.systemHealth', 'System Health')}</h2>
+          <div className="dashboard-card col-span-12 md:col-span-7 rounded-xl p-5 flex flex-col gap-4">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                  <Cpu className="w-[17px] h-[17px]" strokeWidth={1.85} />
+                </div>
+                <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('mgmt.systemHealth', 'System Health')}</h2>
               </div>
               
               {/* Tombol aksi 'View Node Logs' untuk membuka modal denah spasial visual Lantai 1 */}
               <button 
                 onClick={openNodeMapModal}
-                className="text-primary font-mono text-sm hover:underline cursor-pointer flex items-center gap-1 bg-primary/10 hover:bg-primary/20 px-3 py-1 rounded-lg border border-primary/30 transition-colors"
+                className="spct-btn-outline-sky h-8 px-3 rounded-lg font-mono text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
                 title={t('mgmt.modalSpatialTitle', 'Buka Denah Spasial Node Sensor & Indikasi Kesalahan Parkir')}
               >
-                <span className="material-symbols-outlined text-sm">grid_view</span>
+                <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>{t('mgmt.viewNodeLogs', 'View Node Logs')}</span>
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
               {/* Kotak Informasi Sensor Aktif Real-Time */}
-              <div className={`p-4 rounded-lg border transition-all duration-300 ${sensorPct < 100 
-                ? 'bg-red-950/20 border-red-500/50 shadow-[0_0_12px_rgba(239,68,68,0.15)]' 
-                : 'bg-surface-container border-outline-variant/20'}`}>
+              <div className={`p-4 rounded-xl border transition-colors duration-200 ${sensorPct < 100 
+                ? 'bg-rose-500/[0.08] border-rose-500/35' 
+                : 'bg-surface-container/80 border-outline-variant/35'}`}>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className={`material-symbols-outlined text-[20px] ${sensorPct < 100 ? 'text-red-400' : 'text-on-surface-variant'}`}>sensors</span>
-                  <span className={`font-mono text-sm ${sensorPct < 100 ? 'text-red-300 font-bold' : 'text-on-surface-variant'}`}>{t('mgmt.activeSensors', 'Active Sensors')}</span>
+                  <Radio className={`w-4 h-4 shrink-0 ${sensorPct < 100 ? 'text-rose-500' : 'text-on-surface-variant'}`} strokeWidth={1.85} />
+                  <span className={`font-mono text-xs ${sensorPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.activeSensors', 'Active Sensors')}</span>
                 </div>
-                <div className="text-3xl text-on-surface font-bold leading-none font-mono">
+                <div className="text-2xl xl:text-[26px] text-on-surface font-bold leading-none font-mono tabular-nums">
                   {sensorAktif} <span className="text-xs text-text-muted font-normal font-sans">/ {totalSensor} {t('dash.unitSuffix', 'Unit')}</span>
                 </div>
-                <div className={`font-mono text-xs mt-1 ${sensorPct < 100 ? 'text-red-400 font-bold' : 'text-eco-success'}`}>
+                <div className={`font-mono text-xs mt-1.5 tabular-nums ${sensorPct < 100 ? 'text-rose-500 font-semibold' : 'text-emerald-500'}`}>
                   {sensorPct}% Up {sensorPct < 100 && `• ${lang === 'en' ? 'Anomaly' : 'Anomali'}`}
                 </div>
                 {/* Batang indikator rasio keaktifan sensor fisik */}
-                <div className="w-full bg-surface-container-highest rounded-full h-1 mt-3">
-                  <div className={`h-full rounded-full ${sensorPct < 100 ? 'bg-red-500' : 'bg-eco-success'}`} style={{ width: `${sensorPct}%` }}></div>
+                <div className="w-full bg-surface-container-highest rounded-full h-1.5 mt-3 overflow-hidden">
+                  <div className={`h-full rounded-full ${sensorPct < 100 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${sensorPct}%` }}></div>
                 </div>
               </div>
 
               {/* Kotak Informasi Kamera ANPR Gerbang Real-Time */}
-              <div className={`p-4 rounded-lg border transition-all duration-300 ${kameraPct < 100 
-                ? 'bg-red-950/20 border-red-500/50 shadow-[0_0_12px_rgba(239,68,68,0.15)]' 
-                : 'bg-surface-container border-outline-variant/20'}`}>
+              <div className={`p-4 rounded-xl border transition-colors duration-200 ${kameraPct < 100 
+                ? 'bg-rose-500/[0.08] border-rose-500/35' 
+                : 'bg-surface-container/80 border-outline-variant/35'}`}>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className={`material-symbols-outlined text-[20px] ${kameraPct < 100 ? 'text-red-400' : 'text-[#7ad0ff]'}`}>videocam</span>
-                  <span className={`font-mono text-sm ${kameraPct < 100 ? 'text-red-300 font-bold' : 'text-on-surface-variant'}`}>{t('mgmt.anprCameras', 'Kamera ANPR')}</span>
+                  <Cctv className={`w-4 h-4 shrink-0 ${kameraPct < 100 ? 'text-rose-500' : 'text-sky-500'}`} strokeWidth={1.85} />
+                  <span className={`font-mono text-xs ${kameraPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.anprCameras', 'Kamera ANPR')}</span>
                 </div>
-                <div className="text-3xl text-on-surface font-bold leading-none font-mono">
+                <div className="text-2xl xl:text-[26px] text-on-surface font-bold leading-none font-mono tabular-nums">
                   {kameraAktif} <span className="text-xs text-text-muted font-normal font-sans">/ {totalKamera} {t('dash.unitSuffix', 'Unit')}</span>
                 </div>
-                <div className={`font-mono text-xs mt-1 ${kameraPct < 100 ? 'text-red-400 font-bold' : 'text-sky-400'}`}>
+                <div className={`font-mono text-xs mt-1.5 tabular-nums ${kameraPct < 100 ? 'text-rose-500 font-semibold' : 'text-sky-500'}`}>
                   {kameraPct}% Up {kameraPct < 100 && '• OFFLINE'}
                 </div>
                 {/* Batang indikator rasio keaktifan kamera gerbang */}
-                <div className="w-full bg-surface-container-highest rounded-full h-1 mt-3">
-                  <div className={`h-full rounded-full ${kameraPct < 100 ? 'bg-red-500' : 'bg-sky-400'}`} style={{ width: `${kameraPct}%` }}></div>
+                <div className="w-full bg-surface-container-highest rounded-full h-1.5 mt-3 overflow-hidden">
+                  <div className={`h-full rounded-full ${kameraPct < 100 ? 'bg-rose-500' : 'bg-sky-500'}`} style={{ width: `${kameraPct}%` }}></div>
                 </div>
               </div>
 
               {/* Kotak Informasi Latensi Respon Jaringan (Network Ping) */}
-              <div className="bg-surface-container p-4 rounded-lg border border-outline-variant/20">
+              <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">wifi</span>
-                  <span className="font-mono text-sm text-on-surface-variant">{t('mgmt.networkStatus', 'Network Status')}</span>
+                  <Wifi className="w-4 h-4 text-on-surface-variant shrink-0" strokeWidth={1.85} />
+                  <span className="font-mono text-xs text-on-surface-variant">{t('mgmt.networkStatus', 'Network Status')}</span>
                 </div>
                 <div className="flex items-center gap-3 mt-2">
                   {/* Wadah lingkaran statis ikon status latensi jaringan */}
-                  <div className="relative w-10 h-10 flex items-center justify-center flex-shrink-0">
-                    <div className="absolute inset-0 rounded-full border-2 border-system-info/30"></div>
-                    <span className="material-symbols-outlined text-system-info text-[20px]">router</span>
+                  <div className="relative w-9 h-9 flex items-center justify-center flex-shrink-0">
+                    <div className="absolute inset-0 rounded-full border border-sky-500/35 bg-sky-500/10"></div>
+                    <Router className="w-4 h-4 text-sky-500" strokeWidth={1.85} />
                   </div>
                   <div>
                     {/* Status stabilitas jaringan berdasarkan ambang batas ping 100ms */}
-                    <span className={`font-mono text-base font-bold ${networkPing && networkPing < 100 ? 'text-system-info' : 'text-warning-reserved'}`}>
+                    <span className={`font-mono text-sm font-bold ${networkPing && networkPing < 100 ? 'text-sky-500' : 'text-amber-500'}`}>
                       {networkPing === null ? t('mgmt.pingChecking', 'Checking...') : (networkPing < 100 ? t('mgmt.pingStable', 'Stable') : t('mgmt.pingSlow', 'Slow'))}
                     </span>
-                    <p className="text-[11px] text-text-muted font-mono">
+                    <p className="text-[11px] text-text-muted font-mono tabular-nums">
                       Ping: {networkPing !== null ? `${networkPing}ms` : '--'}
                     </p>
                   </div>
@@ -1089,62 +1151,69 @@ export default function DashboardManagementPage() {
               {/* Banner Peringatan Anomali Aktif (Interaktif: Klik untuk membuka modal 10 riwayat log) */}
               <div 
                 onClick={openAnomaliListModal}
-                className="col-span-1 sm:col-span-3 bg-error-container/10 p-4 rounded-lg border border-alert-anomaly/30 flex items-center justify-between group cursor-pointer hover:bg-error-container/20 transition-all shadow-sm"
+                className={`col-span-1 sm:col-span-3 p-4 rounded-xl border flex items-center justify-between gap-3 group cursor-pointer transition-colors ${
+                  safeData.totalAnomali > 0
+                    ? 'bg-rose-500/[0.07] border-rose-500/30 hover:bg-rose-500/[0.11]'
+                    : 'bg-surface-container/80 border-outline-variant/35 hover:bg-surface-container-high'
+                }`}
               >
                 <div className="flex items-center gap-3">
-                  {/* Ikon peringatan segitiga bahaya dengan animasi denyut jika ada anomali */}
-                  <div className="w-10 h-10 rounded-full bg-alert-anomaly/20 flex items-center justify-center border border-alert-anomaly/50 relative">
-                    {safeData.totalAnomali > 0 && (
-                      <div className="absolute inset-0 rounded-full bg-alert-anomaly animate-ping opacity-20"></div>
-                    )}
-                    <span className="material-symbols-outlined text-alert-anomaly">warning</span>
+                  {/* Ikon peringatan segitiga bahaya */}
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 ${
+                    safeData.totalAnomali > 0
+                      ? 'bg-rose-500/12 border-rose-500/30 text-rose-500'
+                      : 'bg-amber-500/12 border-amber-500/25 text-amber-500'
+                  }`}>
+                    <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />
                   </div>
                   <div>
                     {/* Judul status anomali sistem */}
-                    <h3 className="font-mono text-base text-on-surface font-bold group-hover:text-alert-anomaly transition-colors">
+                    <h3 className={`font-mono text-sm md:text-[15px] text-on-surface font-semibold transition-colors ${safeData.totalAnomali > 0 ? 'group-hover:text-rose-500' : 'group-hover:text-primary'}`}>
                       {safeData.totalAnomali > 0 
                         ? `${safeData.totalAnomali} ${t('mgmt.anomalyActiveMsg', 'Anomali Aktif Membutuhkan Validasi')}` 
                         : t('mgmt.systemNormalMsg', 'Sistem Normal — Tidak Ada Anomali Aktif')}
                     </h3>
-                    <p className="text-xs text-on-surface-variant">
+                    <p className="text-xs text-on-surface-variant mt-0.5">
                       {t('mgmt.anomalyBannerHint', 'Klik untuk melihat daftar 10 riwayat kronologis anomali & operasional sensor terbaru dari database.')}
                     </p>
                   </div>
                 </div>
                 {/* Ikon panah penunjuk interaktivitas tombol */}
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors">chevron_right</span>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant group-hover:text-on-surface group-hover:translate-x-0.5 transition-all shrink-0" strokeWidth={1.85} />
               </div>
             </div>
           </div>
         </div>
 
         {/* Seksi Visualisasi Tingkat Kepadatan per Zona Parkir (Zone Occupancy) */}
-        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
-          <div className="flex justify-between items-center mb-5">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-on-surface">map</span>
-              <h2 className="text-xl font-semibold text-on-surface">{t('mgmt.zoneDensityTitle', 'Tingkat Kepadatan per Zona')}</h2>
+        <div className="dashboard-card rounded-xl p-5">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                <MapIcon className="w-[17px] h-[17px]" strokeWidth={1.85} />
+              </div>
+              <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('mgmt.zoneDensityTitle', 'Tingkat Kepadatan per Zona')}</h2>
             </div>
             {/* Legenda visual kategori kepadatan: Normal, Sedang, dan Padat */}
-            <div className="flex gap-4 text-sm">
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-eco-success inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneNormal', 'Normal (<50%)')}</span></span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-warning-reserved inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneModerate', 'Sedang (50-80%)')}</span></span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-alert-anomaly inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneCrowded', 'Padat (>80%)')}</span></span>
+            <div className="flex flex-wrap gap-4 text-xs">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneNormal', 'Normal (<50%)')}</span></span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneModerate', 'Sedang (50-80%)')}</span></span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneCrowded', 'Padat (>80%)')}</span></span>
             </div>
           </div>
           {/* Grid kartu sektor zona parkir */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Looping untuk merender kartu status masing-masing zona parkir dari array ZONES */}
             {ZONES.map(sector => (
-              <div key={sector.name} className={`bg-surface-container rounded-lg p-4 ${sector.borderColor} border-l-4 hover:bg-surface-bright transition-colors relative overflow-hidden`}>
-                <h3 className="font-mono text-base text-on-surface font-bold mb-1">{sector.name}</h3>
+              <div key={sector.name} className={`bg-surface-container/80 rounded-xl p-4 border border-outline-variant/35 ${sector.borderColor} border-l-[3px] hover:bg-surface-container-high transition-colors relative overflow-hidden`}>
+                <h3 className="font-mono text-sm md:text-base text-on-surface font-semibold mb-1">{sector.name}</h3>
                 <p className="text-xs text-on-surface-variant mb-4">{sector.desc}</p>
                 <div className="flex items-end justify-between">
-                  <span className="text-3xl text-on-surface font-bold font-mono">{sector.pct}%</span>
+                  <span className="text-2xl xl:text-3xl text-on-surface font-bold font-mono tabular-nums">{sector.pct}%</span>
                   <span className={`font-mono text-xs mb-1 ${sector.colorClass}`}>{sector.status}</span>
                 </div>
                 {/* Batang indikator kemajuan kepadatan zona */}
-                <div className="w-full bg-surface-container-highest rounded-full h-1.5 mt-2">
+                <div className="w-full bg-surface-container-highest rounded-full h-1.5 mt-2.5 overflow-hidden">
                   <div className={`${sector.barBg} h-full rounded-full transition-all duration-500`} style={{ width: `${sector.pct}%` }}></div>
                 </div>
               </div>
@@ -1157,46 +1226,48 @@ export default function DashboardManagementPage() {
           // Lapisan latar belakang transparan gelap dengan efek blur
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in">
             {/* Kontainer kartu dialog modal dengan warna adaptif tema aktif */}
-            <div className={`${isLight ? 'bg-white border-slate-200 text-slate-800' : 'bg-[#0B1526] border-slate-700/80 text-white'} border rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors`}>
+            <div className="bg-surface border border-outline-variant/70 text-on-surface rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
               
               {/* Header Modal Daftar Log Anomali */}
-              <div className={`flex items-center justify-between p-6 border-b ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-700/60'}`}>
+              <div className="flex items-center justify-between px-6 py-5 border-b border-outline-variant/50 bg-surface-container/80">
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-alert-anomaly text-2xl">warning</span>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-500/12 border border-amber-500/25 text-amber-500 shrink-0">
+                    <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  </div>
                   <div>
-                    <h2 className={`text-xl font-bold font-['Space_Grotesk'] ${isLight ? 'text-slate-900' : 'text-white'}`}>{t('mgmt.modalAnomalyTitle', '10 Log Anomali & Operasional IoT Terakhir')}</h2>
-                    <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                    <h2 className="text-lg md:text-xl font-semibold text-on-surface font-sans tracking-tight">{t('mgmt.modalAnomalyTitle', '10 Log Anomali & Operasional IoT Terakhir')}</h2>
+                    <p className="text-xs text-on-surface-variant mt-0.5">
                       {lang === 'en'
-                        ? <>Real chronological data queried directly from <code className={isLight ? 'text-sky-600 font-semibold' : 'text-sky-300'}>log_operasional_iot</code> database table.</>
-                        : <>Data riil kronologis langsung dari tabel <code className={isLight ? 'text-sky-600 font-semibold' : 'text-sky-300'}>log_operasional_iot</code> database.</>}
+                        ? <>Real chronological data queried directly from <code className="text-sky-500 font-semibold">log_operasional_iot</code> database table.</>
+                        : <>Data riil kronologis langsung dari tabel <code className="text-sky-500 font-semibold">log_operasional_iot</code> database.</>}
                     </p>
                   </div>
                 </div>
                 {/* Tombol silang untuk menutup modal */}
                 <button 
                   onClick={() => setIsListModalOpen(false)}
-                  className={`p-2 rounded-lg transition-colors cursor-pointer ${isLight ? 'text-slate-500 hover:text-slate-900 bg-slate-200/70 hover:bg-slate-300' : 'text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700'}`}
+                  className="p-2 rounded-lg transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface bg-surface-container-high hover:bg-surface-bright border border-outline-variant/40"
                 >
-                  <span className="material-symbols-outlined">close</span>
+                  <X className="w-4 h-4" strokeWidth={1.85} />
                 </button>
               </div>
 
               {/* Badan Konten Modal (Daftar Log Anomali Kronologis) */}
-              <div className={`p-6 overflow-y-auto flex-1 flex flex-col gap-3 ${isLight ? 'bg-white' : ''}`}>
+              <div className="p-6 overflow-y-auto flex-1 flex flex-col gap-3 bg-surface">
                 
                 {/* Bilah Tombol Filter Kategori Kendaraan: Semua, Mobil, dan Motor */}
-                <div className={`flex items-center gap-2 p-2.5 rounded-xl border mb-1 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-700/60'}`}>
-                  <span className={`text-xs font-mono font-semibold ml-1 mr-1 flex items-center gap-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    <span className="material-symbols-outlined text-[15px]">filter_alt</span>
+                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-outline-variant/40 bg-surface-container/70 mb-1">
+                  <span className="text-xs font-mono font-semibold ml-1 mr-1 flex items-center gap-1.5 text-on-surface-variant">
+                    <Filter className="w-3.5 h-3.5" strokeWidth={1.85} />
                     Filter:
                   </span>
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('ALL')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer tabular-nums ${
                       anomaliFilter === 'ALL'
-                        ? (isLight ? 'bg-sky-600 text-white shadow-sm' : 'bg-primary text-on-primary shadow-sm')
-                        : (isLight ? 'bg-slate-200/80 text-slate-700 hover:bg-slate-300' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')
+                        ? 'spct-seg-active'
+                        : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
                     {t('common.all', 'Semua')} ({anomaliList.length})
@@ -1204,39 +1275,39 @@ export default function DashboardManagementPage() {
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('MOBIL')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                       anomaliFilter === 'MOBIL'
-                        ? (isLight ? 'bg-sky-600 text-white shadow-sm' : 'bg-primary text-on-primary shadow-sm')
-                        : (isLight ? 'bg-slate-200/80 text-slate-700 hover:bg-slate-300' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')
+                        ? 'spct-seg-active'
+                        : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">directions_car</span>
+                    <CarFront className="w-3.5 h-3.5" strokeWidth={1.85} />
                     {t('dash.car', 'Mobil')} ({anomaliList.filter(l => getLogVehicleType(l) !== 'MOTOR').length})
                   </button>
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('MOTOR')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                       anomaliFilter === 'MOTOR'
-                        ? (isLight ? 'bg-sky-600 text-white shadow-sm' : 'bg-primary text-on-primary shadow-sm')
-                        : (isLight ? 'bg-slate-200/80 text-slate-700 hover:bg-slate-300' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')
+                        ? 'spct-seg-active'
+                        : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">two_wheeler</span>
+                    <Bike className="w-3.5 h-3.5" strokeWidth={1.85} />
                     {t('dash.motorcycle', 'Motor')} ({anomaliList.filter(l => getLogVehicleType(l) === 'MOTOR').length})
                   </button>
                 </div>
 
                 {/* Kondisi jika data log masih dalam proses pengambilan */}
                 {isLoadingAnomali ? (
-                  <div className={`flex items-center justify-center py-12 font-mono animate-pulse ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <div className="flex items-center justify-center py-12 font-mono text-sm text-on-surface-variant animate-pulse">
                     {t('mgmt.loadingAnomalies', 'Mengambil data log anomali dari server...')}
                   </div>
                 ) : anomaliList.length === 0 ? (
                   // Tampilan jika tidak ditemukan rekaman log anomali di database
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-500 gap-2">
-                    <span className="material-symbols-outlined text-4xl">check_circle</span>
-                    <span>{t('mgmt.noAnomalyDb', 'Tidak ada catatan anomali di database.')}</span>
+                  <div className="flex flex-col items-center justify-center py-12 text-on-surface-variant gap-2.5">
+                    <CheckCircle2 className="w-9 h-9 text-emerald-500" strokeWidth={1.65} />
+                    <span className="text-sm font-medium">{t('mgmt.noAnomalyDb', 'Tidak ada catatan anomali di database.')}</span>
                   </div>
                 ) : (
                   // Daftar kartu log anomali hasil pemfilteran kategori kendaraan
@@ -1267,55 +1338,55 @@ export default function DashboardManagementPage() {
                             key={log.idLog} 
                             className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
                               isCritical 
-                                ? (isLight ? 'bg-red-50/80 border-red-200' : 'bg-red-950/20 border-red-500/40') 
-                                : (isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-slate-700/50')
+                                ? 'bg-rose-500/[0.06] border-rose-500/30' 
+                                : 'bg-surface-container/75 border-outline-variant/40'
                             }`}
                           >
                             <div className="flex items-start gap-3">
-                              <span className={`material-symbols-outlined text-xl mt-0.5 ${isCritical ? 'text-red-500' : (isLight ? 'text-sky-600' : 'text-sky-400')}`}>
-                                {isCritical ? 'report' : 'info'}
-                              </span>
+                              {isCritical ? (
+                                <AlertCircle className="w-5 h-5 text-rose-500 mt-0.5 shrink-0" strokeWidth={1.85} />
+                              ) : (
+                                <Info className="w-5 h-5 text-sky-500 mt-0.5 shrink-0" strokeWidth={1.85} />
+                              )}
                               <div>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className={`font-mono font-bold text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                                  <span className="font-mono font-semibold text-sm text-on-surface">
                                     {slotId ? `Slot ${slotId.replace(/^M(\d+)/, 'B$1')}` : 'Hardware Node'}
                                   </span>
                                   {/* Lencana kategori zona kendaraan (warna seragam untuk zona mobil dan motor) */}
-                                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold flex items-center gap-1 ${
-                                    isLight
-                                      ? 'bg-sky-100 text-sky-700 border border-sky-300'
-                                      : 'bg-sky-950/60 text-sky-300 border border-sky-700/50'
-                                  }`}>
-                                    <span className="material-symbols-outlined text-[13px]">
-                                      {vehicleType === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
-                                    </span>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold flex items-center gap-1 bg-sky-500/12 text-sky-500 border border-sky-500/25">
+                                    {vehicleType === 'MOTOR' ? (
+                                      <Bike className="w-3 h-3" strokeWidth={1.85} />
+                                    ) : (
+                                      <CarFront className="w-3 h-3" strokeWidth={1.85} />
+                                    )}
                                     {vehicleType === 'MOTOR' ? t('mgmt.zoneMotorBadge', 'ZONA MOTOR') : t('mgmt.zoneCarBadge', 'ZONA MOBIL')}
                                   </span>
                                   {/* Lencana jenis kejadian anomali */}
-                                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold ${
                                     isCritical 
-                                      ? (isLight ? 'bg-red-100 text-red-700 border border-red-300' : 'bg-red-900/40 text-red-300 border border-red-700/40')
-                                      : (isLight ? 'bg-slate-200 text-slate-700 border border-slate-300' : 'bg-slate-800 text-slate-300')
+                                      ? 'bg-rose-500/12 text-rose-500 border border-rose-500/25' 
+                                      : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/40'
                                   }`}>
                                     {translateLogEventType(log.jenisKejadian, lang)}
                                   </span>
                                 </div>
                                 {/* Rincian catatan insiden operasional */}
-                                <p className={`text-xs mt-1 leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
+                                <p className="text-xs mt-1.5 leading-relaxed text-on-surface-variant">
                                   {translateLogDetail(log.catatanDetail, lang)}
                                 </p>
                               </div>
                             </div>
 
                             {/* Bagian status resolusi dan stempel waktu */}
-                            <div className="flex md:flex-col items-end justify-between md:justify-center gap-1 shrink-0 text-right">
-                              <span className={`text-[11px] font-mono ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                            <div className="flex md:flex-col items-end justify-between md:justify-center gap-1.5 shrink-0 text-right">
+                              <span className="text-[11px] font-mono tabular-nums text-text-muted">
                                 {tanggal}
                               </span>
-                              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                              <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border ${
                                 log.statusResolusi === 'SELESAI_DIVALIDASI' 
-                                  ? (isLight ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-emerald-900/30 text-emerald-300 border border-emerald-700/40')
-                                  : (isLight ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-amber-900/30 text-amber-300 border border-amber-700/40')
+                                  ? 'bg-emerald-500/12 text-emerald-500 border-emerald-500/25'
+                                  : 'bg-amber-500/12 text-amber-500 border-amber-500/25'
                               }`}>
                                 {translateResolutionStatus(log.statusResolusi, lang)}
                               </span>
@@ -1328,14 +1399,10 @@ export default function DashboardManagementPage() {
               </div>
 
               {/* Footer Modal 1 dengan tombol tutup */}
-              <div className={`p-4 border-t flex justify-end ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-700/60'}`}>
+              <div className="px-6 py-4 border-t border-outline-variant/50 bg-surface-container/80 flex justify-end">
                 <button
                   onClick={() => setIsListModalOpen(false)}
-                  className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    isLight 
-                      ? 'bg-slate-200 hover:bg-slate-300 text-slate-800' 
-                      : 'bg-slate-800 hover:bg-slate-700 text-white'
-                  }`}
+                  className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   {t('common.close', 'Tutup')}
                 </button>
@@ -1348,26 +1415,26 @@ export default function DashboardManagementPage() {
         {/* Modal 2: Dialog Pop-up Visual Denah Spasial Lantai 1 & Pemetaan Node Anomali */}
         {isNodeMapModalOpen && (
           // Lapisan latar belakang gelap dengan efek blur
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-fade-in">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
             {/* Kontainer modal denah spasial */}
-            <div className={`${isLight ? 'bg-white border-slate-200 text-slate-800' : 'bg-[#0B1526] border-slate-700/80 text-white'} border rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl transition-colors`}>
+            <div className="bg-surface border border-outline-variant/70 text-on-surface rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
               
               {/* Header Modal Denah Spasial */}
-              <div className={`flex items-center justify-between p-6 border-b ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-700/60'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 border-b border-outline-variant/50 bg-surface-container/80">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg flex items-center justify-center ${isLight ? 'bg-sky-100 border border-sky-300 text-sky-700' : 'bg-sky-950/80 border border-sky-500/40 text-sky-400'}`}>
-                    <span className="material-symbols-outlined text-2xl">grid_view</span>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-sky-500/12 border border-sky-500/25 text-sky-500 shrink-0">
+                    <LayoutGrid className="w-[18px] h-[18px]" strokeWidth={1.85} />
                   </div>
                   <div>
-                    <h2 className={`text-xl font-bold font-['Space_Grotesk'] flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                    <h2 className="text-lg md:text-xl font-semibold text-on-surface font-sans tracking-tight">
                       {t('mgmt.modalSpatialTitle', 'Peta Denah Spasial Node Sensor & Kesalahan Parkir')}
                     </h2>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3.5">
                   {/* Tombol Tab Filter Kategori Denah: Mobil vs Motor */}
-                  <div className={`flex items-center p-1 rounded-xl border ${isLight ? 'bg-slate-100 border-slate-300' : 'bg-[#050B14] border-slate-700'}`}>
+                  <div className="flex items-center p-1 rounded-xl border border-outline-variant/50 bg-surface-container">
                     <button
                       type="button"
                       onClick={() => {
@@ -1375,13 +1442,13 @@ export default function DashboardManagementPage() {
                         const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOBIL');
                         setSelectedSlotNode(nextSlots[0] || `B${activeNodeFloor}-01`);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOBIL'
-                          ? (isLight ? 'bg-white text-sky-700 shadow-sm border border-slate-200' : 'bg-primary text-on-primary shadow-sm')
-                          : (isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white')
+                          ? 'spct-seg-active'
+                          : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[16px]">directions_car</span>
+                      <CarFront className="w-3.5 h-3.5" strokeWidth={1.85} />
                       {t('mgmt.carZone', 'Zona Mobil')}
                     </button>
                     <button
@@ -1391,25 +1458,25 @@ export default function DashboardManagementPage() {
                         const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOTOR');
                         setSelectedSlotNode(nextSlots[0] || `M${activeNodeFloor}-01`);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOTOR'
-                          ? (isLight ? 'bg-white text-sky-700 shadow-sm border border-slate-200' : 'bg-primary text-on-primary shadow-sm')
-                          : (isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-white')
+                          ? 'spct-seg-active'
+                          : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[16px]">two_wheeler</span>
+                      <Bike className="w-3.5 h-3.5" strokeWidth={1.85} />
                       {t('mgmt.motorZone', 'Zona Motor')}
                     </button>
                   </div>
 
                   {/* Legenda visual status node pada denah */}
                   <div className="hidden lg:flex items-center gap-3 text-xs font-mono">
-                    <div className="flex items-center gap-1.5 text-red-500">
-                      <div className="w-3 h-3 bg-red-600/30 border border-red-500 rounded-sm animate-pulse"></div>
+                    <div className="flex items-center gap-1.5 text-rose-500">
+                      <div className="w-3 h-3 bg-rose-500/20 border border-rose-500 rounded-sm"></div>
                       <span>{t('mgmt.nodeAnomalyLegend', 'Anomali Terindikasi')}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                      <div className={`w-3 h-3 border border-dashed rounded-sm ${isLight ? 'border-slate-400' : 'border-slate-600'}`}></div>
+                    <div className="flex items-center gap-1.5 text-on-surface-variant">
+                      <div className="w-3 h-3 border border-dashed border-outline-variant rounded-sm"></div>
                       <span>{t('mgmt.nodeNormalLegend', 'Node Normal')}</span>
                     </div>
                   </div>
@@ -1417,46 +1484,35 @@ export default function DashboardManagementPage() {
                   {/* Tombol silang untuk menutup modal */}
                   <button 
                     onClick={() => setIsNodeMapModalOpen(false)}
-                    className={`p-2 rounded-lg transition-colors cursor-pointer ${isLight ? 'text-slate-500 hover:text-slate-900 bg-slate-200/70 hover:bg-slate-300' : 'text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700'}`}
+                    className="p-2 rounded-lg transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface bg-surface-container-high hover:bg-surface-bright border border-outline-variant/40"
                   >
-                    <span className="material-symbols-outlined">close</span>
+                    <X className="w-4 h-4" strokeWidth={1.85} />
                   </button>
                 </div>
               </div>
 
               {/* Badan Modal: Visual Grid Denah 16 Slot Parkir Basement Lantai 1 */}
-              <div className={`p-6 overflow-y-auto flex-1 flex flex-col gap-6 ${isLight ? 'bg-white' : ''}`}>
+              <div className="p-6 overflow-y-auto flex-1 flex flex-col gap-6 bg-surface">
                 
                 {/* Kondisi saat peta denah sedang dimuat */}
                 {isLoadingNodeMap ? (
-                  <div className={`flex items-center justify-center py-20 font-mono animate-pulse ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <div className="flex items-center justify-center py-20 font-mono text-sm text-on-surface-variant animate-pulse">
                     {t('mgmt.loadingNodeMap', 'Memuat pemetaan denah node sensor...')}
                   </div>
                 ) : (
                   <>
-                    {/* Kotak Denah Grid Spasial Basement Lantai 1 */}
-                    <div className={`rounded-xl border p-6 relative overflow-hidden shadow-inner transition-colors ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#050B14] border-slate-800'}`}>
-                      
-                      {/* Latar belakang grid aksen blueprint */}
-                      <div className={`absolute inset-0 pointer-events-none opacity-40 bg-[size:24px_24px] ${isLight ? 'bg-[linear-gradient(rgba(0,0,0,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.04)_1px,transparent_1px)]' : 'bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)]'}`}></div>
-
-                      {/* Baris Header Denah & Tombol Ganti Lantai */}
-                      <div className={`border-y py-2 px-3 mb-6 relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 ${isLight ? 'text-slate-700 border-slate-300 bg-slate-200/50' : 'text-slate-300 border-slate-800 bg-slate-900/60'}`}>
-                        {/* Judul Lantai & Kategori Zona Aktif */}
-                        <div className="text-xs font-mono uppercase tracking-widest font-semibold flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[16px] text-sky-500">
-                            {nodeMapCategory === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
-                          </span>
-                          <span>
-                            {lang === 'en'
-                              ? `BASEMENT FLOOR ${activeNodeFloor} — ${nodeMapCategory === 'MOTOR' ? 'MOTORCYCLE PARKING ZONE' : 'CAR PARKING ZONE'} (${activeGridSlots.length} SLOTS)`
-                              : `BASEMENT LANTAI ${activeNodeFloor} — ${nodeMapCategory === 'MOTOR' ? 'ZONA PARKIR MOTOR' : 'ZONA PARKIR MOBIL'} (${activeGridSlots.length} SLOT)`}
-                          </span>
-                        </div>
-
-                        {/* Tombol Pemilih Lantai (Ganti Lantai Basement) */}
-                        <div className={`flex items-center gap-1 p-1 rounded-lg border ${isLight ? 'bg-white border-slate-300' : 'bg-[#050B14] border-slate-700'}`}>
-                          <span className={`material-symbols-outlined text-[15px] px-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>layers</span>
+                    {/* Denah 2D Spasial Node Sensor Mengikuti Blueprint SketchUp */}
+                    <ParkingFloorPlan
+                      slots={nodeMapFloorPlanSlots}
+                      jenisKendaraan={nodeMapCategory}
+                      lantai={activeNodeFloor}
+                      selectedSlotId={selectedSlotNode}
+                      onSlotClick={(slot) => setSelectedSlotNode(slot.idSlot)}
+                      lang={lang}
+                      isLight={isLight}
+                      headerRight={
+                        <div className={`flex items-center gap-1 p-1 rounded-lg border ${isLight ? 'bg-white border-slate-300' : 'bg-[#0b1016] border-white/10'}`}>
+                          <Layers className={`w-3.5 h-3.5 mx-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`} strokeWidth={1.8} aria-hidden="true" />
                           {availableNodeFloors.map(floorNum => {
                             const isFloorActive = floorNum === activeNodeFloor;
                             const floorSlots = getSlotsForFloorAndCategory(floorNum, nodeMapCategory);
@@ -1469,108 +1525,39 @@ export default function DashboardManagementPage() {
                                   setNodeMapFloor(floorNum);
                                   setSelectedSlotNode(floorSlots[0] || (nodeMapCategory === 'MOTOR' ? `M${floorNum}-01` : `B${floorNum}-01`));
                                 }}
-                                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                                   isFloorActive
-                                    ? (isLight ? 'bg-sky-600 text-white shadow-sm' : 'bg-primary text-on-primary shadow-sm')
-                                    : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-800')
+                                    ? 'bg-emerald-600 text-white shadow-sm'
+                                    : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-white/5')
                                 }`}
                               >
                                 <span>{t('dash.floor', 'Lantai')} {floorNum}</span>
                                 {floorHasAnomaly && (
-                                  <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isFloorActive ? 'bg-amber-300' : 'bg-red-500'}`}></span>
+                                  <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isFloorActive ? 'bg-amber-300' : 'bg-rose-500'}`} />
                                 )}
                               </button>
                             );
                           })}
                         </div>
-                      </div>
-
-                      {/* Baris 1: 8 Slot Parkir (B1-01 sampai B1-08) */}
-                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 relative z-10 mb-3">
-                        {row1Slots.map(slotId => {
-                          // Evaluasi apakah slot ini tercatat memiliki anomali
-                          const hasAnomaly = !!nodeAnomaliMap[slotId];
-                          // Evaluasi apakah slot ini sedang dipilih oleh pengguna
-                          const isSelected = selectedSlotNode === slotId;
-                          // Hitung jumlah insiden anomali pada slot
-                          const anomalyCount = hasAnomaly ? nodeAnomaliMap[slotId].length : 0;
-
-                          return (
-                            <div
-                              key={slotId}
-                              onClick={() => setSelectedSlotNode(slotId)}
-                              className={`h-14 rounded-lg flex flex-col items-center justify-center font-mono text-xs cursor-pointer transition-all relative ${
-                                hasAnomaly
-                                  ? 'bg-alert-anomaly/20 border-2 border-alert-anomaly text-alert-anomaly pulse-anomaly hover:bg-alert-anomaly/30 shadow-[0_0_15px_rgba(255,69,0,0.4)]'
-                                  : isLight 
-                                    ? 'border border-slate-300 border-dashed text-slate-600 hover:border-sky-500 hover:text-slate-900 bg-white shadow-sm'
-                                    : 'border border-slate-700/80 border-dashed text-slate-400 hover:border-sky-400 hover:text-slate-200 bg-[#08101E]/40'
-                              } ${isSelected ? 'ring-2 ring-sky-500 scale-105 z-20' : ''}`}
-                            >
-                              <span className="font-bold tracking-wider">{slotId.replace(/^M(\d+)/, "B$1")}</span>
-                              {/* Lencana angka jumlah anomali aktif jika ada */}
-                              {hasAnomaly && (
-                                <span className="text-[10px] bg-red-600 text-white font-bold px-1.5 py-0.2 rounded-full absolute -top-2 -right-2 shadow-md">
-                                  {anomalyCount}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Baris 2: 8 Slot Parkir (B1-09 sampai B1-16) */}
-                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 relative z-10">
-                        {row2Slots.map(slotId => {
-                          // Evaluasi apakah slot ini tercatat memiliki anomali
-                          const hasAnomaly = !!nodeAnomaliMap[slotId];
-                          // Evaluasi apakah slot ini sedang dipilih oleh pengguna
-                          const isSelected = selectedSlotNode === slotId;
-                          // Hitung jumlah insiden anomali pada slot
-                          const anomalyCount = hasAnomaly ? nodeAnomaliMap[slotId].length : 0;
-
-                          return (
-                            <div
-                              key={slotId}
-                              onClick={() => setSelectedSlotNode(slotId)}
-                              className={`h-14 rounded-lg flex flex-col items-center justify-center font-mono text-xs cursor-pointer transition-all relative ${
-                                hasAnomaly
-                                  ? 'bg-alert-anomaly/20 border-2 border-alert-anomaly text-alert-anomaly pulse-anomaly hover:bg-alert-anomaly/30 shadow-[0_0_15px_rgba(255,69,0,0.4)]'
-                                  : isLight 
-                                    ? 'border border-slate-300 border-dashed text-slate-600 hover:border-sky-500 hover:text-slate-900 bg-white shadow-sm'
-                                    : 'border border-slate-700/80 border-dashed text-slate-400 hover:border-sky-400 hover:text-slate-200 bg-[#08101E]/40'
-                              } ${isSelected ? 'ring-2 ring-sky-500 scale-105 z-20' : ''}`}
-                            >
-                              <span className="font-bold tracking-wider">{slotId.replace(/^M(\d+)/, "B$1")}</span>
-                              {/* Lencana angka jumlah anomali aktif jika ada */}
-                              {hasAnomaly && (
-                                <span className="text-[10px] bg-red-600 text-white font-bold px-1.5 py-0.2 rounded-full absolute -top-2 -right-2 shadow-md">
-                                  {anomalyCount}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                    </div>
+                      }
+                    />
 
                     {/* Panel Rincian Detail Insiden untuk Slot yang Sedang Terpilih */}
-                    <div className={`border rounded-xl p-5 transition-colors ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-800'}`}>
-                      <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isLight ? 'border-slate-200' : 'border-slate-800'}`}>
+                    <div className="bg-surface-container/75 border border-outline-variant/45 rounded-xl p-5 transition-colors">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 pb-3.5 mb-4">
                         <div className="flex items-center gap-2">
-                          <span className={`material-symbols-outlined ${isLight ? 'text-sky-600' : 'text-sky-400'}`}>info</span>
-                          <h3 className={`font-mono text-base font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                            {t('mgmt.nodeDetailTitle', 'Detail Insiden Node')}: <span className={isLight ? 'text-sky-600' : 'text-sky-300'}>{(selectedSlotNode || t('mgmt.selectSlot', 'Pilih Slot')).replace(/^M(\d+)/, 'B$1')}</span>
+                          <Info className="w-4 h-4 text-sky-500 shrink-0" strokeWidth={1.85} />
+                          <h3 className="font-mono text-sm md:text-base font-semibold text-on-surface">
+                            {t('mgmt.nodeDetailTitle', 'Detail Insiden Node')}: <span className="text-sky-500">{(selectedSlotNode || t('mgmt.selectSlot', 'Pilih Slot')).replace(/^M(\d+)/, 'B$1')}</span>
                             <span className="text-xs font-normal text-text-muted ml-2">({nodeMapCategory === 'MOTOR' ? t('mgmt.motorZone', 'Zona Motor') : t('mgmt.carZone', 'Zona Mobil')})</span>
                           </h3>
                         </div>
                         {/* Lencana status anomali slot terpilih */}
                         {selectedSlotNode && (
-                          <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full ${
+                          <span className={`text-xs font-mono font-semibold px-3 py-1 rounded-full border ${
                             nodeAnomaliMap[selectedSlotNode]
-                              ? (isLight ? 'bg-red-100 text-red-800 border border-red-300' : 'bg-red-950/50 text-red-300 border border-red-700/50')
-                              : (isLight ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-emerald-950/50 text-emerald-300 border border-emerald-700/50')
+                              ? 'bg-rose-500/12 text-rose-500 border-rose-500/30'
+                              : 'bg-emerald-500/12 text-emerald-500 border-emerald-500/25'
                           }`}>
                             {nodeAnomaliMap[selectedSlotNode] 
                               ? `${nodeAnomaliMap[selectedSlotNode].length} ${t('mgmt.incidentDetected', 'Insiden Anomali Terdeteksi')}` 
@@ -1583,28 +1570,28 @@ export default function DashboardManagementPage() {
                       {selectedSlotNode && nodeAnomaliMap[selectedSlotNode] ? (
                         <div className="flex flex-col gap-3">
                           {nodeAnomaliMap[selectedSlotNode].map((item, idx) => (
-                            <div key={idx} className={`border rounded-lg p-3.5 flex flex-col gap-1 ${isLight ? 'bg-red-50/80 border-red-200' : 'bg-red-950/20 border-red-800/40'}`}>
+                            <div key={idx} className="bg-rose-500/[0.06] border border-rose-500/30 rounded-xl p-3.5 flex flex-col gap-1">
                               <div className="flex items-center justify-between text-xs font-mono">
-                                <span className={`font-bold ${isLight ? 'text-red-600' : 'text-red-400'}`}>{translateLogEventType(item.jenisKejadian, lang)}</span>
-                                <span className={isLight ? 'text-slate-500' : 'text-slate-400'}>
+                                <span className="font-semibold text-rose-500">{translateLogEventType(item.jenisKejadian, lang)}</span>
+                                <span className="text-on-surface-variant tabular-nums">
                                   {item.waktuKejadian ? new Date(item.waktuKejadian).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID') : '-'}
                                 </span>
                               </div>
-                              <p className={`text-xs mt-1 leading-relaxed ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+                              <p className="text-xs mt-1 leading-relaxed text-on-surface-variant">
                                 {translateLogDetail(item.catatanDetail, lang)}
                               </p>
-                              <div className={`mt-2 flex items-center gap-2 text-[11px] font-mono ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                                <span>{t('mgmt.resolutionLabel', 'Resolusi')}: <strong className={isLight ? 'text-amber-700' : 'text-amber-300'}>{translateResolutionStatus(item.statusResolusi, lang)}</strong></span>
+                              <div className="mt-2 flex items-center gap-2 text-[11px] font-mono text-text-muted">
+                                <span>{t('mgmt.resolutionLabel', 'Resolusi')}: <strong className="text-amber-500">{translateResolutionStatus(item.statusResolusi, lang)}</strong></span>
                                 <span>•</span>
-                                <span>{t('mgmt.severityLabel', 'Keparahan')}: <strong className={isLight ? 'text-red-600' : 'text-red-400'}>{item.tingkatKeparahan}</strong></span>
+                                <span>{t('mgmt.severityLabel', 'Keparahan')}: <strong className="text-rose-500">{item.tingkatKeparahan}</strong></span>
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
                         // Tampilan status normal jika tidak terdapat catatan anomali pada slot
-                        <div className={`text-xs py-4 text-center font-mono flex items-center justify-center gap-2 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                          <span className={`material-symbols-outlined text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>verified</span>
+                        <div className="text-xs py-4 text-center font-mono flex items-center justify-center gap-2 text-on-surface-variant">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.85} />
                           <span>Slot {(selectedSlotNode || '').replace(/^M(\d+)/, 'B$1')} ({nodeMapCategory === 'MOTOR' ? t('mgmt.motorZone', 'Zona Motor') : t('mgmt.carZone', 'Zona Mobil')}) {t('mgmt.noNodeIncidents', 'tidak memiliki catatan kesalahan atau anomali pada 10 log IoT terbaru.')}</span>
                         </div>
                       )}
@@ -1616,17 +1603,13 @@ export default function DashboardManagementPage() {
               </div>
 
               {/* Footer Modal 2 dengan petunjuk klik dan tombol tutup */}
-              <div className={`p-4 border-t flex justify-between items-center ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#08101E] border-slate-700/60'}`}>
-                <span className={`text-xs font-mono ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
+              <div className="px-6 py-4 border-t border-outline-variant/50 bg-surface-container/80 flex flex-wrap justify-between items-center gap-3">
+                <span className="text-xs font-mono text-text-muted">
                   {t('mgmt.nodeMapFooterHint', '*Klik pada kotak slot mana saja di peta untuk melihat riwayat insiden node terkait.')}
                 </span>
                 <button
                   onClick={() => setIsNodeMapModalOpen(false)}
-                  className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    isLight 
-                      ? 'bg-slate-200 hover:bg-slate-300 text-slate-800' 
-                      : 'bg-slate-800 hover:bg-slate-700 text-white'
-                  }`}
+                  className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   {t('common.close', 'Tutup')}
                 </button>

@@ -1,5 +1,16 @@
 // Import hook useState, useEffect, dan useCallback dari pustaka react untuk penanganan state dan efek samping
 import { useState, useEffect, useCallback } from 'react';
+// Import ikon SVG standar modern (Lucide) untuk tampilan log dan investigasi anomali
+import {
+  AlertTriangle,
+  CarFront,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Send,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka tata letak navigasi halaman
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi antarmuka
@@ -11,14 +22,17 @@ import {
   translateAnomalyCategory,
 } from '../i18n/i18nHelpers';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
+// Mendefinisikan alamat dasar server backend Spring Boot (gunakan proxy Vite '/api' saat berjalan di HTTPS)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
 
 // Konfigurasi visual lencana tingkat keparahan anomali sistem (CRITICAL, WARNING, INFO)
 const SEVERITY_CONFIG = {
-  CRITICAL: { cls: 'bg-alert-anomaly/10 border-l-4 border-alert-anomaly', badge: 'bg-error-container text-on-error-container', dot: 'bg-alert-anomaly animate-pulse', icon: 'dangerous' },
-  WARNING: { cls: 'bg-warning-reserved/5 border-l-4 border-warning-reserved', badge: 'bg-warning-reserved/20 text-warning-reserved', dot: 'bg-warning-reserved', icon: 'warning' },
-  INFO: { cls: 'bg-system-info/5 border-l-4 border-system-info', badge: 'bg-system-info/20 text-system-info', dot: 'bg-system-info', icon: 'info' },
+  CRITICAL: { cls: 'border-l-[3px] border-l-rose-500', badge: 'bg-rose-500/15 text-rose-400 border border-rose-500/30', dot: 'bg-rose-500', Icon: ShieldAlert },
+  WARNING: { cls: 'border-l-[3px] border-l-amber-500', badge: 'bg-amber-500/15 text-amber-400 border border-amber-500/30', dot: 'bg-amber-500', Icon: AlertTriangle },
+  INFO: { cls: 'border-l-[3px] border-l-sky-500', badge: 'bg-sky-500/15 text-sky-400 border border-sky-500/30', dot: 'bg-sky-400', Icon: Info },
 };
 
 // Deklarasi fungsi komponen publik AnomalyLogsPage untuk rekam jejak insiden dan validasi lapangan
@@ -134,33 +148,35 @@ export default function AnomalyLogsPage() {
       <div className="p-6 bg-background min-h-full flex flex-col gap-6">
 
         {/* Bagian header judul halaman dan lencana peringatan kritis */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-          <div>
-            <h1 className="text-4xl font-bold text-on-surface tracking-tight">{t('anomaly.title', 'Anomaly Logs')}</h1>
-            <p className="text-text-muted font-mono text-sm mt-1">{t('anomaly.subtitle', 'IOT_SENSOR_NETWORK // OPERATIONAL CONTROL')}</p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('anomaly.title', 'Anomaly Logs')}</h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
+              {t('anomaly.subtitle', 'Catatan insiden sensor IoT, pelanggaran parkir, dan verifikasi kamera lapangan.')}
+            </p>
           </div>
           {/* Lencana peringatan jumlah anomali kritis aktif */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {criticalCount > 0 && (
-              <div className="flex items-center gap-2 bg-error-container/20 border border-alert-anomaly/30 px-3 py-2 rounded-lg">
-                <div className="w-2 h-2 rounded-full bg-alert-anomaly animate-ping absolute"></div>
-                <div className="w-2 h-2 rounded-full bg-alert-anomaly relative"></div>
-                <span className="text-alert-anomaly font-mono text-sm font-bold">{criticalCount} {t('anomaly.criticalActive','Critical Aktif')}</span>
+              <div className="inline-flex items-center gap-2 h-8 bg-rose-500/10 border border-rose-500/30 px-3 rounded-lg">
+                <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
+                <span className="text-rose-400 font-mono text-xs font-semibold tabular-nums">{criticalCount} {t('anomaly.criticalActive','Critical Aktif')}</span>
               </div>
             )}
           </div>
         </div>
 
         {/* Baris tab tombol penyaring status anomali */}
-        <div className="flex gap-2 border-b border-surface-variant pb-4">
+        <div className="flex flex-wrap gap-1 bg-surface-container/80 p-1 rounded-lg border border-outline-variant/50 self-start">
           {['ALL', 'BELUM_DITANGANI', 'SELESAI_DIVALIDASI'].map(f => (
             <button
+              type="button"
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-lg font-mono text-sm font-semibold transition-colors cursor-pointer ${
+              className={`h-8 px-3.5 rounded-md text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                 filter === f
-                  ? 'bg-primary-container text-on-primary-container'
-                  : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                  ? 'spct-seg-active border font-semibold'
+                  : 'border border-transparent text-text-muted hover:text-on-surface hover:bg-surface-container-high'
               }`}
             >
               {f === 'ALL' ? t('common.all', 'Semua Log') : f === 'BELUM_DITANGANI' ? t('anomaly.tabUnresolved', 'Belum Ditangani') : t('anomaly.tabResolved', 'Selesai Divalidasi')}
@@ -169,35 +185,46 @@ export default function AnomalyLogsPage() {
         </div>
 
         {/* Daftar kartu rekaman anomali */}
+        {isLoading && anomalies.length === 0 ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-text-muted font-mono text-xs">
+            <Loader2 className="w-5 h-5 animate-spin text-emerald-500" strokeWidth={2} aria-hidden="true" />
+            <span>{t('dash.loadingSensor', 'Memuat data anomali…')}</span>
+          </div>
+        ) : (
         <div className="flex flex-col gap-3">
           {/* Looping untuk merender masing-masing kartu anomali */}
           {filtered.map(anomaly => {
             const cfg = SEVERITY_CONFIG[anomaly.severity] || SEVERITY_CONFIG.WARNING;
             const resolved = anomaly.status === 'SELESAI_DIVALIDASI' || anomaly.severity === 'INFO';
+            const SevIcon = cfg.Icon;
             return (
-              <div key={anomaly.id} className={`rounded-xl p-5 transition-all ${cfg.cls} ${resolved ? 'opacity-60' : 'hover:brightness-110'}`}>
+              <div key={anomaly.id} className={`dashboard-card rounded-xl border p-5 transition-colors ${cfg.cls} ${resolved ? 'opacity-65' : ''}`}>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 flex-1">
-                    {/* Titik indikator warna tingkat urgensi */}
-                    <div className="mt-1 flex-shrink-0">
-                      <div className={`w-3 h-3 rounded-full ${cfg.dot}`}></div>
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className="mt-0.5 flex-shrink-0">
+                      <SevIcon className={`w-4 h-4 ${anomaly.severity === 'CRITICAL' ? 'text-rose-400' : anomaly.severity === 'WARNING' ? 'text-amber-400' : 'text-sky-400'}`} strokeWidth={2} aria-hidden="true" />
                     </div>
                     {/* Informasi detail anomali */}
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${cfg.badge}`}>{anomaly.severity}</span>
-                        <span className="text-on-surface font-bold font-mono">SLOT {anomaly.slot}</span>
-                        <span className="text-on-surface-variant font-mono text-sm">— {translateLogEventType(anomaly.type, lang)}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md ${cfg.badge}`}>{anomaly.severity}</span>
+                        <span className="text-on-surface font-semibold font-mono text-sm">SLOT {anomaly.slot}</span>
+                        <span className="text-text-muted text-xs">— {translateLogEventType(anomaly.type, lang)}</span>
                       </div>
-                      <p className="text-sm text-on-surface mb-2">{translateLogDetail(anomaly.desc, lang)}</p>
-                      <div className="flex flex-wrap gap-4 text-xs font-mono text-on-surface-variant">
-                        <span>{t('anomaly.plate','Plat')}: <span className="text-primary">{anomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : anomaly.plate}</span></span>
+                      <p className="text-sm text-on-surface mb-2.5 leading-relaxed">{translateLogDetail(anomaly.desc, lang)}</p>
+                      <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-text-muted">
+                        <span>{t('anomaly.plate','Plat')}: <span className="text-sky-400 font-medium">{anomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : anomaly.plate}</span></span>
                         <span>{t('anomaly.time','Waktu')}: {anomaly.time}</span>
                         {anomaly.jenisAnomali && anomaly.jenisAnomali !== '-' && (
-                          <span>{t('anomaly.category','Kategori')}: <span className="text-on-surface font-semibold bg-surface-container px-2 py-0.5 rounded border border-outline-variant/30 text-primary">{translateAnomalyCategory(anomaly.jenisAnomali, lang)}</span></span>
+                          <span>{t('anomaly.category','Kategori')}: <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded-md border border-outline-variant/50">{translateAnomalyCategory(anomaly.jenisAnomali, lang)}</span></span>
                         )}
-                        <span className={`font-semibold ${resolved ? 'text-eco-success' : 'text-warning-reserved'}`}>
-                          {resolved ? t('anomaly.resolved','✓ Selesai Divalidasi') : t('anomaly.pending','⚠ Belum Ditangani')}
+                        <span className={`inline-flex items-center gap-1 font-medium ${resolved ? 'text-emerald-400' : 'text-amber-400'}`}>
+                          {resolved ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                          )}
+                          {resolved ? t('anomaly.resolved','Selesai Divalidasi') : t('anomaly.pending','Belum Ditangani')}
                         </span>
                       </div>
                     </div>
@@ -208,19 +235,21 @@ export default function AnomalyLogsPage() {
                     <div className="flex gap-2 flex-shrink-0">
                       {/* Tombol aksi False Positive */}
                       <button
+                        type="button"
                         onClick={() => handleAction(anomaly.id, 'dismiss')}
-                        className="px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant text-xs font-mono transition-colors"
+                        className="spct-btn-secondary h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
                       >
                         {t('anomaly.falsePositive','False Positive')}
                       </button>
                       {/* Tombol aksi Tangani untuk membuka modal dispatch petugas */}
                       <button
+                        type="button"
                         onClick={() => {
                           setSelectedAnomaly(anomaly);
                           setJenisAnomali('Salah Parkir');
                           setPesanLain('');
                         }}
-                        className="px-4 py-2 rounded-lg bg-alert-anomaly hover:bg-alert-anomaly/80 text-white text-xs font-bold font-mono transition-colors"
+                        className="spct-btn-danger h-8 px-3.5 rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         {t('anomaly.handle','Tangani')}
                       </button>
@@ -231,75 +260,79 @@ export default function AnomalyLogsPage() {
             );
           })}
         </div>
+        )}
 
         {/* Tampilan kondisi kosong saat tidak ada anomali yang ditemukan */}
-        {filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-on-surface-variant">
-            <span className="material-symbols-outlined text-6xl mb-3 text-eco-success">check_circle</span>
-            <p className="font-mono">{t('anomaly.noAnomaly','Tidak ada anomali ditemukan.')}</p>
+        {!isLoading && filtered.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-text-muted gap-2.5">
+            <CheckCircle2 className="w-10 h-10 text-emerald-500/80" strokeWidth={1.6} aria-hidden="true" />
+            <p className="font-mono text-xs">{t('anomaly.noAnomaly','Tidak ada anomali ditemukan.')}</p>
           </div>
         )}
       </div>
 
       {/* Modal Dialog Tindak Lanjut Anomali (Acknowledge Anomaly) */}
       {selectedAnomaly && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg-primary/80 backdrop-blur-sm p-4">
-          <div className="bg-surface w-full max-w-lg rounded-xl border border-surface-container-highest shadow-2xl overflow-hidden flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-surface w-full max-w-lg rounded-2xl border border-outline-variant/60 shadow-2xl overflow-hidden flex flex-col">
             {/* Header modal dialog */}
-            <div className="px-6 py-4 border-b border-surface-container-highest bg-surface-container-low flex justify-between items-center relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-alert-anomaly"></div>
+            <div className="px-6 py-4 border-b border-outline-variant/50 bg-surface-container-low flex justify-between items-center relative overflow-hidden">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-alert-anomaly/10 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-alert-anomaly">warning</span>
+                <div className="w-9 h-9 rounded-lg bg-rose-500/10 border border-rose-500/25 flex items-center justify-center">
+                  <AlertTriangle className="w-4 h-4 text-rose-400" strokeWidth={2} aria-hidden="true" />
                 </div>
-                <h3 className="text-headline-md font-headline-md text-on-surface">{t('anomaly.modalTitle', 'Acknowledge Anomaly')}</h3>
+                <h3 className="text-base font-semibold text-on-surface">{t('anomaly.modalTitle', 'Acknowledge Anomaly')}</h3>
               </div>
               {/* Tombol silang untuk menutup modal */}
-              <button 
+              <button
+                type="button"
                 onClick={() => setSelectedAnomaly(null)}
-                className="text-on-surface-variant hover:text-on-surface p-1 rounded hover:bg-surface-bright transition-colors"
+                aria-label="Tutup modal"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined">close</span>
+                <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
             
             {/* Tubuh modal dialog dengan informasi target slot dan konteks peta */}
-            <div className="p-6 flex flex-col gap-6">
+            <div className="p-6 flex flex-col gap-5">
               {/* Baris data slot target dan waktu deteksi */}
-              <div className="grid grid-cols-2 gap-4 bg-surface-container px-4 py-3 rounded-lg border border-outline-variant/20">
+              <div className="grid grid-cols-2 gap-4 bg-surface-container px-4 py-3 rounded-xl border border-outline-variant/40">
                 <div className="flex flex-col">
-                  <span className="text-xs font-tech-mono text-on-surface-variant uppercase tracking-wider mb-1">{t('anomaly.targetSlot', 'Target Slot')}</span>
-                  <span className="text-lg font-tech-mono text-on-surface font-bold">{selectedAnomaly.slot}</span>
+                  <span className="text-[11px] font-mono text-text-muted uppercase tracking-wider mb-0.5">{t('anomaly.targetSlot', 'Target Slot')}</span>
+                  <span className="text-base font-mono text-on-surface font-semibold">{selectedAnomaly.slot}</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-xs font-tech-mono text-on-surface-variant uppercase tracking-wider mb-1">{t('anomaly.detectedAt', 'Detected At')}</span>
-                  <span className="text-lg font-tech-mono text-on-surface font-bold">{selectedAnomaly.time} <span className="text-sm opacity-50 font-normal">WIB</span></span>
+                  <span className="text-[11px] font-mono text-text-muted uppercase tracking-wider mb-0.5">{t('anomaly.detectedAt', 'Detected At')}</span>
+                  <span className="text-base font-mono text-on-surface font-semibold">{selectedAnomaly.time} <span className="text-xs text-text-muted font-normal">WIB</span></span>
                 </div>
               </div>
               
               {/* Visualisasi radar posisi anomali */}
-              <div className="w-full h-48 bg-surface-container-low rounded-lg border border-surface-container-highest relative overflow-hidden flex items-center justify-center group">
-                <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary via-surface to-bg-primary"></div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-full h-px bg-outline-variant/20 absolute"></div>
-                  <div className="w-px h-full bg-outline-variant/20 absolute"></div>
+              <div className="w-full h-44 bg-[#0b1016] rounded-xl border border-outline-variant/50 relative overflow-hidden flex items-center justify-center">
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="w-full h-px bg-white/[0.06] absolute" />
+                  <div className="w-px h-full bg-white/[0.06] absolute" />
                 </div>
                 <div className="relative z-10 flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full border-2 border-alert-anomaly flex items-center justify-center bg-surface shadow-[0_0_15px_rgba(255,69,0,0.5)]">
-                    <span className="material-symbols-outlined text-alert-anomaly">directions_car</span>
+                  <div className="w-11 h-11 rounded-full border border-rose-500/60 flex items-center justify-center bg-rose-500/10">
+                    <CarFront className="w-5 h-5 text-rose-400" strokeWidth={1.8} aria-hidden="true" />
                   </div>
-                  <span className="mt-2 text-xs font-tech-mono text-alert-anomaly bg-alert-anomaly/10 px-2 py-1 rounded backdrop-blur-sm border border-alert-anomaly/20">OCR: {selectedAnomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : selectedAnomaly.plate}</span>
+                  <span className="mt-2.5 text-xs font-mono text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded-md border border-rose-500/25">
+                    OCR: {selectedAnomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : selectedAnomaly.plate}
+                  </span>
                 </div>
-                <div className="absolute top-2 right-2 flex items-center gap-1 bg-surface/80 px-2 py-1 rounded backdrop-blur text-[10px] font-tech-mono text-on-surface-variant border border-outline-variant/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-eco-success"></span> {lang === 'en' ? `Cam ${selectedAnomaly.slot} - Live` : `Kamera ${selectedAnomaly.slot} - Live`}
+                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 bg-black/60 px-2.5 py-1 rounded-md text-[10px] font-mono text-slate-300 border border-white/10">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>{lang === 'en' ? `Cam ${selectedAnomaly.slot} · Live` : `Kamera ${selectedAnomaly.slot} · Live`}</span>
                 </div>
               </div>
               
               {/* Pilihan jenis anomali */}
-              <div className="flex flex-col mb-4">
-                <label className="block text-sm font-bold text-on-surface mb-2">{t('anomaly.dispatchType','Jenis Anomali')}</label>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium text-on-surface">{t('anomaly.dispatchType','Jenis Anomali')}</label>
                 <select 
-                  className="w-full bg-surface-container border border-outline-variant rounded p-2 text-on-surface focus:outline-none focus:border-primary"
+                  className="w-full auth-input border rounded-lg px-3 py-2.5 text-sm transition-colors"
                   value={jenisAnomali}
                   onChange={(e) => setJenisAnomali(e.target.value)}
                 >
@@ -310,31 +343,34 @@ export default function AnomalyLogsPage() {
               </div>
 
               {/* Kolom catatan tambahan petugas lapangan */}
-              <div className="flex flex-col">
-                <label className="block text-sm font-bold text-on-surface mb-2">{t('anomaly.dispatchNote','Lain-lain:')}</label>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium text-on-surface">{t('anomaly.dispatchNote','Catatan Tambahan')}</label>
                 <textarea 
                   rows="3"
-                  className="w-full bg-surface-container border border-outline-variant rounded p-2 text-on-surface focus:outline-none focus:border-primary resize-none placeholder:text-on-surface-variant/50"
-                  placeholder={t('anomaly.dispatchPlaceholder','Detail kasus...')}
+                  className="w-full auth-input border rounded-lg px-3 py-2.5 text-sm resize-none transition-colors"
+                  placeholder={t('anomaly.dispatchPlaceholder','Detail kasus…')}
                   value={pesanLain}
                   onChange={(e) => setPesanLain(e.target.value)}
-                ></textarea>
+                />
               </div>
             </div>
             
             {/* Bagian footer modal berisi tombol batal dan kirim dispatch */}
-            <div className="px-6 py-4 bg-surface-container-low border-t border-surface-container-highest flex justify-end gap-3">
+            <div className="px-6 py-4 bg-surface-container-low border-t border-outline-variant/50 flex justify-end gap-2.5">
               <button 
+                type="button"
                 onClick={() => setSelectedAnomaly(null)}
-                className="px-6 py-2.5 rounded-DEFAULT font-bold text-on-surface-variant border border-outline-variant/50 hover:bg-surface-bright hover:text-on-surface transition-colors"
+                className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
               >
                 {t('anomaly.cancel','Batal')}
               </button>
               <button 
+                type="button"
                 onClick={() => handleAction(selectedAnomaly.id, 'acknowledge')}
-                className="px-6 py-2.5 rounded-DEFAULT font-bold text-surface bg-eco-success hover:bg-eco-success/90 transition-colors shadow-[0_0_10px_rgba(46,139,87,0.4)] flex items-center gap-2"
+                className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-sm">campaign</span> {t('anomaly.dispatchBtn','Kirim Dispatch')}
+                <Send className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>{t('anomaly.dispatchBtn','Kirim Dispatch')}</span>
               </button>
             </div>
           </div>

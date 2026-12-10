@@ -2,8 +2,32 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 // Import pustaka qrcode untuk menghasilkan QR Code pairing kamera browser HP secara instan
 import QRCode from 'qrcode';
+// Import ikon SVG standar modern (Lucide / Figma standard) agar konsisten tanpa ikon generik
+import {
+  AlertCircle,
+  AlertTriangle,
+  Bike,
+  CarFront,
+  Cctv,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Layers,
+  Loader2,
+  Map as MapIcon,
+  ParkingSquare,
+  Radio,
+  RefreshCw,
+  Smartphone,
+  Video,
+  VideoOff,
+  X,
+} from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka tata letak halaman standar SPCT
 import AppLayout from '../components/AppLayout';
+// Import komponen denah parkir 2D arsitektural presisi tinggi
+import ParkingFloorPlan from '../components/ParkingFloorPlan';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi label dan teks
 import { useLanguage } from '../context/LanguageContext';
 // Import fungsi helper penerjemahan event IoT, log, arah gerbang, jenis kendaraan, dan status slot
@@ -464,10 +488,20 @@ export default function DashboardPage() {
       )
     );
 
+  // Memperkaya data slot terlihat dengan flag sensor offline & anomali aktif untuk komponen ParkingFloorPlan
+  const decoratedVisibleSlots = visibleSlots.map((slot) => {
+    const styleClass = getSlotStyle(slot);
+    return {
+      ...slot,
+      _isSensorOff: getSensorStatus(slot.idSlot) === 'OFF',
+      _isAnomali: styleClass === SLOT_STYLES.ANOMALI,
+    };
+  });
+
   // Definisi tab jenis kendaraan
   const TAB_JENIS = [
-    { key: 'MOBIL', label: t('dash.car', 'Mobil'), icon: 'directions_car' },
-    { key: 'MOTOR', label: t('dash.motorcycle', 'Motor'), icon: 'two_wheeler' },
+    { key: 'MOBIL', label: t('dash.car', 'Mobil'), Icon: CarFront },
+    { key: 'MOTOR', label: t('dash.motorcycle', 'Motor'), Icon: Bike },
   ];
 
   // Mengembalikan elemen antarmuka JSX dashboard operasional lapangan
@@ -484,16 +518,16 @@ export default function DashboardPage() {
         }
 
         .map-shell {
-          --card-bg: #121212;
-          --panel-bg: #090f13;
-          --tab-hover: rgba(255,255,255,0.08);
-          --tab-idle: #87929b;
-          --tab-active: #dee3e8;
+          --card-bg: #0f141a;
+          --panel-bg: #0c1016;
+          --tab-hover: rgba(255,255,255,0.06);
+          --tab-idle: #8b98a8;
+          --tab-active: #e6edf3;
         }
         html.light-theme .map-shell {
           --card-bg: #ffffff;
-          --panel-bg: #f8fafc;
-          --tab-hover: rgba(15,23,42,0.07);
+          --panel-bg: #e9eef5;
+          --tab-hover: rgba(15,23,42,0.06);
           --tab-idle: #64748b;
           --tab-active: #0f172a;
         }
@@ -563,22 +597,94 @@ export default function DashboardPage() {
       {/* Wadah utama halaman dashboard lapangan */}
       <div className="p-6 flex flex-col gap-5 bg-background min-h-full">
 
-        {/* Baris kartu metrik statistik ringkas */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Header Halaman Standar Dashboard Petugas */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
+              {t('dash.pageTitle', 'Live Dashboard Operasional')}
+            </h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
+              {t('dash.pageSubtitle', 'Pemantauan okupansi slot parkir, kamera gerbang ANPR, dan status sensor ultrasonik IoT real-time.')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>{lang === 'en' ? 'Live Sync · 1.5s' : 'Sinkron Langsung · 1.5 dtk'}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Baris kartu metrik statistik ringkas bernuansa kalem dan natural untuk pemantauan basement */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {[
-            { label: t('dash.totalSlots', 'Total Slot'), val: totalSlot, icon: 'local_parking', color: 'text-system-info' },
-            { label: t('dash.occupied', 'Terisi'), val: slotTerisi, icon: 'directions_car', color: 'text-eco-success' },
-            { label: t('dash.vacant', 'Kosong'), val: slotKosong, icon: 'check_circle', color: 'text-text-muted' },
-            { label: t('dash.cameraOnline', 'Kamera Online'), val: `${kameraOnline}/4`, icon: 'videocam', color: 'text-[#7ad0ff]' },
-            { label: t('dash.sensorOnline', 'Sensor Online'), val: `${sensorOnline}/${sensorList.length}`, icon: 'sensors', color: 'text-[#ffd700]' },
-            { label: t('dash.activeAlerts', 'Alert Aktif'), val: logBelumDitangani, icon: 'warning', color: 'text-warning-reserved' },
-          ].map(s => (
-            <div key={s.label} className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4 flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className={`material-symbols-outlined text-[18px] ${s.color}`}>{s.icon}</span>
-                <span className="text-xs font-mono text-text-muted uppercase tracking-wider">{s.label}</span>
+            {
+              label: t('dash.totalSlots', 'Total Slot'),
+              val: totalSlot,
+              Icon: ParkingSquare,
+              iconBg: 'bg-sky-500/10 text-sky-500 border-sky-500/20',
+              valColor: 'text-on-surface',
+              dot: 'bg-sky-500',
+            },
+            {
+              label: t('dash.occupied', 'Terisi'),
+              val: slotTerisi,
+              Icon: CarFront,
+              iconBg: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+              valColor: 'text-emerald-500',
+              dot: 'bg-emerald-500',
+            },
+            {
+              label: t('dash.vacant', 'Kosong'),
+              val: slotKosong,
+              Icon: CheckCircle2,
+              iconBg: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+              valColor: 'text-on-surface',
+              dot: 'bg-slate-400',
+            },
+            {
+              label: t('dash.cameraOnline', 'Kamera Online'),
+              val: `${kameraOnline}/4`,
+              Icon: Cctv,
+              iconBg: 'bg-teal-500/10 text-teal-500 border-teal-500/20',
+              valColor: 'text-on-surface',
+              dot: 'bg-teal-500',
+            },
+            {
+              label: t('dash.sensorOnline', 'Sensor Online'),
+              val: `${sensorOnline}/${sensorList.length}`,
+              Icon: Radio,
+              iconBg: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+              valColor: 'text-on-surface',
+              dot: 'bg-amber-500',
+            },
+            {
+              label: t('dash.activeAlerts', 'Alert Aktif'),
+              val: logBelumDitangani,
+              Icon: AlertTriangle,
+              iconBg: logBelumDitangani > 0
+                ? 'bg-rose-500/12 text-rose-500 border-rose-500/25'
+                : 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+              valColor: logBelumDitangani > 0 ? 'text-rose-500' : 'text-on-surface',
+              dot: logBelumDitangani > 0 ? 'bg-rose-500' : 'bg-slate-400',
+            },
+          ].map(({ label, val, Icon, iconBg, valColor, dot }) => (
+            <div
+              key={label}
+              className="dashboard-card rounded-xl border p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-text-muted truncate">{label}</span>
+                <span className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${iconBg}`}>
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                </span>
               </div>
-              <span className={`text-2xl font-bold ${s.color}`}>{isLoading ? '...' : s.val}</span>
+              <div className="flex items-baseline gap-2">
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 self-center ${dot}`} aria-hidden="true" />
+                <span className={`text-2xl font-semibold tracking-tight font-mono tabular-nums ${valColor}`}>
+                  {isLoading ? '…' : val}
+                </span>
+              </div>
             </div>
           ))}
         </div>
@@ -591,26 +697,31 @@ export default function DashboardPage() {
             <div className="dashboard-card map-shell bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
 
               {/* Judul dan legenda status slot */}
-              <div className="flex justify-between items-center gap-4 flex-wrap mb-2">
-                <h2 className="font-semibold text-xl text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">map</span>
+              <div className="flex justify-between items-center gap-4 flex-wrap mb-3">
+                <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2">
+                  <MapIcon className="w-[18px] h-[18px] text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
                   {t('dash.slotMapTitle', 'Peta Slot Parkir — Real-time')}
                 </h2>
                 {/* Legenda warna status slot */}
-                <div className="flex gap-4 text-xs font-mono">
-                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 bg-eco-success rounded-sm"></div>{t('dash.legendOccupied', 'Terisi')}</div>
-                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 bg-warning-reserved rounded-sm"></div>{t('dash.legendReserved', 'Dipesan')}</div>
-                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 border border-dashed border-outline rounded-sm"></div>{t('dash.legendVacant', 'Kosong')}</div>
-                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 bg-alert-anomaly rounded-sm"></div>{t('dash.legendAnomaly', 'Anomali / Periksa')}</div>
+                <div className="flex flex-wrap gap-3.5 text-xs font-mono">
+                  <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-sm" aria-hidden="true" />{t('dash.legendOccupied', 'Terisi')}</div>
+                  <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-amber-400 rounded-sm" aria-hidden="true" />{t('dash.legendReserved', 'Dipesan')}</div>
+                  <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 border border-dashed border-outline rounded-sm" aria-hidden="true" />{t('dash.legendVacant', 'Kosong')}</div>
+                  <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-rose-500 rounded-sm" aria-hidden="true" />{t('dash.legendAnomaly', 'Anomali / Periksa')}</div>
                 </div>
               </div>
 
-              {/* Baris pemilih kategori kendaraan dan lantai */}
-              <div className="flex justify-between items-end">
-                {/* Tab jenis kendaraan */}
-                <div className="slot-tabs" role="tablist" aria-label={t('dash.car', 'Mobil')}>
+              {/* Baris pemilih kategori kendaraan dan lantai bergaya segmented control modern */}
+              <div className="flex justify-between items-center flex-wrap gap-2.5 mb-3">
+                {/* Segmented Tab jenis kendaraan */}
+                <div
+                  className="inline-flex items-center gap-1 p-1 rounded-lg border border-surface-variant bg-surface-container-lowest"
+                  role="tablist"
+                  aria-label={t('dash.car', 'Mobil')}
+                >
                   {TAB_JENIS.map(tabJenis => {
                     const aktif = tabJenis.key === jenisAktif;
+                    const TabIcon = tabJenis.Icon;
                     return (
                       <button
                         key={tabJenis.key}
@@ -619,19 +730,30 @@ export default function DashboardPage() {
                         role="tab"
                         aria-selected={aktif}
                         onClick={() => setJenisAktif(tabJenis.key)}
-                        className={`slot-tab ${aktif ? 'active' : ''}`}
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                          aktif
+                            ? 'spct-seg-active border font-semibold'
+                            : 'border border-transparent text-text-muted hover:text-on-surface hover:bg-surface-variant/40'
+                        }`}
                       >
-                        <span className={`material-symbols-outlined text-[18px] ${aktif ? 'text-primary' : ''}`}>{tabJenis.icon}</span>
-                        <span className="font-semibold">{tabJenis.label}</span>
-                        <span className="slot-tab-count font-mono">{hitungKosong(lantaiTerpilih, tabJenis.key)} {t('dash.vacantSuffix', 'kosong')}</span>
+                        <TabIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                        <span>{tabJenis.label}</span>
+                        <span className="font-mono text-[11px] opacity-80">
+                          {hitungKosong(lantaiTerpilih, tabJenis.key)} {t('dash.vacantSuffix', 'kosong')}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
                 {/* Panel tombol pemilih lantai */}
-                <div id="panel-lantai" className="floor-panel inline-flex items-center gap-1 p-1 pb-[5px] rounded-t-lg border border-b-0 border-surface-variant bg-surface-container-lowest" role="tablist" aria-label={t('dash.floor', 'Lantai')}>
-                  <span className="material-symbols-outlined text-[18px] text-text-muted px-1.5">layers</span>
+                <div
+                  id="panel-lantai"
+                  className="inline-flex items-center gap-1 p-1 rounded-lg border border-surface-variant bg-surface-container-lowest"
+                  role="tablist"
+                  aria-label={t('dash.floor', 'Lantai')}
+                >
+                  <Layers className="w-3.5 h-3.5 text-text-muted mx-1.5" strokeWidth={1.8} aria-hidden="true" />
                   {lantaiTersedia.map(lt => {
                     const aktif = lt === lantaiTerpilih;
                     return (
@@ -642,10 +764,11 @@ export default function DashboardPage() {
                         role="tab"
                         aria-selected={aktif}
                         onClick={() => setLantaiUntukJenis(lt)}
-                        className={`floor-btn px-3 py-1.5 rounded-md text-xs font-semibold font-mono border transition-all duration-200 ${aktif
-                          ? 'bg-primary/15 text-primary border-primary/40 shadow-[0_0_10px_rgba(143,214,255,0.15)]'
-                          : 'border-transparent text-text-muted hover:text-on-surface hover:bg-surface-variant/40'
-                          }`}
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold font-mono border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                          aktif
+                            ? 'spct-seg-active'
+                            : 'border-transparent text-text-muted hover:text-on-surface hover:bg-surface-variant/40'
+                        }`}
                       >
                         {t('dash.floor', 'Lantai')} {lt}
                       </button>
@@ -654,84 +777,38 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Panel denah kotak slot parkir */}
-              <div className="slot-panel bg-surface-container-lowest rounded-lg border border-surface-variant p-4 relative overflow-hidden">
-                <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none opacity-30"></div>
-
-                {/* Tampilan kondisi loading atau data denah slot */}
+              {/* Panel denah 2D arsitektural presisi (referensi SketchUp) */}
+              <div className="slot-panel relative">
                 {isLoading ? (
-                  <div className="py-12 text-center text-text-muted font-mono text-xs">
-                    <span className="material-symbols-outlined animate-spin text-[32px] mb-2 block">progress_activity</span>
-                    {t('dash.loading', 'Memuat data slot dari server...')}
+                  <div className="py-12 rounded-xl border border-surface-variant bg-surface-container-lowest text-center text-text-muted font-mono text-xs flex flex-col items-center justify-center gap-2">
+                    <Loader2 className="w-6 h-6 animate-spin text-emerald-500" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('dash.loading', 'Memuat data slot dari server...')}</span>
                   </div>
                 ) : slots.length === 0 ? (
-                  <div className="py-12 text-center text-text-muted font-mono text-xs">
+                  <div className="py-12 rounded-xl border border-surface-variant bg-surface-container-lowest text-center text-text-muted font-mono text-xs">
                     {t('dash.noSlots', 'Tidak ada data slot parkir.')}
                   </div>
                 ) : visibleSlots.length === 0 ? (
-                  <div className="py-12 text-center text-text-muted font-mono text-xs">
+                  <div className="py-12 rounded-xl border border-surface-variant bg-surface-container-lowest text-center text-text-muted font-mono text-xs">
                     {t('dash.noVehicleSlot', 'Belum ada slot {jenis} di {lantai}.')
                       .replace('{jenis}', translateVehicleType(jenisAktif, lang).toLowerCase())
                       .replace('{lantai}', `${t('dash.floor', 'Lantai')} ${lantaiTerpilih}`)}
                   </div>
                 ) : (
-                  <div className="relative z-10 flex flex-col gap-4" key={`${lantaiTerpilih}-${jenisAktif}`}>
-                    <div className="slot-fade-in">
-                      <div className="text-xs font-mono text-outline-variant text-center border-y border-surface-variant py-1 mb-3 uppercase tracking-widest">
-                        {t('dash.floor', 'Lantai')} {lantaiTerpilih} — {translateVehicleType(jenisAktif, lang)}
-                      </div>
-                      {/* Grid representasi kotak slot parkir */}
-                      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(visibleSlots.length, 8))}, minmax(0, 1fr))` }}>
-                        {visibleSlots.map(slot => {
-                          const styleClass = getSlotStyle(slot);
-                          const isAnomali = styleClass === SLOT_STYLES.ANOMALI;
-                          const isSensorOff = getSensorStatus(slot.idSlot) === 'OFF';
-                          return (
-                            <button
-                              type="button"
-                              key={slot.idSlot}
-                              onClick={() => openSlotCameraModal(slot.idSlot)}
-                              title={`${slot.idSlot.replace(/^M(\d+)/, 'B$1')} — ${isSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(slot.statusSlot, lang)}${slot.kendaraanAktif ? ` | ${slot.kendaraanAktif.platNomor}` : ''} (${lang === 'en' ? 'Click to open monitoring camera' : 'Klik untuk buka kamera pemantau'})`}
-                              className={`group h-10 rounded flex items-center justify-center font-mono text-xs relative cursor-pointer transition-all duration-150 hover:scale-[1.04] hover:ring-2 hover:ring-primary/50 focus:outline-none focus:ring-2 focus:ring-primary ${styleClass}`}
-                            >
-                              {/* Menampilkan kode slot motor dengan awalan B (misal M1-01 -> B1-01) */}
-                              {slot.idSlot.replace(/^M(\d+)/, 'B$1')}
-                              {/* Indikator kamera HP aktif bila slot ini sedang dipantau langsung lewat HP */}
-                              {!isSensorOff && activePhoneSlots.includes(slot.idSlot.toUpperCase()) && (
-                                <span
-                                  title={lang === 'en' ? 'Phone camera live' : 'Kamera HP aktif'}
-                                  className="absolute -top-1 -right-1 flex h-2.5 w-2.5"
-                                >
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-black"></span>
-                                </span>
-                              )}
-                              {/* Indikator berdenyut jika sensor IoT slot sedang offline */}
-                              {isSensorOff && (
-                                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600 border border-black"></span>
-                                </span>
-                              )}
-                              {/* Kotak tooltip detail anomali saat hover */}
-                              {isAnomali && (
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 bg-surface-container-high border border-alert-anomaly p-3 rounded shadow-lg hidden group-hover:block z-50 text-left pointer-events-none">
-                                  <p className="text-xs text-alert-anomaly font-bold mb-1">
-                                    {isSensorOff ? t('dash.sensorOfflineTitle', '⚠️ SENSOR IOT OFFLINE') : t('dash.slotAnomalyTitle', 'ANOMALI SLOT')}
-                                  </p>
-                                  <p className="text-xs text-on-surface-variant font-mono">Slot: {slot.idSlot.replace(/^M(\d+)/, 'B$1')}</p>
-                                  {isSensorOff ? (
-                                    <p className="text-[11px] text-red-300 mt-1">{t('dash.sensorOfflineDesc', 'Sensor mati. Sistem otomatis melewati slot ini dari alokasi kendaraan.')}</p>
-                                  ) : slot.kendaraanAktif ? (
-                                    <p className="text-xs text-on-surface-variant font-mono">{t('dash.plateLabel', 'Plat')}: {slot.kendaraanAktif.platNomor}</p>
-                                  ) : null}
-                                </div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                  <div className="slot-fade-in" key={`${lantaiTerpilih}-${jenisAktif}`}>
+                    <ParkingFloorPlan
+                      slots={decoratedVisibleSlots}
+                      jenisKendaraan={jenisAktif}
+                      lantai={lantaiTerpilih}
+                      activePhoneSlots={activePhoneSlots}
+                      onSlotClick={(slot) => openSlotCameraModal(slot.idSlot)}
+                      lang={lang}
+                      headerRight={
+                        <span className="text-[11px] font-mono text-text-muted">
+                          {lang === 'en' ? 'Click any bay to inspect camera' : 'Klik petak slot untuk buka kamera pemantau'}
+                        </span>
+                      }
+                    />
                   </div>
                 )}
               </div>
@@ -741,13 +818,15 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
               {/* Status Kamera ANPR (Dapat diklik untuk simulasi toggle Online/Offline) */}
-              <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4">
-                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
+              <div className="dashboard-card rounded-xl border p-4">
+                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-outline-variant/50 pb-2.5">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#7ad0ff] text-[18px]">videocam</span>
-                    {t('dash.anprStatus', 'Status Kamera ANPR')} (4 {t('dash.unitSuffix', 'Unit')})
+                    <span className="w-7 h-7 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                      <Cctv className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                    </span>
+                    <span>{t('dash.anprStatus', 'Status Kamera ANPR')} (4 {t('dash.unitSuffix', 'Unit')})</span>
                   </h3>
-                  <span className="inline-flex items-center text-[10px] text-primary font-mono font-semibold uppercase tracking-wide bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-full shrink-0">
+                  <span className="inline-flex items-center text-[11px] text-text-muted bg-surface-container border border-outline-variant/50 px-2.5 py-0.5 rounded-full shrink-0">
                     {t('dash.clickCardSim', 'Klik kartu untuk uji simulasi')}
                   </span>
                 </div>
@@ -760,38 +839,42 @@ export default function DashboardPage() {
                         key={k.idKamera}
                         onClick={() => toggleKameraStatus(k.idKamera, k.statusKamera)}
                         title={lang === 'en' ? `Click to toggle camera ${k.idKamera} status (Current: ${kOn ? 'ONLINE' : 'OFFLINE'})` : `Klik untuk ubah status kamera ${k.idKamera} (Saat ini: ${kOn ? 'ONLINE' : 'OFFLINE'})`}
-                        className={`w-full flex items-center justify-between rounded-lg px-3 py-2 border text-xs font-mono transition-colors duration-200 cursor-pointer text-left ${kOn
-                          ? 'bg-eco-success/10 border-eco-success/30 hover:border-eco-success/60'
-                          : 'bg-red-950/50 border-red-500/80 shadow-[0_0_10px_rgba(239,68,68,0.3)] hover:border-red-400'
-                          }`}
+                        className={`w-full flex items-center justify-between rounded-lg px-3 py-2 border text-xs font-mono transition-colors duration-150 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                          kOn
+                            ? 'spct-node-on bg-emerald-500/[0.07] border-emerald-500/25 hover:bg-emerald-500/[0.12] hover:border-emerald-500/45'
+                            : 'spct-node-off bg-rose-500/[0.09] border-rose-500/40 hover:bg-rose-500/[0.14] hover:border-rose-500/60'
+                        }`}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <div className={`w-2 h-2 rounded-full flex-shrink-0 ${kOn ? 'bg-eco-success animate-pulse' : 'bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]'}`} />
-                          <span className={`font-bold ${kOn ? 'text-eco-success' : 'text-red-400'}`}>{k.idKamera}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${kOn ? 'bg-emerald-500' : 'bg-rose-500'}`} aria-hidden="true" />
+                          <span className={`font-semibold truncate ${kOn ? 'text-emerald-400' : 'text-rose-400'}`}>{k.idKamera}</span>
                         </div>
-                        <span className={`min-w-[34px] text-center font-bold text-[10px] px-1.5 py-0.5 rounded border ${kOn
-                          ? 'text-eco-success border-eco-success/40 bg-eco-success/10'
-                          : 'text-red-300 border-red-500 bg-red-900/60'
-                          }`}>
+                        <span className={`min-w-[34px] text-center font-semibold text-[10px] px-1.5 py-0.5 rounded border ${
+                          kOn
+                            ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+                            : 'text-rose-400 border-rose-500/35 bg-rose-500/15'
+                        }`}>
                           {kOn ? 'ON' : 'OFF'}
                         </span>
                       </button>
                     );
                   })}
                   {kameraList.length === 0 && !isLoading && (
-                    <p className="col-span-2 text-xs text-text-muted text-center font-mono py-4">{t('dash.loadingCamera', 'Memuat data kamera...')}</p>
+                    <p className="col-span-2 text-xs text-text-muted text-center font-mono py-4">{t('dash.loadingCamera', 'Memuat data kamera…')}</p>
                   )}
                 </div>
               </div>
 
               {/* Status Sensor IoT (Grid rapi 8 kolom sejajar, klik langsung mengubah warna hijau <-> merah di kartu yang sama) */}
-              <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-4">
-                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-surface-variant pb-2">
+              <div className="dashboard-card rounded-xl border p-4">
+                <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-outline-variant/50 pb-2.5">
                   <h3 className="font-semibold text-sm text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#ffd700] text-[18px]">sensors</span>
-                    {t('dash.sensorIotStatus', 'Status Sensor IoT')} — {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}
+                    <span className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                      <Radio className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                    </span>
+                    <span>{t('dash.sensorIotStatus', 'Status Sensor IoT')} — {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}</span>
                   </h3>
-                  <span className="inline-flex items-center text-[10px] text-primary font-mono font-semibold uppercase tracking-wide bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-full shrink-0">
+                  <span className="inline-flex items-center text-[11px] text-text-muted bg-surface-container border border-outline-variant/50 px-2.5 py-0.5 rounded-full shrink-0">
                     {t('dash.clickNodeSim', 'Klik node untuk uji simulasi')}
                   </span>
                 </div>
@@ -806,17 +889,18 @@ export default function DashboardPage() {
                         key={s.idSensor}
                         onClick={() => toggleSensorStatus(s.idSensor, s.statusSensor)}
                         title={lang === 'en' ? `Click to toggle sensor ${labelSensor} status (${sOn ? 'ONLINE' : 'OFFLINE'})` : `Klik untuk ubah status sensor ${labelSensor} (${sOn ? 'ONLINE' : 'OFFLINE'})`}
-                        className={`w-full h-9 rounded border font-mono text-xs flex items-center justify-center transition-colors duration-200 cursor-pointer ${sOn
-                          ? 'bg-eco-success/10 border-eco-success/35 text-eco-success hover:bg-eco-success/20 hover:border-eco-success/60'
-                          : 'bg-red-950/60 border-red-500 text-red-400 shadow-[0_0_8px_rgba(239,68,68,0.35)] hover:bg-red-950/80 hover:border-red-400 font-bold'
-                          }`}
+                        className={`w-full h-9 rounded-lg border font-mono text-xs flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                          sOn
+                            ? 'spct-node-on bg-emerald-500/[0.07] border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/[0.12] hover:border-emerald-500/45'
+                            : 'spct-node-off bg-rose-500/[0.10] border-rose-500/45 text-rose-400 hover:bg-rose-500/[0.16] hover:border-rose-500/65 font-semibold'
+                        }`}
                       >
                         {labelSensor}
                       </button>
                     );
                   })}
                   {sensorList.length === 0 && !isLoading && (
-                    <p className="col-span-4 sm:col-span-8 text-xs text-text-muted text-center font-mono py-4 w-full">{t('dash.loadingSensor', 'Memuat data sensor...')}</p>
+                    <p className="col-span-4 sm:col-span-8 text-xs text-text-muted text-center font-mono py-4 w-full">{t('dash.loadingSensor', 'Memuat data sensor…')}</p>
                   )}
                 </div>
               </div>
@@ -827,11 +911,16 @@ export default function DashboardPage() {
           <div className="col-span-12 xl:col-span-4 flex flex-col gap-4">
 
             {/* Panel Mini Live Gate Monitor */}
-            <div className="dashboard-card bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col flex-1">
-              <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2 mb-3">
-                <span className="material-symbols-outlined text-primary">videocam</span>
-                {t('dash.liveGateMonitor', 'Live Gate Monitor')}
-              </h2>
+            <div className="dashboard-card rounded-xl border p-5 flex flex-col flex-1">
+              <div className="flex items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-outline-variant/50">
+                <h2 className="font-semibold text-base text-on-surface flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Video className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                  </span>
+                  <span>{t('dash.liveGateMonitor', 'Live Gate Monitor')}</span>
+                </h2>
+                <span className="font-mono text-[11px] text-text-muted">4 {t('dash.unitSuffix', 'Unit')}</span>
+              </div>
               <div className="grid grid-cols-2 gap-3 flex-1">
                 {sortedKameraList.length > 0 ? sortedKameraList.map(cam => {
                   const camOn = isOn(cam.statusKamera);
@@ -845,8 +934,16 @@ export default function DashboardPage() {
                     ? `${slotCamAlprStatus.streamUrl}?cam=${encodeURIComponent(cam.idKamera)}&v=${gateStreamVersion}`
                     : null;
                   return (
-                    <div key={cam.idKamera} className={`relative bg-surface-container-lowest rounded-lg overflow-hidden border min-h-[120px] h-full flex flex-col group transition-all duration-500 ${camOn ? (isLiveHere ? 'border-eco-success/60' : 'border-surface-variant') : 'border-red-700/50 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
-                      }`}>
+                    <div
+                      key={cam.idKamera}
+                      className={`relative bg-[#0b1016] rounded-xl overflow-hidden border min-h-[124px] h-full flex flex-col group transition-colors duration-200 ${
+                        !camOn
+                          ? 'border-rose-500/45'
+                          : isLiveHere
+                            ? 'border-emerald-500/45'
+                            : 'border-outline-variant/60'
+                      }`}
+                    >
                       {isLiveHere ? (
                         <img
                           src={liveSrc}
@@ -855,44 +952,46 @@ export default function DashboardPage() {
                           className="absolute inset-0 w-full h-full object-cover bg-black"
                         />
                       ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-[#1a2830] via-[#0e1418] to-[#1a1f24] flex items-center justify-center">
-                          {!camOn
-                            ? <span className="material-symbols-outlined text-[40px] text-red-800 opacity-50">videocam_off</span>
-                            : <span className="material-symbols-outlined text-[40px] text-surface-variant opacity-30 group-hover:opacity-50 transition-opacity">local_parking</span>
-                          }
+                        <div className="absolute inset-0 bg-[#0b1016] flex items-center justify-center">
+                          {!camOn ? (
+                            <VideoOff className="w-8 h-8 text-rose-500/40" strokeWidth={1.6} aria-hidden="true" />
+                          ) : (
+                            <ParkingSquare className="w-8 h-8 text-slate-600/45 group-hover:text-slate-500/60 transition-colors" strokeWidth={1.5} aria-hidden="true" />
+                          )}
                         </div>
                       )}
                       {!camOn && (
-                        <div className="absolute inset-0 bg-red-950/20 pointer-events-none z-0" />
+                        <div className="absolute inset-0 bg-rose-950/15 pointer-events-none z-0" />
                       )}
                       {/* HUD Atas Kamera Mini */}
                       <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 z-10">
-                        <div className="flex items-center gap-1.5">
-                          <div className={`w-1.5 h-1.5 rounded-full ${camOn ? 'bg-eco-success animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
-                          <span className={`font-mono text-[9px] bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-sm border ${camOn ? 'text-white border-outline-variant/30' : 'text-red-300 border-red-700/40'
-                            }`}>
+                        <div className="flex items-center gap-1.5 bg-black/55 px-2 py-0.5 rounded-md backdrop-blur-sm border border-white/10">
+                          <span className={`w-1.5 h-1.5 rounded-full ${camOn ? 'bg-emerald-400' : 'bg-rose-500'}`} aria-hidden="true" />
+                          <span className={`font-mono text-[10px] font-medium ${camOn ? 'text-slate-100' : 'text-rose-300'}`}>
                             {cam.idKamera}
                           </span>
                         </div>
                         {isLiveHere && (
-                          <span className="font-mono text-[8px] font-bold px-1.5 py-0.5 rounded bg-red-600/85 text-white border border-red-400/60 flex items-center gap-1">
-                            <span className="w-1 h-1 rounded-full bg-white animate-pulse"></span>
+                          <span className="font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-600/90 text-white border border-rose-400/50 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" aria-hidden="true" />
                             LIVE
                           </span>
                         )}
                       </div>
                       {/* HUD Bawah Kamera Mini */}
-                      <div className={`absolute bottom-0 left-0 right-0 backdrop-blur-md p-2 border-t flex justify-between items-center z-10 ${camOn ? 'bg-black/80 border-primary/30' : 'bg-red-950/80 border-red-700/50'
+                      <div className={`absolute bottom-0 left-0 right-0 backdrop-blur-md px-2.5 py-2 border-t flex justify-between items-center gap-2 z-10 ${
+                        camOn
+                          ? 'bg-[#090d11]/80 border-white/[0.08]'
+                          : 'bg-rose-950/75 border-rose-500/30'
+                      }`}>
+                        <span className={`font-mono text-[9px] truncate uppercase ${camOn ? 'text-slate-400' : 'text-rose-300'}`}>
+                          {translateGateDirection(cam.posisiGerbang, lang)} · {translateVehicleType(cam.tipeKendaraan, lang)}
+                        </span>
+                        <span className={`font-mono text-[9px] font-semibold border px-1.5 py-0.5 rounded leading-none shrink-0 ${
+                          camOn
+                            ? 'text-emerald-400 border-emerald-500/35 bg-emerald-500/10'
+                            : 'text-rose-300 border-rose-500/45 bg-rose-500/15'
                         }`}>
-                        <div className="font-mono">
-                          <span className={`text-[9px] block leading-none mb-0.5 uppercase ${camOn ? 'text-outline' : 'text-red-400'}`}>
-                            {translateGateDirection(cam.posisiGerbang, lang)} — {translateVehicleType(cam.tipeKendaraan, lang)}
-                          </span>
-                        </div>
-                        <span className={`text-[9px] font-bold border px-1.5 py-0.5 rounded leading-none ${camOn
-                          ? 'text-eco-success border-eco-success bg-eco-success/10'
-                          : 'text-red-300 border-red-600/60 bg-red-900/40'
-                          }`}>
                           {camOn ? 'ON' : 'OFF'}
                         </span>
                       </div>
@@ -903,8 +1002,8 @@ export default function DashboardPage() {
                     ? ['Entry-Car', 'Entry-Motorcycle', 'Exit-Car', 'Exit-Motorcycle']
                     : ['Entry-Mobil', 'Entry-Motor', 'Exit-Mobil', 'Exit-Motor']
                   ).map(name => (
-                    <div key={name} className="relative bg-surface-container-lowest rounded overflow-hidden border border-surface-variant aspect-video flex items-center justify-center">
-                      <span className="text-[9px] font-mono text-text-muted">{name}</span>
+                    <div key={name} className="relative bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/50 aspect-video flex items-center justify-center">
+                      <span className="text-[11px] font-mono text-text-muted">{name}</span>
                     </div>
                   ))
                 )}
@@ -921,17 +1020,17 @@ export default function DashboardPage() {
           onClick={closeSlotCameraModal}
         >
           <div
-            className="w-full max-w-2xl bg-surface border border-outline-variant/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="w-full max-w-2xl bg-surface border border-outline-variant/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Pop-up Kamera Pemantau Slot */}
-            <div className="px-5 py-4 border-b border-surface-variant flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-outline-variant/50 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[22px]">videocam</span>
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
+                  <Video className="w-5 h-5" strokeWidth={1.85} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-base text-on-surface truncate">
+                  <h3 className="font-semibold text-base text-on-surface truncate">
                     {lang === 'en' ? `Monitoring Camera — Slot ${selectedSlotDisplayCode}` : `Kamera Pemantau — Slot ${selectedSlotDisplayCode}`}
                   </h3>
                   <p className="text-xs font-mono text-text-muted truncate">
@@ -941,13 +1040,13 @@ export default function DashboardPage() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border ${
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border ${
                   isSelectedSlotSensorOff
-                    ? 'bg-red-500/15 text-red-500 border-red-500/40'
+                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
                     : selectedSlot.statusSlot === 'TERISI'
-                      ? 'bg-eco-success/15 text-eco-success border-eco-success/40'
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
                       : selectedSlot.statusSlot === 'DIPESAN'
-                        ? 'bg-warning-reserved/15 text-amber-500 border-warning-reserved/40'
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/35'
                         : 'bg-surface-container text-text-muted border-outline-variant'
                 }`}>
                   {isSelectedSlotSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(selectedSlot.statusSlot, lang)}
@@ -955,17 +1054,18 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={closeSlotCameraModal}
+                  aria-label={lang === 'en' ? 'Close modal' : 'Tutup modal'}
                   title={lang === 'en' ? 'Close' : 'Tutup'}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                 >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
+                  <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
             {/* Layar Monitor Kamera Pemantau (16:9) */}
             <div className="p-5 flex flex-col gap-4">
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0a1016] border border-outline-variant/40 shadow-inner">
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0a1016] border border-outline-variant/50">
                 {/* Sumber 1: Siaran Langsung Kamera Browser HP (Opsi 2 — prioritas utama bila terhubung) */}
                 {isSelectedPhoneCamLive ? (
                   <img
@@ -992,35 +1092,29 @@ export default function DashboardPage() {
                     className="absolute inset-0 w-full h-full object-cover bg-black"
                   />
                 ) : (
-                  /* Sumber 3: Layar Pantau CCTV Simulasi / Siaga dengan Grid & Garis Pemindai */
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0f1c24] via-[#0a1016] to-[#0c1a16] flex flex-col items-center justify-center p-6 text-center">
-                    {/* Pola grid halus khas monitor CCTV */}
-                    <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-                    {/* Animasi garis pindai horizontal */}
+                  /* Sumber 4: Layar Pantau CCTV Simulasi / Siaga */
+                  <div className="absolute inset-0 bg-[#0b1016] flex flex-col items-center justify-center p-6 text-center">
+                    <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
                     {!isSelectedSlotSensorOff && (
                       <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-emerald-400/10 to-transparent cctv-scan-line pointer-events-none" />
                     )}
 
                     {/* Konten tengah monitor sesuai status slot terkini */}
-                    <div className="relative z-10 flex flex-col items-center gap-2">
-                      <span className={`material-symbols-outlined text-[54px] ${
-                        isSelectedSlotSensorOff
-                          ? 'text-red-500/80'
-                          : selectedSlot.statusSlot === 'TERISI'
-                            ? 'text-emerald-400/90'
-                            : selectedSlot.statusSlot === 'DIPESAN'
-                              ? 'text-amber-400/90'
-                              : 'text-sky-400/60'
-                      }`}>
-                        {isSelectedSlotSensorOff
-                          ? 'videocam_off'
-                          : selectedSlot.statusSlot === 'TERISI'
-                            ? (getJenisSlot(selectedSlot) === 'MOTOR' ? 'two_wheeler' : 'directions_car')
-                            : selectedSlot.statusSlot === 'DIPESAN'
-                              ? 'schedule'
-                              : 'videocam'}
-                      </span>
-                      <p className="font-mono text-sm font-bold tracking-wider text-white">
+                    <div className="relative z-10 flex flex-col items-center gap-2.5">
+                      {isSelectedSlotSensorOff ? (
+                        <VideoOff className="w-11 h-11 text-rose-500/80" strokeWidth={1.6} aria-hidden="true" />
+                      ) : selectedSlot.statusSlot === 'TERISI' ? (
+                        getJenisSlot(selectedSlot) === 'MOTOR' ? (
+                          <Bike className="w-11 h-11 text-emerald-400/85" strokeWidth={1.6} aria-hidden="true" />
+                        ) : (
+                          <CarFront className="w-11 h-11 text-emerald-400/85" strokeWidth={1.6} aria-hidden="true" />
+                        )
+                      ) : selectedSlot.statusSlot === 'DIPESAN' ? (
+                        <Clock className="w-11 h-11 text-amber-400/85" strokeWidth={1.6} aria-hidden="true" />
+                      ) : (
+                        <Cctv className="w-11 h-11 text-sky-400/70" strokeWidth={1.6} aria-hidden="true" />
+                      )}
+                      <p className="font-mono text-sm font-semibold tracking-wider text-slate-100">
                         {isSelectedSlotSensorOff
                           ? (lang === 'en' ? 'IOT SENSOR SIGNAL LOST' : 'SINYAL SENSOR IOT TERPUTUS')
                           : selectedSlot.statusSlot === 'TERISI'
@@ -1029,7 +1123,7 @@ export default function DashboardPage() {
                               ? (lang === 'en' ? 'SLOT RESERVED — AWAITING ARRIVAL' : 'SLOT DIPESAN — MENUNGGU KENDARAAN')
                               : (lang === 'en' ? 'SLOT VACANT — AREA MONITORED' : 'SLOT KOSONG — AREA TERPANTAU')}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-400 max-w-md">
+                      <p className="text-xs text-slate-400 max-w-md">
                         {lang === 'en'
                           ? 'Click "Connect Phone Camera" below to stream directly from a phone browser, or click "Enable Webcam".'
                           : 'Klik "Hubungkan Kamera HP" di bawah untuk streaming langsung dari browser HP, atau klik "Aktifkan Webcam".'}
@@ -1039,8 +1133,8 @@ export default function DashboardPage() {
                 )}
 
                 {/* HUD Atas Monitor CCTV */}
-                <div className="absolute top-0 inset-x-0 px-4 py-3 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between z-10 pointer-events-none">
-                  <span className="font-mono text-xs font-semibold text-white/95 drop-shadow">
+                <div className="absolute top-0 inset-x-0 px-4 py-3 bg-gradient-to-b from-black/75 via-black/35 to-transparent flex items-center justify-between z-10 pointer-events-none">
+                  <span className="font-mono text-xs font-medium text-white/95">
                     CAM_{selectedSlotDisplayCode}
                   </span>
                   <span className="font-mono text-xs text-white bg-black/55 px-2 py-0.5 rounded border border-white/10">
@@ -1051,16 +1145,16 @@ export default function DashboardPage() {
 
               {/* Panel QR Code & Tautan untuk Menghubungkan Kamera Browser HP (Opsi 2) */}
               {showPhoneConnectBox && (
-                <div className="rounded-xl bg-surface-container border border-emerald-500/35 p-4 flex flex-col sm:flex-row items-center gap-4">
+                <div className="rounded-xl bg-surface-container border border-emerald-500/30 p-4 flex flex-col sm:flex-row items-center gap-4">
                   {phoneQrDataUrl && (
-                    <div className="p-2 bg-white rounded-xl shrink-0 shadow">
+                    <div className="p-2 bg-white rounded-xl shrink-0 shadow-sm">
                       <img src={phoneQrDataUrl} alt="QR Kamera HP" className="w-32 h-32 block" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0 flex flex-col gap-2 text-left">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-emerald-500 text-[18px]">smartphone</span>
-                      <span className="font-bold text-xs text-on-surface">
+                      <Smartphone className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                      <span className="font-semibold text-xs text-on-surface">
                         {lang === 'en' ? `Connect Phone Browser — Slot ${selectedSlotDisplayCode}` : `Hubungkan Browser HP — Slot ${selectedSlotDisplayCode}`}
                       </span>
                     </div>
@@ -1080,7 +1174,7 @@ export default function DashboardPage() {
                           localStorage.setItem('spct_phone_cam_host', e.target.value);
                         }}
                         placeholder={detectedHost}
-                        className="w-36 text-[11px] font-mono bg-bg-primary text-on-surface px-2 py-1 rounded border border-outline-variant/50 focus:outline-none focus:border-emerald-500"
+                        className="w-36 text-[11px] font-mono bg-bg-primary text-on-surface px-2.5 py-1 rounded-md border border-outline-variant/60 focus-visible:outline-none focus-visible:border-emerald-500"
                       />
                       {phoneCamStatus.lanIps.length > 1 && phoneCamStatus.lanIps.map((ip) => (
                         <button
@@ -1093,8 +1187,8 @@ export default function DashboardPage() {
                           }}
                           className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer transition-colors ${
                             phoneConnectHost === ip
-                              ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/50 font-bold'
-                              : 'bg-bg-primary text-text-muted border-outline-variant/40 hover:text-on-surface'
+                              ? 'spct-seg-active font-semibold'
+                              : 'bg-bg-primary text-text-muted border-outline-variant/50 hover:text-on-surface'
                           }`}
                         >
                           {ip}
@@ -1102,7 +1196,7 @@ export default function DashboardPage() {
                       ))}
                     </div>
                     <div className="flex items-center gap-2">
-                      <code className="flex-1 text-[11px] font-mono bg-bg-primary text-emerald-500 px-2.5 py-1.5 rounded-lg border border-outline-variant/40 truncate">
+                      <code className="flex-1 text-[11px] font-mono bg-bg-primary text-emerald-500 px-2.5 py-1.5 rounded-lg border border-outline-variant/50 truncate">
                         {phoneConnectUrl}
                       </code>
                       <button
@@ -1112,9 +1206,14 @@ export default function DashboardPage() {
                           setCopiedPhoneUrl(true);
                           setTimeout(() => setCopiedPhoneUrl(false), 2000);
                         }}
-                        className="px-3 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 cursor-pointer"
+                        className="spct-btn-primary h-8 px-3 rounded-lg text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                       >
-                        {copiedPhoneUrl ? (lang === 'en' ? 'Copied' : 'Tersalin') : (lang === 'en' ? 'Copy' : 'Salin')}
+                        {copiedPhoneUrl ? (
+                          <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                        )}
+                        <span>{copiedPhoneUrl ? (lang === 'en' ? 'Copied' : 'Tersalin') : (lang === 'en' ? 'Copy' : 'Salin')}</span>
                       </button>
                     </div>
                   </div>
@@ -1123,31 +1222,31 @@ export default function DashboardPage() {
 
               {/* Pesan galat apabila webcam lokal gagal diakses */}
               {webcamError && (
-                <div className="px-3.5 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-mono flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px]">error</span>
+                <div role="alert" className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span>{webcamError}</span>
                 </div>
               )}
 
               {/* Ringkasan Telemetri Slot Terpilih */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
-                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/40">
                   <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Slot Code' : 'Kode Slot'}</span>
-                  <span className="font-bold text-on-surface text-sm">{selectedSlotDisplayCode}</span>
+                  <span className="font-semibold text-on-surface text-sm">{selectedSlotDisplayCode}</span>
                 </div>
-                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/40">
                   <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Vehicle Plate' : 'Plat Nomor'}</span>
-                  <span className="font-bold text-primary text-sm truncate block">{selectedSlot.kendaraanAktif?.platNomor || '-'}</span>
+                  <span className="font-semibold text-emerald-400 text-sm truncate block">{selectedSlot.kendaraanAktif?.platNomor || '-'}</span>
                 </div>
-                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/40">
                   <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'IoT Sensor' : 'Sensor IoT'}</span>
-                  <span className={`font-bold text-sm ${isSelectedSlotSensorOff ? 'text-red-500' : 'text-eco-success'}`}>
+                  <span className={`font-semibold text-sm ${isSelectedSlotSensorOff ? 'text-rose-400' : 'text-emerald-400'}`}>
                     {selectedSlotSensor ? (isSelectedSlotSensorOff ? 'OFFLINE' : 'ONLINE') : 'N/A'}
                   </span>
                 </div>
-                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
+                <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/40">
                   <span className="block text-[10px] text-text-muted uppercase mb-1">{lang === 'en' ? 'Zone' : 'Zona'}</span>
-                  <span className="font-bold text-on-surface text-sm">
+                  <span className="font-semibold text-on-surface text-sm">
                     {t('dash.floor', 'Lt.')} {selectedSlot.lantai || lantaiTerpilih} · {translateVehicleType(getJenisSlot(selectedSlot), lang)}
                   </span>
                 </div>
@@ -1155,37 +1254,43 @@ export default function DashboardPage() {
             </div>
 
             {/* Footer Aksi Pop-up Kamera Pemantau */}
-            <div className="px-5 py-3.5 border-t border-surface-variant bg-surface-container/40 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-3.5 border-t border-outline-variant/50 bg-surface-container/40 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setShowPhoneConnectBox(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
                     isSelectedPhoneCamLive
-                      ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/40 hover:bg-emerald-500/25'
-                      : showPhoneConnectBox
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                      ? 'spct-btn-outline-emerald'
+                      : 'spct-btn-primary'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">smartphone</span>
-                  {isSelectedPhoneCamLive
-                    ? (lang === 'en' ? 'Phone Live (QR)' : 'Kamera HP Aktif (QR)')
-                    : (lang === 'en' ? 'Connect Phone Camera' : 'Hubungkan Kamera HP')}
+                  <Smartphone className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+                  <span>
+                    {isSelectedPhoneCamLive
+                      ? (lang === 'en' ? 'Phone Live (QR)' : 'Kamera HP Aktif (QR)')
+                      : (lang === 'en' ? 'Connect Phone Camera' : 'Hubungkan Kamera HP')}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={toggleLocalWebcam}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
                     useLocalWebcam
-                      ? 'bg-red-500/15 text-red-500 border-red-500/40 hover:bg-red-500/25'
-                      : 'bg-surface-container text-on-surface border-outline-variant/50 hover:bg-surface-variant'
+                      ? 'spct-btn-outline-rose'
+                      : 'spct-btn-secondary'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">{useLocalWebcam ? 'videocam_off' : 'videocam'}</span>
-                  {useLocalWebcam
-                    ? (lang === 'en' ? 'Stop Webcam' : 'Matikan Webcam')
-                    : (lang === 'en' ? 'Webcam' : 'Webcam')}
+                  {useLocalWebcam ? (
+                    <VideoOff className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+                  ) : (
+                    <Video className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+                  )}
+                  <span>
+                    {useLocalWebcam
+                      ? (lang === 'en' ? 'Stop Webcam' : 'Matikan Webcam')
+                      : 'Webcam'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -1194,16 +1299,16 @@ export default function DashboardPage() {
                     setPhoneCamStreamError(false);
                     setSlotCamStreamVersion(v => v + 1);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-surface-container text-on-surface border border-outline-variant/50 hover:bg-surface-variant transition-colors cursor-pointer"
+                  className="spct-btn-secondary inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[16px]">refresh</span>
-                  {lang === 'en' ? 'Reload' : 'Muat Ulang'}
+                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+                  <span>{lang === 'en' ? 'Reload' : 'Muat Ulang'}</span>
                 </button>
               </div>
               <button
                 type="button"
                 onClick={closeSlotCameraModal}
-                className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-surface-container-high text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
+                className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
               >
                 {lang === 'en' ? 'Close' : 'Tutup'}
               </button>

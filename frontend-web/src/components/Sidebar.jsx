@@ -1,5 +1,14 @@
 // Import komponen NavLink, useNavigate, dan useLocation dari react-router-dom untuk tautan menu dan deteksi rute aktif
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+// Import ikon Lucide profesional untuk bilah navigasi
+import {
+  AlertTriangle,
+  BarChart3,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Video,
+} from 'lucide-react';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi label navigasi
 import { useLanguage } from '../context/LanguageContext';
 // Import gambar logo resmi Smart Parking dari direktori aset lokal
@@ -31,85 +40,99 @@ export default function Sidebar() {
   // Mendefinisikan daftar item menu navigasi secara dinamis berbasis Role-Based Access Control (RBAC)
   const navItems = isManager
     ? [
-      // Menu untuk peran Manajemen RS: Dashboard Manajemen (2 baris agar tidak melewati batas sidebar) dan Laporan Analitik
-      { to: '/dashboard-management', icon: 'dashboard', label: t('nav.managementDashboard', 'Dashboard Manajemen').replace(' ', '\n') },
-      { to: '/reports', icon: 'bar_chart', label: t('nav.reports', 'Laporan Analitik') }
+      // Menu untuk peran Manajemen RS: Dashboard Manajemen dan Laporan Analitik
+      { to: '/dashboard-management', Icon: LayoutDashboard, label: t('nav.managementDashboard', 'Dashboard Manajemen') },
+      { to: '/reports', Icon: BarChart3, label: t('nav.reports', 'Laporan Analitik') },
     ]
     : [
       // Menu untuk peran Petugas Lapangan: Live Dashboard Operasional, Gate OCR Feed, dan Log Anomali
-      { to: '/dashboard', icon: 'dashboard', label: t('nav.fieldDashboard', 'Live Dashboard') },
-      { to: '/gate-live', icon: 'videocam', label: t('nav.gateLive', 'Gate OCR Feed') },
-      { to: '/anomaly-logs', icon: 'report_problem', label: t('nav.anomalyLogs', 'Anomaly Logs') }
+      { to: '/dashboard', Icon: LayoutDashboard, label: t('nav.fieldDashboard', 'Live Dashboard') },
+      { to: '/gate-live', Icon: Video, label: t('nav.gateLive', 'Gate OCR Feed') },
+      { to: '/anomaly-logs', Icon: AlertTriangle, label: t('nav.anomalyLogs', 'Anomaly Logs') },
     ];
 
-  // Mengembalikan elemen JSX bilah samping navigasi dengan header brand hijau menyatu dengan TopBar
+  // Mengembalikan elemen JSX bilah samping navigasi berbatas hairline 1px bersih
   return (
-    // Wadah navigasi tetap (fixed) di sisi kiri layar dengan bayangan samping lembut
-    <nav className="spct-sidebar-elevated bg-surface w-20 lg:w-64 h-screen fixed left-0 top-0 flex flex-col z-40">
-      {/* Bagian identitas brand dan logo resmi Smart Parking di bilah hijau bagian atas (selaras dengan TopBar) */}
-      <div className="spct-brand-bar relative z-10 h-16 px-4 lg:px-5 flex items-center gap-3 shrink-0">
-        {/* Gambar logo resmi Smart Parking transparan langsung tanpa kotak background */}
+    // Wadah navigasi tetap (fixed) di sisi kiri layar dengan garis pemisah presisi
+    <nav
+      aria-label="Navigasi Utama"
+      className="spct-sidebar-elevated w-20 lg:w-64 h-screen fixed left-0 top-0 flex flex-col z-40 transition-colors duration-200"
+    >
+      {/* Bagian identitas brand dan logo resmi Smart Parking di bagian atas sidebar */}
+      <div className="spct-brand-bar relative z-10 h-16 px-4 lg:px-5 flex items-center justify-center lg:justify-start gap-3 shrink-0">
+        {/* Gambar logo resmi Smart Parking */}
         <img
           src={logoSmartParking}
           alt="Logo Smart Parking"
-          className="w-10 h-10 object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
+          className="w-8 h-8 object-contain shrink-0"
         />
-        {/* Teks nama aplikasi berwarna putih bersih pada layar desktop besar (lg) */}
-        <div className="hidden lg:block overflow-hidden">
-          <p className="font-bold text-[15px] leading-tight text-white truncate tracking-tight">Smart Parking</p>
-          <p className="font-mono text-[11px] text-white/80 truncate">{t('nav.systemSubtitle', 'Sistem Parkir Cerdas')}</p>
+        {/* Teks nama aplikasi adaptif mode terang dan gelap */}
+        <div className="hidden lg:block min-w-0">
+          <p className="font-semibold text-sm leading-tight text-on-surface truncate tracking-tight">Smart Parking</p>
+          <p className="font-mono text-[11px] text-text-muted truncate">{t('nav.systemSubtitle', 'Sistem Parkir Cerdas')}</p>
         </div>
       </div>
 
-      {/* Badan sidebar di bawah bilah hijau dengan ruang napas dan daftar menu rapi */}
-      <div className="flex-1 flex flex-col py-6 overflow-y-auto">
-        {/* Daftar tautan navigasi utama menempel sisi kiri dengan ujung kanan melengkung */}
-        <ul className="flex flex-col gap-1.5 pr-3 lg:pr-4">
+      {/* Badan sidebar dengan pengelompokan navigasi rapi */}
+      <div className="flex-1 flex flex-col py-5 overflow-y-auto">
+        <p className="hidden lg:block px-5 mb-2 text-[11px] font-mono uppercase tracking-wider text-text-muted">
+          Menu Utama
+        </p>
+
+        {/* Daftar tautan navigasi utama inset */}
+        <ul className="flex flex-col gap-1 px-2.5 lg:px-3">
           {/* Looping untuk merender setiap item menu sesuai hak akses peran pengguna */}
-          {navItems.map(({ to, icon, label }) => (
+          {navItems.map(({ to, Icon, label }) => (
             <li key={to}>
-              {/* Tautan navigasi NavLink bergaya tab aktif hijau penuh menempel kiri dan melengkung kanan */}
               <NavLink
                 to={to}
+                title={label}
+                aria-label={label}
                 className={({ isActive }) =>
-                  `flex items-center justify-center lg:justify-start gap-3.5 pl-4 lg:pl-6 pr-4 py-3 rounded-r-xl rounded-l-none transition-all duration-200 ease-in-out text-sm font-medium
-                  ${isActive
-                    ? 'spct-nav-pill-active font-bold'
-                    : 'spct-nav-pill-idle text-on-surface-variant'
+                  `flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-lg transition-colors duration-150 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                    isActive
+                      ? 'spct-nav-pill-active font-semibold'
+                      : 'spct-nav-pill-idle font-medium text-on-surface-variant'
                   }`
                 }
               >
-                {/* Ikon menu Material Symbols */}
-                <span className="material-symbols-outlined text-[20px] shrink-0 transition-colors duration-200">{icon}</span>
-                {/* Label nama menu navigasi dengan dukungan multi-baris agar tidak melewati batas bar */}
-                <span className="hidden lg:block whitespace-pre-line leading-snug">{label}</span>
+                <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                <span className="hidden lg:block truncate">{label}</span>
               </NavLink>
             </li>
           ))}
         </ul>
 
         {/* Daftar tautan di bagian bawah sidebar untuk pengaturan dan tombol keluar */}
-        <div className="mt-auto pt-4">
-          <ul className="flex flex-col gap-1.5 pr-3 lg:pr-4">
+        <div className="mt-auto pt-4 border-t border-outline-variant/60">
+          <p className="hidden lg:block px-5 mb-2 text-[11px] font-mono uppercase tracking-wider text-text-muted">
+            Sistem
+          </p>
+          <ul className="flex flex-col gap-1 px-2.5 lg:px-3">
             {/* Item menu Pengaturan Sistem */}
             <li>
               <NavLink
                 to="/settings"
+                title={t('nav.settings', 'Settings')}
+                aria-label={t('nav.settings', 'Settings')}
                 className={({ isActive }) =>
-                  `w-full flex items-center justify-center lg:justify-start gap-3.5 pl-4 lg:pl-6 pr-4 py-3 rounded-r-xl rounded-l-none transition-all duration-200 ease-in-out text-sm font-medium
-                  ${isActive
-                    ? 'spct-nav-pill-active font-bold'
-                    : 'spct-nav-pill-idle text-on-surface-variant'
+                  `w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-lg transition-colors duration-150 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                    isActive
+                      ? 'spct-nav-pill-active font-semibold'
+                      : 'spct-nav-pill-idle font-medium text-on-surface-variant'
                   }`
                 }
               >
-                <span className="material-symbols-outlined text-[20px] transition-colors duration-200">settings</span>
-                <span className="hidden lg:block whitespace-nowrap">{t('nav.settings', 'Settings')}</span>
+                <Settings className="w-[18px] h-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                <span className="hidden lg:block truncate">{t('nav.settings', 'Settings')}</span>
               </NavLink>
             </li>
             {/* Tombol keluar (Logout) akun dari sistem */}
             <li>
               <button
+                type="button"
+                title={t('nav.logout', 'Logout')}
+                aria-label={t('nav.logout', 'Logout')}
                 onClick={() => {
                   // Menghapus sesi akun dan konteks peran tab agar tema serta bahasa tidak terbawa ke akun berikutnya
                   sessionStorage.removeItem('spct_user');
@@ -117,10 +140,10 @@ export default function Sidebar() {
                   notifyUserSessionChanged();
                   navigate('/');
                 }}
-                className="w-full flex items-center justify-center lg:justify-start gap-3.5 pl-4 lg:pl-6 pr-4 py-3 rounded-r-xl rounded-l-none text-sm text-on-surface-variant hover:bg-rose-500/10 hover:text-rose-500 transition-all duration-200 ease-in-out font-medium cursor-pointer"
+                className="w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-on-surface-variant hover:bg-rose-500/10 hover:text-rose-500 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px] transition-colors duration-200">logout</span>
-                <span className="hidden lg:block whitespace-nowrap">{t('nav.logout', 'Logout')}</span>
+                <LogOut className="w-[18px] h-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                <span className="hidden lg:block truncate">{t('nav.logout', 'Logout')}</span>
               </button>
             </li>
           </ul>

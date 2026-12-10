@@ -1,5 +1,7 @@
 // Import hook useState dan useEffect dari React untuk manajemen state reaktif dan efek samping komponen
 import { useState, useEffect } from 'react';
+// Import ikon SVG standar Figma dari pustaka lucide-react untuk kontrol utama
+import { Check, RotateCcw, Save } from 'lucide-react';
 // Import komponen tata letak AppLayout dari '../components/AppLayout' sebagai wadah antarmuka utama halaman pengaturan
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari '../context/LanguageContext' untuk internasionalisasi multi-bahasa (ID/EN)
@@ -568,24 +570,16 @@ export default function SettingsPage() {
   return (
     // Membungkus seluruh antarmuka dengan komponen AppLayout
     <AppLayout breadcrumb={lang === 'id' ? 'Pengaturan Sistem' : 'System Settings'} status={t('topbar.systemHealthy', 'IoT Operational')}>
-      {/* Kontainer utama halaman pengaturan dengan lebar maksimum 7xl */}
-      <div className="p-6 max-w-7xl mx-auto flex flex-col gap-6">
+      {/* Kontainer utama halaman pengaturan selaras penuh dengan menu operasional lainnya */}
+      <div className="p-6 bg-background min-h-full flex flex-col gap-5">
 
         {/* Seksi Header Halaman Pengaturan (Judul, Deskripsi, dan Tombol Tindakan Cepat) */}
-        <div className="dashboard-card flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface-container-low p-6 rounded-2xl border border-surface-container">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              {/* Ikon penanda modul pengaturan sistem */}
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[24px]">tune</span>
-              </div>
-              {/* Judul utama halaman pengaturan */}
-              <h1 className="text-2xl font-bold text-on-surface">
-                {lang === 'id' ? 'Pengaturan Sistem (SPCT IoT)' : 'System Settings (SPCT IoT)'}
-              </h1>
-            </div>
-            {/* Deskripsi ringkas cakupan modul konfigurasi */}
-            <p className="text-sm text-on-surface-variant font-mono">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
+              {lang === 'id' ? 'Pengaturan Sistem (SPCT IoT)' : 'System Settings (SPCT IoT)'}
+            </h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
               {lang === 'id'
                 ? 'Konfigurasi tema, bahasa, panduan operasional SOP, dan parameter teknis terintegrasi.'
                 : 'Configure theme, language, SOP operational guide, and integrated technical parameters.'}
@@ -593,22 +587,24 @@ export default function SettingsPage() {
           </div>
 
           {/* Tombol aksi header: Reset Default dan Simpan Perubahan */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Tombol untuk mengembalikan pengaturan ke standar pabrik */}
             <button
+              type="button"
               onClick={handleResetDefault}
-              className="px-4 py-2 rounded-xl text-xs font-mono font-semibold border border-outline-variant hover:bg-surface-variant text-on-surface-variant transition-colors flex items-center gap-1.5"
+              className="spct-btn-secondary h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
-              {lang === 'id' ? 'Reset Default' : 'Reset Defaults'}
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>{lang === 'id' ? 'Reset Default' : 'Reset Defaults'}</span>
             </button>
             {/* Tombol untuk menyimpan perubahan parameter ke localStorage */}
             <button
+              type="button"
               onClick={handleSaveSettings}
-              className="px-5 py-2 rounded-xl text-xs font-mono font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-md flex items-center gap-1.5"
+              className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]">save</span>
-              {lang === 'id' ? 'Simpan Perubahan' : 'Save Changes'}
+              <Save className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>{lang === 'id' ? 'Simpan Perubahan' : 'Save Changes'}</span>
             </button>
           </div>
         </div>
@@ -923,9 +919,9 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Bilah Filter Kategori dan Kolom Input Pencarian Dokumen SOP */}
-                <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-surface-container p-3 rounded-xl border border-surface-variant">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-surface-container/70 p-2 rounded-xl border border-outline-variant/50">
                   {/* Deretan tombol pil filter kategori SOP */}
-                  <div className="flex flex-wrap gap-1.5 w-full md:w-auto">
+                  <div className="flex flex-wrap gap-1 w-full md:w-auto">
                     {[
                       { id: 'ALL', label: lang === 'id' ? 'Semua (10)' : 'All (10)' },
                       { id: 'ENTRY', label: lang === 'id' ? 'Masuk' : 'Entry' },
@@ -934,11 +930,12 @@ export default function SettingsPage() {
                       { id: 'MGMT', label: lang === 'id' ? 'Manajemen' : 'Management' }
                     ].map(cat => (
                       <button
+                        type="button"
                         key={cat.id}
                         onClick={() => setSopCategory(cat.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors ${sopCategory === cat.id
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
+                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${sopCategory === cat.id
+                          ? 'spct-seg-active border font-semibold'
+                          : 'border border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                           }`}
                       >
                         {cat.label}
@@ -1526,10 +1523,10 @@ export default function SettingsPage() {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-primary text-on-primary text-xs font-mono font-bold rounded-lg hover:bg-primary/90 transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[15px]">check</span>
-                      {lang === 'id' ? 'Perbarui Password' : 'Save New Password'}
+                      <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                      <span>{lang === 'id' ? 'Perbarui Password' : 'Save New Password'}</span>
                     </button>
                   </div>
                 </form>

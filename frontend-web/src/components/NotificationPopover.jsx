@@ -2,6 +2,20 @@
 import { useState } from 'react';
 // Import hook useNavigate dan useLocation dari react-router-dom untuk navigasi dan deteksi rute aktif
 import { useNavigate, useLocation } from 'react-router-dom';
+// Import ikon Lucide presisi untuk panel notifikasi
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  BellOff,
+  BellRing,
+  CarFront,
+  CheckCheck,
+  FileSpreadsheet,
+  FileText,
+  LogOut,
+  ScrollText,
+} from 'lucide-react';
 // Import kustom hook useLanguage untuk mendukung multi-bahasa terjemahan
 import { useLanguage } from '../context/LanguageContext';
 // Import fungsi helper penerjemahan kategori anomali, rincian log IoT, dan kategori laporan
@@ -62,22 +76,21 @@ export default function NotificationPopover({
     }
   };
 
-  // Deklarasi fungsi getIcon untuk memilih nama ikon Material Symbols berdasarkan tipe dan format notifikasi
-  const getIcon = (item) => {
+  // Deklarasi fungsi getIconComponent untuk memilih ikon Lucide berdasarkan tipe dan format notifikasi
+  const renderItemIcon = (item) => {
+    const iconProps = { className: 'w-4 h-4', strokeWidth: 1.9, 'aria-hidden': true };
     switch (item.type) {
       case 'ANOMALY':
-        return 'warning'; // Ikon tanda peringatan untuk anomali
+        return <AlertTriangle {...iconProps} />;
       case 'ENTRY':
-        return 'directions_car'; // Ikon mobil untuk kendaraan masuk
+        return <CarFront {...iconProps} />;
       case 'EXIT':
-        return 'logout'; // Ikon pintu keluar untuk kendaraan pulang
+        return <LogOut {...iconProps} />;
       case 'REPORT':
-        // Pilih ikon dokumen khusus PDF, Spreadsheet Excel, atau dokumen umum
-        if (item.format === 'PDF') return 'picture_as_pdf';
-        if (item.format === 'XLSX' || item.format === 'EXCEL') return 'table_view';
-        return 'description';
+        if (item.format === 'XLSX' || item.format === 'EXCEL') return <FileSpreadsheet {...iconProps} />;
+        return <FileText {...iconProps} />;
       default:
-        return 'notifications'; // Ikon lonceng standar untuk sistem
+        return <Bell {...iconProps} />;
     }
   };
 
@@ -114,24 +127,26 @@ export default function NotificationPopover({
   return (
     // Wadah panel popover dengan posisi absolut di bawah lonceng notifikasi TopBar
     <div
-      className="notification-popover absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] bg-[#141b22] border border-[#2d3a47] rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200 animate-fadeIn"
+      className="notification-popover absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] bg-surface-container-low border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden transition-all duration-150 animate-fadeIn"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header popover berisi judul adaptif peran, lencana jumlah notifikasi baru, dan tombol tandai telah dibaca */}
-      <div className="notification-popover-header px-4 py-3.5 border-b border-[#242f3b] flex items-center justify-between">
+      <div className="notification-popover-header px-4 py-3.5 border-b border-outline-variant/60 flex items-center justify-between gap-2">
         {/* Judul dan lencana hitungan */}
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[19px] text-[#7ad0ff]">
-            {isManager ? 'receipt_long' : 'notifications_active'}
-          </span>
-          <h3 className="font-semibold text-sm text-white notification-title">
+        <div className="flex items-center gap-2 min-w-0">
+          {isManager ? (
+            <ScrollText className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+          ) : (
+            <BellRing className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+          )}
+          <h3 className="font-semibold text-[13px] text-on-surface truncate notification-title">
             {isManager
               ? t('notification.managerTitle', 'Riwayat & Notifikasi Manajer')
               : t('notification.title', 'Notifikasi Sistem')}
           </h3>
           {/* Lencana angka belum dibaca */}
           {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#ea580c] text-white">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
               {unreadCount} {t('notification.new', 'Baru')}
             </span>
           )}
@@ -140,28 +155,30 @@ export default function NotificationPopover({
         {/* Tombol aksi cepat untuk menandai semua notifikasi telah dibaca */}
         {unreadCount > 0 && (
           <button
+            type="button"
             onClick={onMarkAllRead}
-            className="text-[11px] font-mono text-[#7ad0ff] hover:text-white hover:underline transition-colors cursor-pointer flex items-center gap-1"
+            className="text-[11px] font-medium text-emerald-400 hover:underline transition-colors cursor-pointer flex items-center gap-1 shrink-0 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('notification.markAllRead', 'Tandai semua telah dibaca')}
           >
-            <span className="material-symbols-outlined text-[14px]">done_all</span>
+            <CheckCheck className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
             <span>{t('notification.markAll', 'Tandai Dibaca')}</span>
           </button>
         )}
       </div>
 
       {/* Baris tombol filter kategori notifikasi adaptif sesuai peran pengguna */}
-      <div className="px-3 pt-2.5 pb-2 border-b border-[#242f3b] flex gap-1.5 notification-popover-filter bg-[#0f1419]/50">
+      <div className="px-3 pt-2.5 pb-2 border-b border-outline-variant/50 flex gap-1.5 notification-popover-filter bg-surface-container/40">
         {/* Filter semua notifikasi (satu-satunya tab ringkasan pada mode Manajer) */}
         <button
+          type="button"
           onClick={() => setActiveFilter('ALL')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer ${
+          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
             isManager || activeFilter === 'ALL'
-              ? 'bg-[#1e2936] text-[#7ad0ff] border border-[#3b4b5d] notification-filter-active'
-              : 'text-[#8fa0b0] hover:text-white hover:bg-[#1a232d] notification-filter-inactive'
+              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 notification-filter-active'
+              : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
           }`}
         >
-          {t('notification.all', 'Semua')} ({notifications.length})
+          {t('notification.all', 'Semua')} <span className="font-mono text-[11px]">({notifications.length})</span>
         </button>
 
         {/* Tab filter khusus Petugas Lapangan (Kendaraan Masuk dan Anomali) tidak ditampilkan pada Dashboard Manajer */}
@@ -169,27 +186,29 @@ export default function NotificationPopover({
           <>
             {/* Filter notifikasi kedatangan kendaraan masuk */}
             <button
+              type="button"
               onClick={() => setActiveFilter('ENTRY')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                 activeFilter === 'ENTRY'
-                  ? 'bg-[#102438] text-[#7ad0ff] border border-[#1b4363] notification-filter-active'
-                  : 'text-[#8fa0b0] hover:text-white hover:bg-[#1a232d] notification-filter-inactive'
+                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30 notification-filter-active'
+                  : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00bfff]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
               {t('notification.entry', 'Kendaraan Masuk')}
             </button>
 
             {/* Filter notifikasi insiden anomali */}
             <button
+              type="button"
               onClick={() => setActiveFilter('ANOMALY')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 ${
                 activeFilter === 'ANOMALY'
-                  ? 'bg-[#2b1619] text-[#f87171] border border-[#52252a] notification-filter-active-anomaly'
-                  : 'text-[#8fa0b0] hover:text-white hover:bg-[#1a232d] notification-filter-inactive'
+                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30 notification-filter-active-anomaly'
+                  : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
               {t('notification.anomaly', 'Anomali')}
             </button>
           </>
@@ -197,12 +216,12 @@ export default function NotificationPopover({
       </div>
 
       {/* Daftar gulir item notifikasi */}
-      <div className="max-h-[320px] overflow-y-auto divide-y divide-[#242f3b] notification-popover-list">
+      <div className="max-h-[320px] overflow-y-auto divide-y divide-outline-variant/40 notification-popover-list">
         {/* Jika tidak ada notifikasi pada filter yang aktif, tampilkan ilustrasi kosong */}
         {filteredNotifications.length === 0 ? (
-          <div className="py-8 px-4 text-center flex flex-col items-center justify-center gap-2">
-            <span className="material-symbols-outlined text-[36px] text-[#55697d]">notifications_off</span>
-            <p className="text-xs text-[#8fa0b0] font-mono">
+          <div className="py-10 px-4 text-center flex flex-col items-center justify-center gap-2">
+            <BellOff className="w-8 h-8 text-text-muted/60" strokeWidth={1.6} aria-hidden="true" />
+            <p className="text-xs text-text-muted">
               {isManager
                 ? t('notification.emptyManager', 'Belum ada riwayat ekspor laporan atau peringatan audit')
                 : t('notification.empty', 'Tidak ada notifikasi')}
@@ -285,37 +304,35 @@ export default function NotificationPopover({
               >
                 {/* Ikon kategori atau tipe berkas notifikasi */}
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${getIconColors(item)}`}
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${getIconColors(item)}`}
                 >
-                  <span className="material-symbols-outlined text-[20px]">
-                    {getIcon(item)}
-                  </span>
+                  {renderItemIcon(item)}
                 </div>
 
                 {/* Rincian teks notifikasi */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1 mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
                     {/* Judul notifikasi */}
-                    <span className="text-xs font-semibold text-white truncate notification-item-title group-hover:text-[#7ad0ff] transition-colors">
+                    <span className="text-xs font-semibold text-on-surface truncate notification-item-title group-hover:text-emerald-400 transition-colors">
                       {displayTitle}
                     </span>
                     {/* Titik penanda item belum dibaca */}
                     {!item.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-[#ea580c] shrink-0" title={t('notification.unreadTooltip', 'Belum dibaca')}></span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title={t('notification.unreadTooltip', 'Belum dibaca')} />
                     )}
                   </div>
 
                   {/* Deskripsi ringkas isi pemberitahuan */}
-                  <p className="text-[11px] text-[#9bb0c1] leading-relaxed line-clamp-2 notification-item-desc mb-1.5">
+                  <p className="text-[11px] text-text-muted leading-relaxed line-clamp-2 notification-item-desc mb-1.5">
                     {displayDesc}
                   </p>
 
                   {/* Informasi waktu serta lencana format berkas atau ID slot terkait */}
-                  <div className="flex items-center justify-between text-[10px] font-mono text-[#7d90a1] notification-item-time">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-text-muted notification-item-time">
                     <span>{displayTime}</span>
                     {item.fileBadge ? (
                       <span
-                        className={`px-1.5 py-0.2 rounded font-bold border ${
+                        className={`px-1.5 py-0.5 rounded font-semibold border ${
                           item.format === 'XLSX'
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                             : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
@@ -324,7 +341,7 @@ export default function NotificationPopover({
                         {item.fileBadge}
                       </span>
                     ) : item.slotId ? (
-                      <span className="px-1.5 py-0.2 rounded bg-[#10151a] border border-[#273542] text-[#7ad0ff] notification-item-slot">
+                      <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant text-sky-400 notification-item-slot">
                         Slot: {item.slotId}
                       </span>
                     ) : null}
@@ -338,48 +355,51 @@ export default function NotificationPopover({
 
       {/* Bagian footer popover berisi tautan cepat adaptif berbasis peran pengguna (Role-Based Access) */}
       <div
-        className={`px-4 py-2.5 bg-[#0f1419] border-t border-[#242f3b] flex items-center text-xs font-mono notification-popover-footer ${
+        className={`px-4 py-2.5 bg-surface-container/60 border-t border-outline-variant/50 flex items-center text-xs notification-popover-footer ${
           isManager ? 'justify-end' : 'justify-between'
         }`}
       >
         {/* Tautan navigasi Log Anomali dan Gate Live OCR hanya ditampilkan bagi Petugas Lapangan */}
         {!isManager && (
           <button
+            type="button"
             onClick={() => {
               navigate('/anomaly-logs');
               onClose();
             }}
-            className="text-[#f87171] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-rose-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60"
           >
             <span>{t('notification.anomalyLogs', 'Log Anomali')}</span>
-            <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
           </button>
         )}
 
         {/* Tautan navigasi adaptif: Laporan Analitik untuk Manajer, atau Gate Live OCR untuk Petugas Lapangan */}
         {isManager ? (
           <button
+            type="button"
             onClick={() => {
               navigate('/reports');
               onClose();
             }}
-            className="text-[#7ad0ff] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('topbar.reports', 'Laporan Analitik')}
           >
             <span>{t('notification.reports', 'Laporan Analitik')}</span>
-            <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => {
               navigate('/gate-live');
               onClose();
             }}
-            className="text-[#7ad0ff] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('nav.gateLive', 'Gate Live OCR Feed')}
           >
             <span>{t('notification.gateLive', 'Gate Live OCR')}</span>
-            <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
           </button>
         )}
       </div>

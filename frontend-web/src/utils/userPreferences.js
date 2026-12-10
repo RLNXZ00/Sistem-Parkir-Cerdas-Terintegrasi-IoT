@@ -178,7 +178,6 @@ export function getLanguageStorageKey(explicitUser = null, explicitPath = null) 
 export function getCurrentUserTheme(explicitUser = null, explicitPath = null) {
   try {
     const key = getThemeStorageKey(explicitUser, explicitPath);
-    if (key === GUEST_THEME_KEY) return 'dark';
     const saved = localStorage.getItem(key);
     return saved === 'light' || saved === 'dark' ? saved : 'dark';
   } catch {
@@ -186,13 +185,18 @@ export function getCurrentUserTheme(explicitUser = null, explicitPath = null) {
   }
 }
 
-// Menerapkan kelas CSS 'light-theme' pada elemen root <html> sesuai tema aktif
+// Menerapkan kelas CSS 'light-theme' dan meta theme-color pada elemen root <html> sesuai tema aktif
 export function applyThemeToDocument(theme) {
   if (typeof document === 'undefined') return;
-  if (theme === 'light') {
+  const isLight = theme === 'light';
+  if (isLight) {
     document.documentElement.classList.add('light-theme');
   } else {
     document.documentElement.classList.remove('light-theme');
+  }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', isLight ? '#f6f8fa' : '#090d11');
   }
 }
 

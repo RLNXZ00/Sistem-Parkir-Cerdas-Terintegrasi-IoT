@@ -1,5 +1,7 @@
 // Import hook useState dari pustaka react untuk penanganan state lokal antarmuka
 import { useState } from 'react';
+// Import ikon SVG standar Figma dari pustaka lucide-react
+import { BarChart3, ListChecks, LogIn, LogOut, Radio, ShieldCheck } from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka tata letak halaman standar SPCT
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage untuk mendukung alih bahasa antarmuka (ID/EN)
@@ -277,57 +279,57 @@ export default function PanduanPage() {
   return (
     // Membungkus halaman dengan kerangka AppLayout dengan breadcrumb terlokalisasi
     <AppLayout breadcrumb={t('topbar.systemGuide', 'Pusat Bantuan & SOP')} status={t('topbar.systemHealthy', 'Sistem Normal')}>
-      {/* Wadah isi utama halaman dengan batas lebar maksimum */}
-      <div className="p-6 max-w-7xl mx-auto flex flex-col gap-6">
+      {/* Wadah isi utama halaman konsisten dengan seluruh halaman sistem */}
+      <div className="p-6 bg-background min-h-full flex flex-col gap-5">
 
-        {/* Banner header modul panduan SOP */}
-        <div className="bg-gradient-to-r from-surface-container-low via-surface-container to-surface-container-low p-6 rounded-2xl border border-surface-container flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[24px]">menu_book</span>
-              </div>
-              <h1 className="text-2xl font-bold text-on-surface">{t('guide.title', 'Panduan Pengoperasian Sistem (SOP)')}</h1>
-            </div>
-            <p className="text-sm text-on-surface-variant font-mono">
+        {/* Header Halaman Standar Modul Panduan SOP */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
+              {t('guide.title', 'Panduan Pengoperasian Sistem (SOP)')}
+            </h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
               {t('guide.subtitle', 'Dokumentasi resmi alur operasional Sistem Parkir Cerdas Terintegrasi IoT berdasarkan Narasi Use Case PK-UC001 s.d. PK-UC010.')}
             </p>
           </div>
 
           {/* Lencana penanda standar dokumen Blueprint Tahap V */}
-          <div className="flex items-center gap-2 bg-surface-container-highest/60 px-4 py-2 rounded-xl border border-outline-variant">
-            <span className="material-symbols-outlined text-primary text-[20px]">verified_user</span>
-            <div className="text-left font-mono">
-              <span className="text-[10px] text-text-muted uppercase block leading-none">{t('guide.docStdLabel', 'Standar Dokumen')}</span>
-              <span className="text-xs font-bold text-on-surface">{t('guide.docStdValue', 'RPL Tahap V (BluePrint)')}</span>
-            </div>
+          <div className="inline-flex items-center gap-2 h-9 bg-surface-container px-3.5 rounded-lg border border-outline-variant/50 shrink-0">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
+            <span className="font-mono text-xs font-medium text-on-surface-variant">
+              {t('guide.docStdValue', 'RPL Tahap V (BluePrint)')}
+            </span>
           </div>
         </div>
 
         {/* Panel filter kategori dan kotak input pencarian */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-surface-container-low p-4 rounded-xl border border-surface-container">
+        <div className="dashboard-card flex flex-col md:flex-row justify-between items-center gap-3 p-3 rounded-xl border">
           {/* Tab penyaring kelompok alur */}
-          <div className="flex flex-wrap gap-2 w-full md:w-auto">
+          <div className="flex flex-wrap gap-1 w-full md:w-auto">
             {[
-              { id: 'ALL', label: t('guide.catAll', 'Semua Use Case (10)'), icon: 'list_alt' },
-              { id: 'ENTRY', label: t('guide.catEntry', 'Gerbang Masuk'), icon: 'login' },
-              { id: 'EXIT', label: t('guide.catExit', 'Gerbang Keluar'), icon: 'logout' },
-              { id: 'OPS', label: t('guide.catOps', 'Operasional Lapangan & IoT'), icon: 'sensors' },
-              { id: 'MGMT', label: t('guide.catMgmt', 'Manajemen & Analitik'), icon: 'bar_chart' }
-            ].map(cat => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 transition-colors ${
-                  activeCategory === cat.id
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">{cat.icon}</span>
-                {cat.label}
-              </button>
-            ))}
+              { id: 'ALL', label: t('guide.catAll', 'Semua Use Case (10)'), Icon: ListChecks },
+              { id: 'ENTRY', label: t('guide.catEntry', 'Gerbang Masuk'), Icon: LogIn },
+              { id: 'EXIT', label: t('guide.catExit', 'Gerbang Keluar'), Icon: LogOut },
+              { id: 'OPS', label: t('guide.catOps', 'Operasional Lapangan & IoT'), Icon: Radio },
+              { id: 'MGMT', label: t('guide.catMgmt', 'Manajemen & Analitik'), Icon: BarChart3 }
+            ].map(cat => {
+              const CatIcon = cat.Icon;
+              return (
+                <button
+                  type="button"
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    activeCategory === cat.id
+                      ? 'spct-seg-active border font-semibold'
+                      : 'border border-transparent bg-surface-container/60 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                  }`}
+                >
+                  <CatIcon className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Kotak pencarian interaktif */}
