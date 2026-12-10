@@ -694,39 +694,7 @@ public class IotDioramaService
         BigDecimal nominalTagihan = transaksiPembayaranService.hitungTarif((int) durasiMenit);
         String idSlot = transaksi.getSlotDipilih() != null ? transaksi.getSlotDipilih().getIdSlot() : "-";
 
-        // Jika masih masuk Grace Period (<= 10 menit, tarif Rp 0), bebaskan slot & buka palang otomatis
-        if (nominalTagihan.compareTo(BigDecimal.ZERO) == 0)
-        {
-            HasilDeteksiKeluarDto hasilGratis = deteksiPlatService.prosesKendaraanKeluar(
-                platResmi, BigDecimal.ZERO, null, jenis, MetodePembayaran.CASH
-            );
-            if ("SUKSES".equalsIgnoreCase(hasilGratis.getStatus()))
-            {
-                this.pendingExitSession = buatEmptyPendingExit();
-                kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
-                kirimOledSementara(gate, platResmi, "GRATIS - KELUAR", "HATI-HATI DI JALAN", 6000);
-                // Beri jeda singkat lalu paksa sinkronisasi LED agar lampu HIJAU langsung mati setelah bebas tarif
-                try
-                {
-                    Thread.sleep(60);
-                }
-                catch (InterruptedException ie)
-                {
-                    Thread.currentThread().interrupt();
-                }
-                lastPublishedLedsSignature = "";
-                sinkronkanAutoFullDiorama();
-                sinkronkanLedDanOledKeEsp32();
-                sinkronkanStatusStabilDariDb();
-            }
-            else
-            {
-                simpanStatusScanKeluar(gate, jenis.name(), false, hasilGratis.getPesan());
-            }
-            return;
-        }
-
-        // Jika terdapat tagihan (> 10 menit), siapkan pendingExitSession agar Kiosk Keluar menampilkan UI QRIS / E-Toll
+        // Selalu siapkan pendingExitSession (termasuk Grace Period) agar Kiosk Keluar menampilkan panel 'Simulasi Exit'
         String sessionId = UUID.randomUUID().toString();
         Map<String, Object> session = new LinkedHashMap<>();
         session.put("sessionId", sessionId);
@@ -744,12 +712,11 @@ public class IotDioramaService
         session.put("durasiMenit", durasiMenit);
         session.put("nominalTagihan", nominalTagihan);
         session.put("statusPembayaran", "BELUM_LUNAS");
-        session.put("pesan", "Kendaraan terdeteksi di gerbang keluar fisik. Silakan pilih QRIS atau Tap Kartu E-Toll di Kiosk.");
+        session.put("pesan", "Plat " + platResmi + " terdeteksi di gerbang keluar. Silakan atur Simulasi Exit dan proses pembayaran di Kiosk.");
         this.pendingExitSession = session;
 
-        // Kirim informasi tagihan tarif resmi ke layar OLED gerbang keluar
-        String tarifRingkas = formatRupiahRingkas(nominalTagihan);
-        kirimOledSementara(gate, platResmi, "TARIF " + tarifRingkas, "BAYAR DI KIOSK", 15000);
+        // Kirim informasi plat & instruksi proses pembayaran ke layar OLED gerbang keluar
+        kirimOledSementara(gate, platResmi, "SLOT: " + idSlot, "PROSES DI KIOSK", 15000);
     }
 
     // =====================================================================
@@ -796,11 +763,15 @@ public class IotDioramaService
 
         if ("SALDO_KURANG".equalsIgnoreCase(hasilKeluar.getStatus()))
         {
-            // Servo tetap tertutup dan sesi tetap aktif agar pengendara dapat mengganti metode pembayaran di Kiosk
-            kirimOledSementara(gate, "SALDO KURANG", "TARIF " + formatRupiahRingkas(hasilKeluar.getTotalBiaya()), "COBA QRIS / E-TOLL", 6000);
+            // Servo tetap tertutup dan sesi tetap aktif agar pengendara dapat mengganti saldo/durasi di Simulasi Exit
+            kirimOledSementara(gate, "SALDO KURANG", "TARIF " + formatRupiahRingkas(hasilKeluar.getTotalBiaya()), "COBA LAGI DI KIOSK", 6000);
             Map<String, Object> gagal = new LinkedHashMap<>();
             gagal.put("status", "SALDO_KURANG");
             gagal.put("platNomor", hasilKeluar.getPlatNomor());
+            gagal.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
+            gagal.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
+            gagal.put("durasiJam", hasilKeluar.getDurasiJam());
+            gagal.put("totalBiaya", hasilKeluar.getTotalBiaya());
             gagal.put("nominalTagihan", hasilKeluar.getTotalBiaya());
             gagal.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
             gagal.put("servoOpened", false);
@@ -811,30 +782,23 @@ public class IotDioramaService
         if ("SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
         {
             // Tutup sesi pending exit, buka palang servo keluar, dan matikan LED HIJAU slot setelah pembayaran lunas
-            this.pendingExitSession = buatEmptyPendingExit();
-            kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
-            kirimOledSementara(gate, platNomor, "LUNAS - HATI2", "SILAKAN KELUAR", 6000);
-            try
-            {
-                Thread.sleep(60);
-            }
-            catch (InterruptedException ie)
-            {
-                Thread.currentThread().interrupt();
-            }
-            lastPublishedLedsSignature = "";
-            sinkronkanAutoFullDiorama();
-            sinkronkanLedDanOledKeEsp32();
-            sinkronkanStatusStabilDariDb();
+            bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya());
 
+            boolean isGratis = hasilKeluar.getTotalBiaya() == null || hasilKeluar.getTotalBiaya().compareTo(BigDecimal.ZERO) == 0;
             Map<String, Object> sukses = new LinkedHashMap<>();
             sukses.put("status", "SUKSES");
             sukses.put("platNomor", hasilKeluar.getPlatNomor());
+            sukses.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
+            sukses.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
+            sukses.put("durasiJam", hasilKeluar.getDurasiJam());
+            sukses.put("totalBiaya", hasilKeluar.getTotalBiaya());
             sukses.put("nominalTagihan", hasilKeluar.getTotalBiaya());
             sukses.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
             sukses.put("metodePembayaran", metodeEnum.name());
             sukses.put("servoOpened", true);
-            sukses.put("pesan", "Pembayaran Lunas (" + metodeEnum.name() + ") — Palang Servo Gerbang " + gate + " Terbuka!");
+            sukses.put("pesan", isGratis
+                ? "Gratis (Grace Period <= 10 menit) — Palang Servo Gerbang " + gate + " Terbuka!"
+                : "Pembayaran Lunas (" + metodeEnum.name() + ") — Palang Servo Gerbang " + gate + " Terbuka!");
             return sukses;
         }
 
@@ -845,6 +809,38 @@ public class IotDioramaService
             "servoOpened", false,
             "pesan", hasilKeluar.getPesan() != null ? hasilKeluar.getPesan() : ""
         );
+    }
+
+    // Method bukaPalangKeluarSetelahLunas untuk membuka servo gerbang keluar, menampilkan OLED lunas/gratis, dan mematikan LED HIJAU
+    public void bukaPalangKeluarSetelahLunas(JenisKendaraan jenis, String platNomor, BigDecimal totalBiaya)
+    {
+        if (!MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            return;
+        }
+        int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
+        boolean isGratis = (totalBiaya == null || totalBiaya.compareTo(BigDecimal.ZERO) == 0);
+        this.pendingExitSession = buatEmptyPendingExit();
+        kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+        kirimOledSementara(
+            gate,
+            platNomor != null ? platNomor : "KELUAR",
+            isGratis ? "GRATIS - KELUAR" : "LUNAS - HATI2",
+            "SILAKAN KELUAR",
+            6000
+        );
+        try
+        {
+            Thread.sleep(60);
+        }
+        catch (InterruptedException ie)
+        {
+            Thread.currentThread().interrupt();
+        }
+        lastPublishedLedsSignature = "";
+        sinkronkanAutoFullDiorama();
+        sinkronkanLedDanOledKeEsp32();
+        sinkronkanStatusStabilDariDb();
     }
 
     // =====================================================================

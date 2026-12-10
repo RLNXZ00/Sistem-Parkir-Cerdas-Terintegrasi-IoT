@@ -12,8 +12,12 @@ import com.spct.model.LogDeteksiPlat;
 import com.spct.repository.LogDeteksiPlatRepository;
 // Import service DeteksiPlatService dari package service
 import com.spct.service.DeteksiPlatService;
+// Import service IotDioramaService untuk membuka servo keluar diorama setelah pembayaran lunas via Kiosk
+import com.spct.service.IotDioramaService;
 // Import anotasi Autowired dari Spring Framework
 import org.springframework.beans.factory.annotation.Autowired;
+// Import anotasi Lazy dari Spring Framework
+import org.springframework.context.annotation.Lazy;
 // Import enum HttpStatus dari Spring HTTP
 import org.springframework.http.HttpStatus;
 // Import kelas ResponseEntity dari Spring HTTP
@@ -43,6 +47,11 @@ public class DeteksiPlatController
     // Injeksi otomatis repositori LogDeteksiPlatRepository oleh Spring
     @Autowired
     private LogDeteksiPlatRepository logDeteksiPlatRepository; // Deklarasi atribut logDeteksiPlatRepository
+
+    // Injeksi opsional layanan diorama IoT agar pembayaran lunas dari Simulasi Exit ikut membuka palang servo keluar & mematikan LED HIJAU
+    @Lazy
+    @Autowired(required = false)
+    private IotDioramaService iotDioramaService;
 
     // =====================================================================
     // Endpoint POST: Memicu Pemindaian On-Demand Edge ALPR Microservice (Laptop)
@@ -367,6 +376,13 @@ public class DeteksiPlatController
         {
             // Kembalikan status HTTP 402 Payment Required
             return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(hasil);
+        }
+
+        // Jika pembayaran lunas (SUKSES), buka palang servo keluar & matikan LED HIJAU pada mode IOT_DIORAMA
+        if ("SUKSES".equalsIgnoreCase(hasil.getStatus()) && iotDioramaService != null)
+        {
+            JenisKendaraan jenisFinal = jenisKeluar != null ? jenisKeluar : JenisKendaraan.MOBIL;
+            iotDioramaService.bukaPalangKeluarSetelahLunas(jenisFinal, hasil.getPlatNomor(), hasil.getTotalBiaya());
         }
 
         // Transaksi keluar dan pembayaran lunas: kembalikan respons HTTP 200 OK
