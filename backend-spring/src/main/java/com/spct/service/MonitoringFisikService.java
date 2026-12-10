@@ -83,7 +83,19 @@ public class MonitoringFisikService
         // KONDISI 2: Jika slot berstatus TERISI dan sensor melaporkan KOSONG, maka:
         else if (statusDiDatabase == StatusSlot.TERISI && "KOSONG".equalsIgnoreCase(statusSensorHardware))
         {
-            // Jalankan penanganan kondisi normal kendaraan keluar
+            // Pertahankan status TERISI (LED HIJAU tetap menyala) selama kendaraan masih memiliki transaksi BELUM_LUNAS
+            DataKendaraan kendaraanAktif = slotDiDatabase.getKendaraanAktif();
+            if (kendaraanAktif != null && transaksiParkirRepository
+                .findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(
+                    kendaraanAktif.getPlatNomor(), StatusPembayaran.BELUM_LUNAS
+                ).isPresent())
+            {
+                System.out.println("[SENSOR] Slot " + idSlot + " kosong secara fisik, namun transaksi plat "
+                    + kendaraanAktif.getPlatNomor() + " masih BELUM_LUNAS -> status TERISI & LED HIJAU dipertahankan hingga pembayaran lunas.");
+                return;
+            }
+
+            // Jalankan penanganan kondisi normal kendaraan keluar apabila transaksi sudah lunas / tanpa tiket aktif
             prosesKondisiNormalKeluar(slotDiDatabase);
         }
         // KONDISI 3: Jika slot berstatus KOSONG namun sensor mendeteksi TERISI (Penyerobotan), maka:

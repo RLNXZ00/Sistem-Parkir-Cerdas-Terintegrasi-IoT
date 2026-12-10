@@ -6,6 +6,24 @@ import AppLayout from '../components/AppLayout';
 import { useLanguage } from '../context/LanguageContext';
 // Import hook useNotification dari konteks notifikasi untuk memicu pembaruan notifikasi lonceng pasca ekspor laporan
 import { useNotification } from '../context/NotificationContext';
+// Import ikon SVG standar Figma dari pustaka lucide-react
+import {
+  AlertCircle,
+  Banknote,
+  CheckCircle2,
+  ChevronDown,
+  FileSpreadsheet,
+  FileText,
+  FolderX,
+  Leaf,
+  Loader2,
+  Play,
+  Radio,
+  RefreshCw,
+  ShieldCheck,
+  Table2,
+  X,
+} from 'lucide-react';
 // Import fungsi helper penerjemahan enum, status, dan log dinamis untuk tabel pratinjau laporan dan audit trail
 import {
   translateLogEventType,
@@ -18,8 +36,10 @@ import {
   translateDurationText,
 } from '../i18n/i18nHelpers';
 
-// Mendefinisikan konstanta alamat dasar server backend Spring Boot (port 8081)
-const API_BASE = 'http://localhost:8081';
+// Gunakan proxy relative path saat berjalan di HTTPS (Vite proxy /api -> localhost:8081) agar bebas Mixed Content
+const API_BASE = typeof window !== 'undefined' && window.location.protocol === 'https:'
+  ? ''
+  : 'http://localhost:8081';
 
 // Deklarasi fungsi komponen publik ReportsPage untuk pelaporan analitik, pratinjau, dan ekspor dokumen resmi
 export default function ReportsPage() {
@@ -265,14 +285,14 @@ export default function ReportsPage() {
   const getKpiColor = (warna) => {
     switch (warna) {
       case 'eco-success':
-        return 'text-eco-success'; // Warna hijau ekologis
+        return 'text-emerald-500'; // Warna hijau ekologis nyaman untuk mode gelap & terang
       case 'alert-anomaly':
-        return 'text-alert-anomaly'; // Warna oranye-merah anomali
+        return 'text-rose-500'; // Warna aksen anomali yang tegas namun tidak menyilaukan
       case 'secondary':
-        return 'text-secondary'; // Warna sekunder
+        return 'text-sky-500'; // Warna sekunder biru tenang
       case 'primary':
       default:
-        return 'text-primary'; // Warna primer bawaan
+        return 'text-on-surface'; // Warna kontras netral utama
     }
   };
 
@@ -284,39 +304,47 @@ export default function ReportsPage() {
       <div className="p-6 bg-background min-h-full flex flex-col gap-6">
 
         {/* Bagian header judul halaman */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold text-on-surface tracking-tight">{t('reports.title', 'Operational Reports')}</h1>
-            <p className="text-text-muted font-mono text-sm mt-1">{t('reports.subtitle', 'MANAJEMEN // DATA HISTORIS & ANALITIK RESMI (PK-UC010)')}</p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('reports.title', 'Operational Reports')}</h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'MANAJEMEN // DATA HISTORIS & ANALITIK RESMI (PK-UC010)')}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>{lang === 'en' ? 'PK-UC010 · Audit Ready' : 'PK-UC010 · Siap Ekspor'}</span>
+            </span>
           </div>
         </div>
 
         {/* Banner peringatan jika validasi parameter tanggal gagal */}
         {errorMsg && (
-          <div className="bg-error-container/20 border border-error/50 rounded-xl p-4 flex items-start justify-between gap-3 text-on-surface animate-fadeIn">
+          <div className="bg-rose-500/[0.08] border border-rose-500/35 rounded-xl p-4 flex items-start justify-between gap-3 text-on-surface animate-fadeIn">
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-alert-anomaly text-[24px]">error</span>
+              <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" strokeWidth={1.85} />
               <div>
-                <p className="text-xs font-mono font-bold text-alert-anomaly uppercase tracking-wider">{t('reports.validationFailed', 'Validasi Parameter Gagal')}</p>
+                <p className="text-xs font-mono font-semibold text-rose-500 uppercase tracking-wider">{t('reports.validationFailed', 'Validasi Parameter Gagal')}</p>
                 <p className="text-sm text-on-surface mt-0.5">{errorMsg}</p>
               </div>
             </div>
             {/* Tombol penutup pesan kesalahan */}
             <button
               onClick={() => setErrorMsg(null)}
-              className="text-text-muted hover:text-on-surface transition-colors p-1 cursor-pointer"
+              className="text-text-muted hover:text-on-surface transition-colors p-1.5 rounded-lg hover:bg-surface-container-high cursor-pointer"
               title={t('common.close', 'Tutup')}
             >
-              <span className="material-symbols-outlined text-[18px]">close</span>
+              <X className="w-4 h-4" strokeWidth={1.85} />
             </button>
           </div>
         )}
 
         {/* Panel formulir pemilihan parameter laporan (Report Generator) */}
-        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
-          <div className="flex items-center gap-2 mb-5">
-            <span className="material-symbols-outlined text-primary text-[22px]">summarize</span>
-            <h2 className="text-xl font-semibold text-on-surface">{t('reports.reportGenerator', 'Report Generator')}</h2>
+        <div className="dashboard-card rounded-xl p-5">
+          <div className="flex items-center gap-2.5 mb-5">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+              <FileText className="w-[17px] h-[17px]" strokeWidth={1.85} />
+            </div>
+            <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.reportGenerator', 'Report Generator')}</h2>
           </div>
 
           <form onSubmit={handleGenerate} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
@@ -327,7 +355,7 @@ export default function ReportsPage() {
                 <select
                   value={reportType}
                   onChange={(e) => setReportType(e.target.value)}
-                  className="w-full appearance-none bg-surface-container border border-outline-variant text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:border-primary font-mono text-sm transition-colors cursor-pointer"
+                  className="w-full h-[42px] appearance-none bg-surface-container/90 border border-outline-variant/60 text-on-surface px-3.5 pr-10 rounded-lg focus:outline-none focus:border-emerald-500/70 font-mono text-sm transition-colors cursor-pointer"
                 >
                   {REPORT_TYPES.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -335,9 +363,7 @@ export default function ReportsPage() {
                     </option>
                   ))}
                 </select>
-                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
-                  expand_more
-                </span>
+                <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" strokeWidth={1.85} />
               </div>
             </div>
 
@@ -348,7 +374,7 @@ export default function ReportsPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full bg-surface-container border border-outline-variant text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:border-primary font-mono text-sm transition-colors cursor-pointer"
+                className="w-full h-[42px] bg-surface-container/90 border border-outline-variant/60 text-on-surface px-3.5 rounded-lg focus:outline-none focus:border-emerald-500/70 font-mono text-sm tabular-nums transition-colors cursor-pointer"
               />
             </div>
 
@@ -359,28 +385,35 @@ export default function ReportsPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full bg-surface-container border border-outline-variant text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:border-primary font-mono text-sm transition-colors cursor-pointer"
+                className="w-full h-[42px] bg-surface-container/90 border border-outline-variant/60 text-on-surface px-3.5 rounded-lg focus:outline-none focus:border-emerald-500/70 font-mono text-sm tabular-nums transition-colors cursor-pointer"
               />
             </div>
 
-            {/* Tombol aksi pemroses pembuatan laporan */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="col-span-1 md:col-span-4 w-full py-3 bg-primary-container text-on-primary-container hover:brightness-110 active:scale-[0.99] rounded-lg font-bold font-mono text-base flex items-center justify-center gap-2 transition-all disabled:opacity-60 shadow-md cursor-pointer"
-            >
-              {loading ? (
-                <>
-                  <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
-                  {t('common.loading', 'Menarik Data dari Database...')}
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[20px]">play_arrow</span>
-                  {t('reports.btnPreview', 'Generate Report')}
-                </>
-              )}
-            </button>
+            {/* Baris aksi form proporsional rata kanan sesuai standar UI modern */}
+            <div className="col-span-1 md:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
+              <span className="text-xs font-mono text-text-muted">
+                {lang === 'en'
+                  ? 'Select report type and period range to pull structured database records.'
+                  : 'Pilih kategori laporan dan rentang tanggal untuk menarik pratinjau data.'}
+              </span>
+              <button
+                type="submit"
+                disabled={loading}
+                className="spct-btn-primary h-9 px-4 rounded-lg font-semibold text-xs inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
+                    <span>{t('common.loading', 'Menarik Data dari Database...')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.85} />
+                    <span>{t('reports.btnPreview', 'Generate Report')}</span>
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         </div>
 
@@ -389,19 +422,21 @@ export default function ReportsPage() {
           <div className="flex flex-col gap-6 animate-fadeIn">
 
             {/* Kartu judul metadata laporan dan tombol ekspor resmi */}
-            <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-surface-variant/40">
+            <div className="dashboard-card rounded-xl p-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-outline-variant/40">
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-eco-success text-[28px]">verified</span>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-emerald-500/12 text-emerald-500 border border-emerald-500/20 shrink-0">
+                    <CheckCircle2 className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  </div>
                   <div>
                     <div className="flex items-center gap-3">
-                      <h2 className="text-xl font-bold text-on-surface">
+                      <h2 className="text-lg md:text-xl font-semibold text-on-surface tracking-tight">
                         {lang === 'en'
                           ? (REPORT_TYPES.find(r => r.value === reportData.metadata.jenisLaporan)?.label || reportData.metadata.judulLaporan)
                           : reportData.metadata.judulLaporan}
                       </h2>
                     </div>
-                    <p className="text-xs font-mono text-text-muted mt-0.5">
+                    <p className="text-xs font-mono text-text-muted mt-0.5 tabular-nums">
                       {lang === 'en'
                         ? `Period: ${reportData.metadata.tanggalMulai} to ${reportData.metadata.tanggalAkhir} • Generated: ${reportData.metadata.waktuGenerate} • Total: ${reportData.metadata.totalBaris} Records`
                         : `Periode: ${reportData.metadata.tanggalMulai} s.d. ${reportData.metadata.tanggalAkhir} • Digenerate: ${reportData.metadata.waktuGenerate} • Total: ${reportData.metadata.totalBaris} Data`}
@@ -410,22 +445,22 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Tombol ekspor dokumen PDF dan spreadsheet Excel */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {/* Tombol unduh dokumen PDF */}
                   <button
                     onClick={handleExportPdf}
                     disabled={downloadingPdf}
                     title={lang === 'en' ? 'Download Official PDF Report with Header, KPI Summary, and Sign-off Sheet (PK-UC010)' : 'Unduh Dokumen PDF Resmi ber-kop surat, ringkasan KPI, dan lembar pengesahan (PK-UC010)'}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-red-500/40 text-red-400 bg-red-500/10 hover:bg-red-500/20 active:scale-95 text-xs font-mono font-medium transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                    className="spct-btn-outline-rose inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingPdf ? (
                       <>
-                        <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
                         {t('reports.generatingPdf', 'Generating PDF...')}
                       </>
                     ) : (
                       <>
-                        <span className="material-symbols-outlined text-[16px] text-alert-anomaly">picture_as_pdf</span>
+                        <FileText className="w-3.5 h-3.5" strokeWidth={1.85} />
                         {t('reports.btnPdf', 'Export PDF')}
                       </>
                     )}
@@ -436,16 +471,16 @@ export default function ReportsPage() {
                     onClick={handleExportXlsx}
                     disabled={downloadingXlsx}
                     title={lang === 'en' ? 'Download Official Excel XLSX Spreadsheet Report (PK-UC010)' : 'Unduh Dokumen Spreadsheet Resmi Excel XLSX (PK-UC010)'}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 text-xs font-mono font-medium transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                    className="spct-btn-outline-emerald inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingXlsx ? (
                       <>
-                        <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
                         {t('reports.generatingXlsx', 'Generating XLSX...')}
                       </>
                     ) : (
                       <>
-                        <span className="material-symbols-outlined text-[16px] text-eco-success">table_view</span>
+                        <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.85} />
                         {t('reports.btnExcel', 'Export XLSX')}
                       </>
                     )}
@@ -456,10 +491,10 @@ export default function ReportsPage() {
               {/* Grid kartu indikator metrik KPI ringkasan */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {reportData.ringkasan.map((kpi, idx) => (
-                  <div key={idx} className="bg-surface-container rounded-lg p-4 border border-outline-variant/20 hover:border-outline-variant/40 transition-colors">
-                    <p className="text-xs font-mono text-on-surface-variant mb-1">{translateReportKpiLabel(kpi.label, lang)}</p>
+                  <div key={idx} className="bg-surface-container/80 rounded-xl p-4 border border-outline-variant/35 hover:border-outline-variant/60 transition-colors">
+                    <p className="text-xs font-mono text-on-surface-variant mb-1.5">{translateReportKpiLabel(kpi.label, lang)}</p>
                     <div className="flex items-baseline gap-1.5">
-                      <p className={`text-2xl font-bold font-mono tracking-tight ${getKpiColor(kpi.warna)}`}>
+                      <p className={`text-2xl font-bold font-mono tabular-nums tracking-tight ${getKpiColor(kpi.warna)}`}>
                         {translateDurationText(kpi.nilai, lang)}
                       </p>
                     </div>
@@ -469,26 +504,32 @@ export default function ReportsPage() {
 
               {/* Tiga pilar sorotan khusus laporan komprehensif master */}
               {reportData.metadata.jenisLaporan === 'komprehensif' && (
-                <div className="mt-4 pt-4 border-t border-surface-variant/40 grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="bg-surface-container/60 rounded-lg p-3 border border-outline-variant/20 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-primary text-[24px]">payments</span>
+                <div className="mt-4 pt-4 border-t border-outline-variant/40 grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="bg-surface-container/70 rounded-xl p-3.5 border border-outline-variant/35 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                      <Banknote className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                    </div>
                     <div>
                       <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar1Title', 'Pilar 1: Finansial')}</p>
-                      <p className="text-xs font-semibold text-on-surface">{t('reports.pillar1Desc', 'Rekap Transaksi & Omset Parkir')}</p>
+                      <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar1Desc', 'Rekap Transaksi & Omset Parkir')}</p>
                     </div>
                   </div>
-                  <div className="bg-surface-container/60 rounded-lg p-3 border border-warning-reserved/30 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-warning-reserved text-[24px]">sensors</span>
+                  <div className="bg-surface-container/70 rounded-xl p-3.5 border border-amber-500/25 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-500/12 text-amber-500 border border-amber-500/20 shrink-0">
+                      <Radio className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                    </div>
                     <div>
                       <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar2Title', 'Pilar 2: IoT & Okupansi')}</p>
-                      <p className="text-xs font-semibold text-on-surface">{t('reports.pillar2Desc', 'Log Node & Resolusi Anomali')}</p>
+                      <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar2Desc', 'Log Node & Resolusi Anomali')}</p>
                     </div>
                   </div>
-                  <div className="bg-surface-container/60 rounded-lg p-3 border border-eco-success/30 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-eco-success text-[24px]">eco</span>
+                  <div className="bg-surface-container/70 rounded-xl p-3.5 border border-emerald-500/25 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-emerald-500/12 text-emerald-500 border border-emerald-500/20 shrink-0">
+                      <Leaf className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                    </div>
                     <div>
                       <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar3Title', 'Pilar 3: Eco-Metric')}</p>
-                      <p className="text-xs font-semibold text-on-surface">{t('reports.pillar3Desc', 'Reduksi Karbon & Waktu Efisien')}</p>
+                      <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar3Desc', 'Reduksi Karbon & Waktu Efisien')}</p>
                     </div>
                   </div>
                 </div>
@@ -497,46 +538,50 @@ export default function ReportsPage() {
 
             {/* Tampilan pesan bila tidak ada data historis dalam periode terpilih */}
             {reportData.metadata.kosong ? (
-              <div className="dashboard-card bg-bg-surface rounded-xl p-12 border border-outline-variant/30 text-center flex flex-col items-center justify-center gap-3">
-                <span className="material-symbols-outlined text-text-muted text-[48px]">folder_off</span>
-                <h3 className="text-lg font-bold text-on-surface">{t('reports.emptyTitle', 'Data Kosong Pada Periode Ini')}</h3>
+              <div className="dashboard-card rounded-xl p-12 text-center flex flex-col items-center justify-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-surface-container-high border border-outline-variant/40 flex items-center justify-center text-text-muted mb-1">
+                  <FolderX className="w-7 h-7" strokeWidth={1.65} />
+                </div>
+                <h3 className="text-lg font-semibold text-on-surface">{t('reports.emptyTitle', 'Data Kosong Pada Periode Ini')}</h3>
                 <p className="text-sm text-text-muted max-w-md">{reportData.metadata.pesanStatus}</p>
-                <p className="text-xs font-mono text-primary mt-2">
+                <p className="text-xs font-mono text-sky-500 mt-1">
                   {t('reports.emptyHint', 'Saran: Ubah rentang tanggal mulai/akhir ke periode yang memiliki riwayat aktivitas kendaraan.')}
                 </p>
               </div>
             ) : (
               /* Tabel rincian data historis sesuai kategori laporan */
-              <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
+              <div className="dashboard-card rounded-xl p-5 flex flex-col gap-4">
 
                 {/* Sub-header tabel dan navigasi tab komprehensif */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[20px]">table_chart</span>
-                    <h3 className="text-lg font-semibold text-on-surface">{t('reports.historicalDetails', 'Rincian Data Historis')}</h3>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                      <Table2 className="w-[17px] h-[17px]" strokeWidth={1.85} />
+                    </div>
+                    <h3 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.historicalDetails', 'Rincian Data Historis')}</h3>
                   </div>
 
                   {/* Tab selektor pilar data pada laporan komprehensif */}
                   {reportData.metadata.jenisLaporan === 'komprehensif' && (
-                    <div className="flex items-center bg-surface-container p-1 rounded-lg border border-outline-variant/30 text-xs font-mono">
+                    <div className="flex items-center gap-1 bg-surface-container/80 p-1 rounded-xl border border-outline-variant/40 text-xs font-mono tabular-nums">
                       <button
                         type="button"
                         onClick={() => setKomprehensifTab('finansial')}
-                        className={`px-3 py-1.5 rounded-md transition-colors ${komprehensifTab === 'finansial' ? 'bg-primary text-on-primary font-bold shadow' : 'text-on-surface-variant hover:text-on-surface'}`}
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer font-semibold ${komprehensifTab === 'finansial' ? 'spct-seg-active' : 'text-on-surface-variant hover:text-on-surface'}`}
                       >
                         1. {t('reports.tabFinancial', 'Finansial')} ({reportData.tabelFinansial.length})
                       </button>
                       <button
                         type="button"
                         onClick={() => setKomprehensifTab('operasional')}
-                        className={`px-3 py-1.5 rounded-md transition-colors ${komprehensifTab === 'operasional' ? 'bg-primary text-on-primary font-bold shadow' : 'text-on-surface-variant hover:text-on-surface'}`}
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer font-semibold ${komprehensifTab === 'operasional' ? 'spct-seg-active' : 'text-on-surface-variant hover:text-on-surface'}`}
                       >
                         2. {t('reports.tabOperational', 'Operasional')} ({reportData.tabelOperasional.length})
                       </button>
                       <button
                         type="button"
                         onClick={() => setKomprehensifTab('lingkungan')}
-                        className={`px-3 py-1.5 rounded-md transition-colors ${komprehensifTab === 'lingkungan' ? 'bg-primary text-on-primary font-bold shadow' : 'text-on-surface-variant hover:text-on-surface'}`}
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer font-semibold ${komprehensifTab === 'lingkungan' ? 'spct-seg-active' : 'text-on-surface-variant hover:text-on-surface'}`}
                       >
                         3. {t('reports.tabEnvironmental', 'Lingkungan')} ({reportData.tabelLingkungan.length})
                       </button>
@@ -704,12 +749,14 @@ export default function ReportsPage() {
         )}
 
         {/* Bagian Riwayat Unduhan Dokumen (Audit Trail PK-UC010 Langkah 19–20) */}
-        <div className="dashboard-card bg-bg-surface rounded-xl p-5 border border-outline-variant/30 flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-variant/40 pb-4">
+        <div className="dashboard-card rounded-xl p-5 flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[24px]">verified_user</span>
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-sky-500/12 text-sky-500 border border-sky-500/20 shrink-0">
+                <ShieldCheck className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </div>
               <div>
-                <h3 className="text-lg font-bold text-on-surface">{t('reports.auditTitle', 'Riwayat Unduhan Dokumen (Audit Trail)')}</h3>
+                <h3 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.auditTitle', 'Riwayat Unduhan Dokumen (Audit Trail)')}</h3>
                 <p className="text-xs font-mono text-text-muted mt-0.5">
                   {t('reports.auditSubtitle', 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI (PK-UC010 LANGKAH 19–20)')}
                 </p>
@@ -720,19 +767,17 @@ export default function ReportsPage() {
               onClick={fetchAuditLogs}
               disabled={loadingAudit}
               title={t('reports.refreshAudit', 'Perbarui daftar riwayat audit')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant/60 text-on-surface-variant hover:text-on-surface bg-surface-container hover:bg-surface-container-high text-xs font-mono transition-colors cursor-pointer"
+              className="spct-btn-secondary inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
             >
-              <span className={`material-symbols-outlined text-[16px] ${loadingAudit ? 'animate-spin' : ''}`}>
-                refresh
-              </span>
-              {t('reports.refreshAudit', 'Refresh Audit')}
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingAudit ? 'animate-spin' : ''}`} strokeWidth={1.85} />
+              <span>{t('reports.refreshAudit', 'Refresh Audit')}</span>
             </button>
           </div>
 
           {/* Menampilkan indikator loading atau tabel rekam jejak audit unduhan */}
           {loadingAudit && auditLogs.length === 0 ? (
             <div className="py-8 text-center text-text-muted font-mono text-xs flex items-center justify-center gap-2">
-              <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
               {t('reports.loadingAudit', 'Memuat log audit unduhan...')}
             </div>
           ) : auditLogs.length === 0 ? (
@@ -741,9 +786,9 @@ export default function ReportsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm tabular-nums">
                 <thead>
-                  <tr className="border-b border-surface-variant text-on-surface-variant font-mono text-xs uppercase tracking-wider">
+                  <tr className="border-b border-outline-variant/40 text-on-surface-variant font-mono text-xs uppercase tracking-wider">
                     <th className="text-left pb-3 pr-3">ID</th>
                     <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Download Time' : 'Waktu Unduh'}</th>
                     <th className="text-left pb-3 pr-4">{lang === 'en' ? 'User' : 'Pengguna'}</th>
@@ -763,29 +808,29 @@ export default function ReportsPage() {
                       </td>
                       <td className="py-3 pr-4 font-mono text-on-surface text-xs font-semibold">{log.pengguna}</td>
                       <td className="py-3 pr-4 font-mono text-xs">
-                        <span className="px-2 py-0.5 rounded bg-surface-container-highest border border-outline-variant/30 text-[11px] text-on-surface">
+                        <span className="px-2 py-0.5 rounded-md bg-surface-container-highest border border-outline-variant/35 text-[11px] text-on-surface">
                           {translateReportType(log.jenisLaporan, lang)}
                         </span>
                       </td>
                       <td className="py-3 pr-4 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${
                             log.formatBerkas === 'PDF'
-                              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                              : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              ? 'bg-rose-500/12 text-rose-500 border-rose-500/25'
+                              : 'bg-emerald-500/12 text-emerald-500 border-emerald-500/25'
                           }`}
                         >
                           {log.formatBerkas}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-primary text-xs max-w-xs truncate" title={log.namaBerkas}>
+                      <td className="py-3 pr-4 font-mono text-sky-500 text-xs max-w-xs truncate" title={log.namaBerkas}>
                         {log.namaBerkas}
                       </td>
                       <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs text-right">
                         {(log.ukuranByte / 1024).toFixed(1)} KB
                       </td>
                       <td className="py-3 text-center">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-eco-success/20 text-eco-success border border-eco-success/30">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
                           {lang === 'en' && (log.statusKeberhasilan === 'BERHASIL' || log.statusKeberhasilan === 'SUKSES') ? 'SUCCESS' : log.statusKeberhasilan}
                         </span>
                       </td>

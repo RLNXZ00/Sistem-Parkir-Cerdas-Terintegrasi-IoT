@@ -77,12 +77,12 @@ export default {
         "on-error-container": "#ffdad6",
       },
       fontFamily: {
-        sans: ["Poppins", "sans-serif"],
+        sans: ["Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
-        "display-lg": ["Poppins", "sans-serif"],
-        "headline-md": ["Poppins", "sans-serif"],
-        "body-base": ["Poppins", "sans-serif"],
-        "terminal-status": ["Poppins", "sans-serif"],
+        "display-lg": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        "headline-md": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        "body-base": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        "terminal-status": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
         "tech-mono": ["JetBrains Mono", "monospace"],
       },
       fontSize: {

@@ -5,18 +5,26 @@ import logoSmartParking from '../assets/Logo.png';
 export default function AuthBrand() {
   // Mengembalikan elemen JSX header identitas sistem Smart Parking
   return (
-    // Wadah header di posisi atas kartu autentikasi dengan penataan vertikal terpusat
-    <header className="mb-6 flex flex-col items-center text-center select-none">
+    // Wadah header di posisi atas kartu autentikasi dengan penataan terpusat
+    <header className="mb-7 flex flex-col items-center text-center select-none">
       {/* Baris logo resmi Smart Parking dan nama produk */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         {/* Gambar logo resmi Smart Parking */}
         <img
           src={logoSmartParking}
           alt="Logo Smart Parking"
-          className="h-10 w-auto object-contain drop-shadow-[0_0_6px_rgba(255,255,255,0.22)]"
+          className="h-9 w-9 object-contain shrink-0"
         />
-        {/* Nama merek utama aplikasi */}
-        <span className="font-bold text-xl tracking-tight text-white auth-brand-text transition-colors">Smart Parking</span>
+        <div className="flex flex-col items-start text-left">
+          {/* Nama merek utama aplikasi */}
+          <span className="font-bold text-lg leading-tight tracking-tight auth-brand-text transition-colors">
+            Smart Parking
+          </span>
+          {/* Subjudul ringkas platform SPCT IoT */}
+          <span className="font-mono text-[11px] leading-tight auth-subtitle tracking-tight">
+            SPCT · Integrated IoT Control
+          </span>
+        </div>
       </div>
     </header>
   );

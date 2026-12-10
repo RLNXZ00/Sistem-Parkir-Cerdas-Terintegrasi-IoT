@@ -1,5 +1,7 @@
 // Import hook useState dan useEffect dari pustaka react untuk manajemen state lokal dan siklus hidup komponen
 import { useState, useEffect } from 'react';
+// Import ikon Lucide presisi untuk pengalih tema terang dan gelap
+import { Moon, Sun } from 'lucide-react';
 // Import utilitas preferensi tema per akun agar perubahan tema tidak saling menimpa antar akun
 import { getCurrentUserTheme, setCurrentUserTheme, syncCurrentUserTheme } from '../utils/userPreferences';
 
@@ -10,8 +12,7 @@ export default function AuthThemeToggle() {
 
   // Hook useEffect untuk menyelaraskan kelas tema pada elemen root HTML saat awal render
   useEffect(() => {
-    const current = syncCurrentUserTheme();
-    setTheme(current);
+    syncCurrentUserTheme();
   }, []);
 
   // Deklarasi fungsi toggleTheme untuk membalik status tema antara mode gelap dan terang
@@ -27,29 +28,24 @@ export default function AuthThemeToggle() {
   return (
     // Wadah tombol mengambang di pojok kanan atas layar dengan indeks z tinggi
     <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 select-none">
-      {/* Tombol pemicu penggantian tema dengan efek blur latar belakang dan transisi halus */}
+      {/* Tombol pemicu penggantian tema dengan permukaan arsitektural rapi dan fokus aksesibel */}
       <button
         type="button"
         onClick={toggleTheme}
-        title={isLight ? 'Beralih ke Mode Gelap (Dark Mode)' : 'Beralih ke Mode Terang (Light Mode)'}
-        className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-mono font-medium shadow-md transition-all duration-200 cursor-pointer backdrop-blur-md ${
+        aria-label={isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang'}
+        title={isLight ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors duration-150 cursor-pointer backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
           isLight
-            ? 'bg-white/95 border-slate-300 text-slate-700 hover:bg-slate-100 hover:border-slate-400 shadow-slate-300/50'
-            : 'bg-[#161c22]/90 border-[#2b3540] text-slate-200 hover:bg-[#1f2730] hover:border-[#7ad0ff] shadow-black/40'
+            ? 'bg-white/90 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-sm'
+            : 'bg-[#10161e]/85 border-white/10 text-slate-300 hover:bg-[#17202b] hover:border-white/20 hover:text-white shadow-sm'
         }`}
       >
-        {/* Ikon matahari atau bulan dinamis sesuai status tema aktif */}
-        <span
-          className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${
-            isLight ? 'text-amber-500 rotate-0' : 'text-[#7ad0ff] -rotate-12'
-          }`}
-        >
-          {isLight ? 'light_mode' : 'dark_mode'}
-        </span>
-        {/* Label teks penjelas mode tampilan aktif */}
-        <span className="font-semibold tracking-wide">
-          {isLight ? 'Mode Terang' : 'Mode Gelap'}
-        </span>
+        {isLight ? (
+          <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <Moon className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={2} aria-hidden="true" />
+        )}
+        <span>{isLight ? 'Mode Terang' : 'Mode Gelap'}</span>
       </button>
     </div>
   );

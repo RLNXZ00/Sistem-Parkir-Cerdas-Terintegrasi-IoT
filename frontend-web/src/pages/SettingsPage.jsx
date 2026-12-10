@@ -1,5 +1,7 @@
 // Import hook useState dan useEffect dari React untuk manajemen state reaktif dan efek samping komponen
 import { useState, useEffect } from 'react';
+// Import ikon SVG standar Figma dari pustaka lucide-react untuk kontrol utama
+import { Check, RotateCcw, Save } from 'lucide-react';
 // Import komponen tata letak AppLayout dari '../components/AppLayout' sebagai wadah antarmuka utama halaman pengaturan
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari '../context/LanguageContext' untuk internasionalisasi multi-bahasa (ID/EN)
@@ -309,7 +311,7 @@ export default function SettingsPage() {
       title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
-      badgeColor: 'bg-[#ffd700]/20 text-[#ffd700] border-yellow-700/40',
+      badgeColor: 'spct-badge-amber',
       actors: lang === 'id' ? 'Sensor Ultrasonik (16 Unit), Broker Telemetri' : 'Ultrasonic Sensors (16 Units), Telemetry Broker',
       summary: lang === 'id'
         ? 'Sensor mendeteksi kendaraan fisik pada slot dan mencatat waktu tiba untuk kalkulasi reduksi emisi CO₂.'
@@ -448,7 +450,7 @@ export default function SettingsPage() {
       title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Management Analytics & Official Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'RS Management',
-      badgeColor: 'bg-[#00BFFF]/20 text-[#00BFFF] border-cyan-700/40',
+      badgeColor: 'spct-badge-cyan',
       actors: lang === 'id' ? 'Manajemen RS / Direksi, Web Dashboard' : 'Hospital Management, Web Dashboard',
       summary: lang === 'id'
         ? 'Rekapitulasi total pendapatan, tren okupansi kendaraan, penghematan emisi CO₂, dan ekspor berkas.'
@@ -568,24 +570,16 @@ export default function SettingsPage() {
   return (
     // Membungkus seluruh antarmuka dengan komponen AppLayout
     <AppLayout breadcrumb={lang === 'id' ? 'Pengaturan Sistem' : 'System Settings'} status={t('topbar.systemHealthy', 'IoT Operational')}>
-      {/* Kontainer utama halaman pengaturan dengan lebar maksimum 7xl */}
-      <div className="p-6 max-w-7xl mx-auto flex flex-col gap-6">
+      {/* Kontainer utama halaman pengaturan selaras penuh dengan menu operasional lainnya */}
+      <div className="p-6 bg-background min-h-full flex flex-col gap-5">
 
         {/* Seksi Header Halaman Pengaturan (Judul, Deskripsi, dan Tombol Tindakan Cepat) */}
-        <div className="dashboard-card flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface-container-low p-6 rounded-2xl border border-surface-container">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              {/* Ikon penanda modul pengaturan sistem */}
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[24px]">tune</span>
-              </div>
-              {/* Judul utama halaman pengaturan */}
-              <h1 className="text-2xl font-bold text-on-surface">
-                {lang === 'id' ? 'Pengaturan Sistem (SPCT IoT)' : 'System Settings (SPCT IoT)'}
-              </h1>
-            </div>
-            {/* Deskripsi ringkas cakupan modul konfigurasi */}
-            <p className="text-sm text-on-surface-variant font-mono">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
+              {lang === 'id' ? 'Pengaturan Sistem (SPCT IoT)' : 'System Settings (SPCT IoT)'}
+            </h1>
+            <p className="text-[13px] text-on-surface-variant mt-1">
               {lang === 'id'
                 ? 'Konfigurasi tema, bahasa, panduan operasional SOP, dan parameter teknis terintegrasi.'
                 : 'Configure theme, language, SOP operational guide, and integrated technical parameters.'}
@@ -593,22 +587,24 @@ export default function SettingsPage() {
           </div>
 
           {/* Tombol aksi header: Reset Default dan Simpan Perubahan */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Tombol untuk mengembalikan pengaturan ke standar pabrik */}
             <button
+              type="button"
               onClick={handleResetDefault}
-              className="px-4 py-2 rounded-xl text-xs font-mono font-semibold border border-outline-variant hover:bg-surface-variant text-on-surface-variant transition-colors flex items-center gap-1.5"
+              className="spct-btn-secondary h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
-              {lang === 'id' ? 'Reset Default' : 'Reset Defaults'}
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>{lang === 'id' ? 'Reset Default' : 'Reset Defaults'}</span>
             </button>
             {/* Tombol untuk menyimpan perubahan parameter ke localStorage */}
             <button
+              type="button"
               onClick={handleSaveSettings}
-              className="px-5 py-2 rounded-xl text-xs font-mono font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-md flex items-center gap-1.5"
+              className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]">save</span>
-              {lang === 'id' ? 'Simpan Perubahan' : 'Save Changes'}
+              <Save className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>{lang === 'id' ? 'Simpan Perubahan' : 'Save Changes'}</span>
             </button>
           </div>
         </div>
@@ -638,18 +634,18 @@ export default function SettingsPage() {
 
             {/* Lencana Konteks Peran Login Pengguna (Role Context Badge) */}
             <div className={`hover-float p-3 rounded-xl border flex items-center gap-3 ${isManager
-              ? 'bg-[#00BFFF]/10 border-[#00BFFF]/30'
+              ? 'spct-role-manager-box'
               : 'bg-eco-success/10 border-eco-success/30'
               }`}>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'bg-[#00BFFF]/20' : 'bg-eco-success/20'
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'spct-role-manager-icon' : 'bg-eco-success/20'
                 }`}>
-                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'spct-tone-sky' : 'text-eco-success'
                   }`}>
                   {isManager ? 'admin_panel_settings' : 'engineering'}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className={`text-xs font-bold leading-tight ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                <p className={`text-xs font-bold leading-tight ${isManager ? 'spct-tone-sky' : 'text-eco-success'
                   }`}>
                   {isManager
                     ? (lang === 'id' ? 'Manajer / Admin' : 'Manager / Admin')
@@ -693,7 +689,7 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Khusus Peran (Tengah): Sensor/ANPR untuk Operator, atau Eco/Retensi untuk Manajemen */}
             <div className="flex flex-col gap-1.5">
-              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'text-[#00BFFF]/70' : 'text-eco-success/70'
+              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/80'
                 }`}>
                 {isManager
                   ? (lang === 'id' ? 'Manajemen Data' : 'Data Management')
@@ -708,13 +704,13 @@ export default function SettingsPage() {
                     className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
                       ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
                       : isManager
-                        ? 'bg-[#00BFFF]/5 border-[#00BFFF]/15 hover:bg-[#00BFFF]/10 text-on-surface-variant hover:text-on-surface'
+                        ? 'spct-role-manager-tab text-on-surface-variant hover:text-on-surface'
                         : 'bg-eco-success/5 border-eco-success/15 hover:bg-eco-success/10 text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
                     <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive
                       ? 'text-primary'
-                      : isManager ? 'text-[#00BFFF]/60' : 'text-eco-success/60'
+                      : isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/75'
                       }`}>
                       {tab.icon}
                     </span>
@@ -823,7 +819,7 @@ export default function SettingsPage() {
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
-                          <span className="material-symbols-outlined text-[24px] text-[#ffb86e]">light_mode</span>
+                          <span className="material-symbols-outlined text-[24px] text-amber-500">light_mode</span>
                           <span className="font-bold text-sm text-on-surface">
                             {lang === 'id' ? 'Tema Cerah (Light)' : 'Light Mode'}
                           </span>
@@ -923,9 +919,9 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Bilah Filter Kategori dan Kolom Input Pencarian Dokumen SOP */}
-                <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-surface-container p-3 rounded-xl border border-surface-variant">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-surface-container/70 p-2 rounded-xl border border-outline-variant/50">
                   {/* Deretan tombol pil filter kategori SOP */}
-                  <div className="flex flex-wrap gap-1.5 w-full md:w-auto">
+                  <div className="flex flex-wrap gap-1 w-full md:w-auto">
                     {[
                       { id: 'ALL', label: lang === 'id' ? 'Semua (10)' : 'All (10)' },
                       { id: 'ENTRY', label: lang === 'id' ? 'Masuk' : 'Entry' },
@@ -934,11 +930,12 @@ export default function SettingsPage() {
                       { id: 'MGMT', label: lang === 'id' ? 'Manajemen' : 'Management' }
                     ].map(cat => (
                       <button
+                        type="button"
                         key={cat.id}
                         onClick={() => setSopCategory(cat.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors ${sopCategory === cat.id
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
+                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${sopCategory === cat.id
+                          ? 'spct-seg-active border font-semibold'
+                          : 'border border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                           }`}
                       >
                         {cat.label}
@@ -1063,9 +1060,9 @@ export default function SettingsPage() {
             {activeTab === 'eco' && (
               <div className="space-y-6">
                 {/* Lencana penanda hak akses peran */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#00BFFF]/10 border border-[#00BFFF]/30">
-                  <span className="material-symbols-outlined text-[18px] text-[#00BFFF] flex-shrink-0">admin_panel_settings</span>
-                  <p className="text-[11px] font-mono text-[#00BFFF]">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
+                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — konfigurasi metrik karbon & KPI ekologi.'
                       : 'This tab is visible to Manager / Admin role only — carbon metrics & ecological KPI configuration.'}
@@ -1169,7 +1166,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#ffd700]">sensors</span>
+                    <span className="material-symbols-outlined spct-tone-amber">sensors</span>
                     {lang === 'id' ? 'Konfigurasi Telemetri Sensor Ultrasonic (16 Unit)' : 'Ultrasonic Sensor Telemetry Config (16 Units)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1316,9 +1313,9 @@ export default function SettingsPage() {
             {activeTab === 'retention' && (
               <div className="space-y-6">
                 {/* Lencana hak akses Manajemen RS */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#00BFFF]/10 border border-[#00BFFF]/30">
-                  <span className="material-symbols-outlined text-[18px] text-[#00BFFF] flex-shrink-0">admin_panel_settings</span>
-                  <p className="text-[11px] font-mono text-[#00BFFF]">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
+                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — kebijakan siklus hidup dan retensi data log IoT.'
                       : 'This tab is visible to Manager / Admin role only — data lifecycle and IoT log retention policy configuration.'}
@@ -1464,7 +1461,7 @@ export default function SettingsPage() {
                         <label className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}</label>
                         {/* Indikator status kecocokan kata sandi */}
                         {settings.konfirmasiPassword && (
-                          <span className={`text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'text-rose-400'}`}>
+                          <span className={`text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
                             {pwdMatch ? (lang === 'id' ? '✓ Cocok' : '✓ Match') : (lang === 'id' ? '✗ Belum cocok' : '✗ Mismatch')}
                           </span>
                         )}
@@ -1526,10 +1523,10 @@ export default function SettingsPage() {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-primary text-on-primary text-xs font-mono font-bold rounded-lg hover:bg-primary/90 transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="spct-btn-primary h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[15px]">check</span>
-                      {lang === 'id' ? 'Perbarui Password' : 'Save New Password'}
+                      <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                      <span>{lang === 'id' ? 'Perbarui Password' : 'Save New Password'}</span>
                     </button>
                   </div>
                 </form>

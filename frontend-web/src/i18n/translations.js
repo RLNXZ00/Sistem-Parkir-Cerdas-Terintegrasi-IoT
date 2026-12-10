@@ -57,6 +57,8 @@ export const translations = {
     'notification.unreadTooltip': 'Belum dibaca', // Tooltip titik penanda notifikasi belum dibaca
 
     // Frasa halaman Dashboard Petugas Lapangan (DashboardPage)
+    'dash.pageTitle': 'Live Dashboard Operasional', // Judul utama halaman live dashboard petugas
+    'dash.pageSubtitle': 'Pemantauan keterisian slot parkir, kamera gerbang ANPR, dan status sensor ultrasonik IoT real-time.', // Subjudul halaman live dashboard petugas
     'dash.totalSlots': 'Total Slot', // Metrik total kapasitas slot parkir
     'dash.occupied': 'Terisi', // Metrik jumlah slot terisi
     'dash.vacant': 'Kosong', // Metrik jumlah slot kosong
@@ -383,6 +385,8 @@ export const translations = {
     'notification.unreadTooltip': 'Unread', // Unread indicator tooltip
 
     // Field Dashboard (DashboardPage) labels
+    'dash.pageTitle': 'Live Operations Dashboard', // Main page title for field operator dashboard
+    'dash.pageSubtitle': 'Real-time parking bay occupancy, gate ANPR cameras, and IoT ultrasonic sensor monitoring.', // Subtitle for field operator dashboard
     'dash.totalSlots': 'Total Slots', // Metric total parking slots
     'dash.occupied': 'Occupied', // Metric occupied parking slots
     'dash.vacant': 'Vacant', // Metric vacant parking slots

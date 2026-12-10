@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 // Import hook useLocation dari react-router-dom untuk mendeteksi rute halaman aktif
 import { useLocation } from 'react-router-dom';
+// Import ikon Lucide profesional untuk bilah status atas
+import { Bell, ChevronRight, Wifi, WifiOff } from 'lucide-react';
 // Import hook useLanguage dari konteks bahasa untuk alih bahasa antarmuka
 import { useLanguage } from '../context/LanguageContext';
 // Import hook useNotification dari konteks notifikasi untuk mengelola badge lonceng dan daftar peringatan
@@ -16,6 +18,12 @@ import {
   getThemeStorageKey,
   syncCurrentUserTheme,
 } from '../utils/userPreferences';
+
+// Alamat dasar backend Spring Boot (gunakan proxy Vite '/api' saat berjalan di HTTPS)
+const API_BASE =
+  typeof window !== 'undefined' && window.location.protocol === 'https:'
+    ? ''
+    : 'http://localhost:8081';
 
 // Deklarasi fungsi komponen publik TopBar untuk bilah navigasi bagian atas halaman aplikasi web
 export default function TopBar({ breadcrumb }) {
@@ -99,7 +107,7 @@ export default function TopBar({ breadcrumb }) {
     }
     const startedAt = performance.now();
     try {
-      const res = await fetch('http://localhost:8081/api/hardware/network-info', { cache: 'no-store' });
+      const res = await fetch(`${API_BASE}/api/hardware/network-info`, { cache: 'no-store' });
       const elapsedMs = Math.max(1, Math.round(performance.now() - startedAt));
       if (res.ok) {
         const data = await res.json();
@@ -187,123 +195,135 @@ export default function TopBar({ breadcrumb }) {
     markAsRead(item.id);
   };
 
-  // Mengembalikan elemen JSX bilah atas (TopBar) bernuansa hijau eco membentang penuh di belakang lengkungan sudut sidebar
+  // Mengembalikan elemen JSX bilah atas (TopBar) frosted arsitektural di atas ruang kerja
   return (
-    // Wadah header tetap (fixed) penuh dari kiri ke kanan (z-30 di bawah sidebar z-40) agar sudut melengkung sidebar menyatu mulus
-    <header className="spct-topbar-green flex justify-between items-center h-16 pl-[104px] lg:pl-[280px] pr-6 fixed top-0 left-0 right-0 z-30">
+    // Wadah header tetap sejajar tepi kanan sidebar agar efek backdrop-blur tidak tumpang tindih
+    <header className="spct-topbar flex justify-between items-center h-16 px-6 fixed top-0 left-20 lg:left-64 right-0 z-30 transition-colors duration-200">
       {/* Bagian jejak navigasi (Breadcrumb) halaman */}
-      <nav className="flex font-mono text-sm items-center gap-1">
-        <span className="text-emerald-100/90 hover:text-white transition-colors cursor-pointer">SPCT IoT</span>
-        <span className="mx-1 text-emerald-200/60">/</span>
-        <span className="text-white font-semibold">{breadcrumb}</span>
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-text-muted shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          SPCT IoT
+        </span>
+        <ChevronRight className="w-3.5 h-3.5 text-text-muted/60 shrink-0" strokeWidth={2} aria-hidden="true" />
+        <span className="text-on-surface font-semibold tracking-tight truncate">{breadcrumb}</span>
       </nav>
 
       {/* Bagian kontrol aksi di sisi kanan bilah atas */}
-      <div className="flex items-center gap-4 md:gap-6">
-        {/* Kelompok tombol ikon interaktif */}
-        <div className="flex items-center gap-2">
-          {/* Wadah pembungkus tombol lonceng dan popover notifikasi */}
-          <div className="relative z-50" ref={notificationRef}>
-            {/* Tombol ikon lonceng notifikasi bergaya lingkaran transparan putih */}
-            <button
-              id="btn-topbar-notification"
-              onClick={() => {
-                setIsWifiOpen(false);
-                setIsNotificationOpen((prev) => !prev);
-              }}
-              title={t('topbar.notifTooltip', 'Notifikasi Sistem')}
-              className={`text-white transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full cursor-pointer relative ${
-                isNotificationOpen ? 'bg-white/30 shadow-sm' : 'bg-white/20 hover:bg-white/30'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">notifications</span>
-              {/* Lencana penanda jumlah notifikasi belum terbaca */}
-              {activeUnreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#e11d48] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-md animate-pulse">
-                  {activeUnreadCount > 9 ? '9+' : activeUnreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Komponen popover daftar notifikasi */}
-            <NotificationPopover
-              isOpen={isNotificationOpen}
-              onClose={() => setIsNotificationOpen(false)}
-              notifications={activeNotifications}
-              onMarkAllRead={handleMarkAllRead}
-              onNotificationClick={handleNotificationClick}
-            />
-          </div>
-
-          {/* Wadah pembungkus tombol ikon Wi-Fi dan popover nama jaringan yang terhubung */}
-          <div className="relative z-50" ref={wifiRef}>
-            <button
-              id="btn-topbar-wifi"
-              type="button"
-              onClick={handleToggleWifi}
-              title={t('topbar.wifiTooltip', 'Status Jaringan IoT')}
-              className={`text-white transition-all duration-200 w-9 h-9 flex items-center justify-center rounded-full cursor-pointer ${
-                isWifiOpen ? 'bg-white/30 shadow-sm' : 'bg-white/20 hover:bg-white/30'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                {wifiInfo.connected ? 'wifi' : 'wifi_off'}
+      <div className="flex items-center gap-2.5 shrink-0">
+        {/* Wadah pembungkus tombol lonceng dan popover notifikasi */}
+        <div className="relative z-50" ref={notificationRef}>
+          <button
+            id="btn-topbar-notification"
+            type="button"
+            onClick={() => {
+              setIsWifiOpen(false);
+              setIsNotificationOpen((prev) => !prev);
+            }}
+            aria-label={t('topbar.notifTooltip', 'Notifikasi Sistem')}
+            aria-expanded={isNotificationOpen}
+            title={t('topbar.notifTooltip', 'Notifikasi Sistem')}
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+              isNotificationOpen
+                ? 'bg-surface-container-high border-outline text-on-surface'
+                : 'bg-surface-container/70 border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+            }`}
+          >
+            <Bell className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />
+            {/* Lencana penanda jumlah notifikasi belum terbaca */}
+            {activeUnreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-sm">
+                {activeUnreadCount > 9 ? '9+' : activeUnreadCount}
               </span>
-            </button>
+            )}
+          </button>
 
-            {/* Popover informasi nama jaringan (SSID) yang sedang terhubung */}
-            {isWifiOpen && (
-              <div className="notification-popover animate-fadeIn absolute right-0 mt-2 w-72 rounded-2xl border border-surface-container-high bg-surface shadow-2xl overflow-hidden z-50">
-                {/* Header popover status jaringan */}
-                <div className="notification-popover-header px-4 py-3 border-b border-surface-container flex items-center gap-2">
-                  <span className={`material-symbols-outlined text-[18px] ${wifiInfo.connected ? 'text-eco-success' : 'text-alert-anomaly'}`}>
-                    {wifiInfo.connected ? 'wifi' : 'wifi_off'}
+          {/* Komponen popover daftar notifikasi */}
+          <NotificationPopover
+            isOpen={isNotificationOpen}
+            onClose={() => setIsNotificationOpen(false)}
+            notifications={activeNotifications}
+            onMarkAllRead={handleMarkAllRead}
+            onNotificationClick={handleNotificationClick}
+          />
+        </div>
+
+        {/* Wadah pembungkus tombol ikon Wi-Fi dan popover nama jaringan yang terhubung */}
+        <div className="relative z-50" ref={wifiRef}>
+          <button
+            id="btn-topbar-wifi"
+            type="button"
+            onClick={handleToggleWifi}
+            aria-label={t('topbar.wifiTooltip', 'Status Jaringan IoT')}
+            aria-expanded={isWifiOpen}
+            title={t('topbar.wifiTooltip', 'Status Jaringan IoT')}
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+              isWifiOpen
+                ? 'bg-surface-container-high border-outline text-on-surface'
+                : 'bg-surface-container/70 border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+            }`}
+          >
+            {wifiInfo.connected ? (
+              <Wifi className="w-[17px] h-[17px] text-emerald-500" strokeWidth={1.85} aria-hidden="true" />
+            ) : (
+              <WifiOff className="w-[17px] h-[17px] text-rose-500" strokeWidth={1.85} aria-hidden="true" />
+            )}
+          </button>
+
+          {/* Popover informasi nama jaringan (SSID) yang sedang terhubung */}
+          {isWifiOpen && (
+            <div className="notification-popover animate-fadeIn absolute right-0 mt-2 w-72 rounded-xl border border-outline-variant bg-surface-container-low shadow-2xl overflow-hidden z-50">
+              {/* Header popover status jaringan */}
+              <div className="notification-popover-header px-4 py-3 border-b border-outline-variant/60 flex items-center gap-2">
+                {wifiInfo.connected ? (
+                  <Wifi className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <WifiOff className="w-4 h-4 text-rose-500 shrink-0" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span className="notification-title font-semibold text-[13px] text-on-surface">
+                  {lang === 'en' ? 'Connected Network' : 'Jaringan Terhubung'}
+                </span>
+              </div>
+
+              {/* Badan popover menampilkan nama SSID, tipe, sinyal, band, dan latensi */}
+              <div className="p-3.5 flex flex-col gap-2.5">
+                <div className="rounded-lg bg-surface-container p-3 border border-outline-variant/50">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-text-muted mb-1">
+                    {lang === 'en' ? 'Network Name (SSID)' : 'Nama Jaringan (SSID)'}
                   </span>
-                  <span className="notification-title font-semibold text-sm text-on-surface">
-                    {lang === 'en' ? 'Connected Network' : 'Jaringan Terhubung'}
-                  </span>
+                  {wifiInfo.loading ? (
+                    <span className="text-xs font-mono text-text-muted animate-pulse">
+                      {lang === 'en' ? 'Detecting network…' : 'Mendeteksi jaringan…'}
+                    </span>
+                  ) : (
+                    <span className="font-mono font-semibold text-sm text-on-surface break-all">
+                      {wifiInfo.ssid || '-'}
+                    </span>
+                  )}
                 </div>
 
-                {/* Badan popover menampilkan nama SSID, tipe, sinyal, band, dan latensi */}
-                <div className="p-4 flex flex-col gap-3">
-                  <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/30">
-                    <span className="block text-[10px] font-mono uppercase tracking-wider text-text-muted mb-1">
-                      {lang === 'en' ? 'Network Name (SSID)' : 'Nama Jaringan (SSID)'}
-                    </span>
-                    {wifiInfo.loading ? (
-                      <span className="text-xs font-mono text-text-muted animate-pulse">
-                        {lang === 'en' ? 'Detecting network...' : 'Mendeteksi jaringan...'}
-                      </span>
-                    ) : (
-                      <span className="font-mono font-bold text-sm text-on-surface break-all">
-                        {wifiInfo.ssid || '-'}
-                      </span>
-                    )}
+                {/* Detail teknis ringkas: Tipe, Sinyal, Band, dan Ping */}
+                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div className="rounded-lg bg-surface-container-lowest px-2.5 py-2 border border-outline-variant/40">
+                    <span className="text-text-muted block text-[10px]">{lang === 'en' ? 'Type' : 'Tipe'}</span>
+                    <span className="text-on-surface font-semibold">{wifiInfo.type}</span>
                   </div>
-
-                  {/* Detail teknis ringkas: Tipe, Sinyal, Band, dan Ping */}
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                    <div className="rounded-lg bg-surface-container-lowest px-2.5 py-1.5 border border-outline-variant/20">
-                      <span className="text-text-muted block text-[10px]">{lang === 'en' ? 'Type' : 'Tipe'}</span>
-                      <span className="text-on-surface font-semibold">{wifiInfo.type}</span>
-                    </div>
-                    <div className="rounded-lg bg-surface-container-lowest px-2.5 py-1.5 border border-outline-variant/20">
-                      <span className="text-text-muted block text-[10px]">{lang === 'en' ? 'Signal' : 'Sinyal'}</span>
-                      <span className="text-on-surface font-semibold">{wifiInfo.signal}</span>
-                    </div>
-                    <div className="rounded-lg bg-surface-container-lowest px-2.5 py-1.5 border border-outline-variant/20">
-                      <span className="text-text-muted block text-[10px]">Band</span>
-                      <span className="text-on-surface font-semibold">{wifiInfo.band}</span>
-                    </div>
-                    <div className="rounded-lg bg-surface-container-lowest px-2.5 py-1.5 border border-outline-variant/20">
-                      <span className="text-text-muted block text-[10px]">Ping</span>
-                      <span className="text-on-surface font-semibold">{wifiInfo.pingMs != null ? `${wifiInfo.pingMs} ms` : '-'}</span>
-                    </div>
+                  <div className="rounded-lg bg-surface-container-lowest px-2.5 py-2 border border-outline-variant/40">
+                    <span className="text-text-muted block text-[10px]">{lang === 'en' ? 'Signal' : 'Sinyal'}</span>
+                    <span className="text-on-surface font-semibold">{wifiInfo.signal}</span>
+                  </div>
+                  <div className="rounded-lg bg-surface-container-lowest px-2.5 py-2 border border-outline-variant/40">
+                    <span className="text-text-muted block text-[10px]">Band</span>
+                    <span className="text-on-surface font-semibold">{wifiInfo.band}</span>
+                  </div>
+                  <div className="rounded-lg bg-surface-container-lowest px-2.5 py-2 border border-outline-variant/40">
+                    <span className="text-text-muted block text-[10px]">Ping</span>
+                    <span className="text-on-surface font-semibold">{wifiInfo.pingMs != null ? `${wifiInfo.pingMs} ms` : '-'}</span>
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </header>
