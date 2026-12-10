@@ -30,9 +30,9 @@ const API_BASE =
 
 // Konfigurasi visual lencana tingkat keparahan anomali sistem (CRITICAL, WARNING, INFO)
 const SEVERITY_CONFIG = {
-  CRITICAL: { cls: 'border-l-[3px] border-l-rose-500', badge: 'bg-rose-500/15 text-rose-400 border border-rose-500/30', dot: 'bg-rose-500', Icon: ShieldAlert },
-  WARNING: { cls: 'border-l-[3px] border-l-amber-500', badge: 'bg-amber-500/15 text-amber-400 border border-amber-500/30', dot: 'bg-amber-500', Icon: AlertTriangle },
-  INFO: { cls: 'border-l-[3px] border-l-sky-500', badge: 'bg-sky-500/15 text-sky-400 border border-sky-500/30', dot: 'bg-sky-400', Icon: Info },
+  CRITICAL: { cls: 'border-l-[3px] border-l-rose-500', badge: 'bg-rose-500/15 spct-tone-rose border border-rose-500/30', dot: 'bg-rose-500', Icon: ShieldAlert },
+  WARNING: { cls: 'border-l-[3px] border-l-amber-500', badge: 'bg-amber-500/15 spct-tone-amber border border-amber-500/30', dot: 'bg-amber-500', Icon: AlertTriangle },
+  INFO: { cls: 'border-l-[3px] border-l-sky-500', badge: 'bg-sky-500/15 spct-tone-sky border border-sky-500/30', dot: 'bg-sky-500', Icon: Info },
 };
 
 // Deklarasi fungsi komponen publik AnomalyLogsPage untuk rekam jejak insiden dan validasi lapangan
@@ -160,7 +160,7 @@ export default function AnomalyLogsPage() {
             {criticalCount > 0 && (
               <div className="inline-flex items-center gap-2 h-8 bg-rose-500/10 border border-rose-500/30 px-3 rounded-lg">
                 <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
-                <span className="text-rose-400 font-mono text-xs font-semibold tabular-nums">{criticalCount} {t('anomaly.criticalActive','Critical Aktif')}</span>
+                <span className="spct-tone-rose font-mono text-xs font-semibold tabular-nums">{criticalCount} {t('anomaly.criticalActive','Critical Aktif')}</span>
               </div>
             )}
           </div>
@@ -202,7 +202,7 @@ export default function AnomalyLogsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
                     <div className="mt-0.5 flex-shrink-0">
-                      <SevIcon className={`w-4 h-4 ${anomaly.severity === 'CRITICAL' ? 'text-rose-400' : anomaly.severity === 'WARNING' ? 'text-amber-400' : 'text-sky-400'}`} strokeWidth={2} aria-hidden="true" />
+                      <SevIcon className={`w-4 h-4 ${anomaly.severity === 'CRITICAL' ? 'spct-tone-rose' : anomaly.severity === 'WARNING' ? 'spct-tone-amber' : 'spct-tone-sky'}`} strokeWidth={2} aria-hidden="true" />
                     </div>
                     {/* Informasi detail anomali */}
                     <div className="flex-1 min-w-0">
@@ -213,12 +213,12 @@ export default function AnomalyLogsPage() {
                       </div>
                       <p className="text-sm text-on-surface mb-2.5 leading-relaxed">{translateLogDetail(anomaly.desc, lang)}</p>
                       <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-text-muted">
-                        <span>{t('anomaly.plate','Plat')}: <span className="text-sky-400 font-medium">{anomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : anomaly.plate}</span></span>
+                        <span>{t('anomaly.plate','Plat')}: <span className="spct-tone-sky font-medium">{anomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : anomaly.plate}</span></span>
                         <span>{t('anomaly.time','Waktu')}: {anomaly.time}</span>
                         {anomaly.jenisAnomali && anomaly.jenisAnomali !== '-' && (
                           <span>{t('anomaly.category','Kategori')}: <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded-md border border-outline-variant/50">{translateAnomalyCategory(anomaly.jenisAnomali, lang)}</span></span>
                         )}
-                        <span className={`inline-flex items-center gap-1 font-medium ${resolved ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        <span className={`inline-flex items-center gap-1 font-medium ${resolved ? 'spct-tone-emerald' : 'spct-tone-amber'}`}>
                           {resolved ? (
                             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                           ) : (
@@ -279,7 +279,7 @@ export default function AnomalyLogsPage() {
             <div className="px-6 py-4 border-b border-outline-variant/50 bg-surface-container-low flex justify-between items-center relative overflow-hidden">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-rose-500/10 border border-rose-500/25 flex items-center justify-center">
-                  <AlertTriangle className="w-4 h-4 text-rose-400" strokeWidth={2} aria-hidden="true" />
+                  <AlertTriangle className="w-4 h-4 spct-tone-rose" strokeWidth={2} aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-semibold text-on-surface">{t('anomaly.modalTitle', 'Acknowledge Anomaly')}</h3>
               </div>

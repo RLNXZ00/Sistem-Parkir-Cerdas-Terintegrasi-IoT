@@ -36,8 +36,8 @@ const API_BASE =
 
 // Konfigurasi lencana tampilan untuk masing-masing tingkatan peran hak akses pengguna
 const ROLE_CONFIG = {
-  rs: { label: 'Level 2 · Pengawas', className: 'bg-sky-500/10 border-sky-500/25 text-sky-400 auth-role-badge-rs' },
-  field: { label: 'Level 1 · Operator Barrier', className: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 auth-role-badge-field' }
+  rs: { label: 'Level 2 · Pengawas', className: 'bg-sky-500/10 border-sky-500/25 spct-tone-sky auth-role-badge-rs' },
+  field: { label: 'Level 1 · Operator Barrier', className: 'bg-emerald-500/10 border-emerald-500/25 spct-tone-emerald auth-role-badge-field' }
 };
 
 // Deklarasi fungsi komponen publik RegistrasiPage untuk antarmuka pendaftaran akun pengguna baru
@@ -377,7 +377,7 @@ export default function RegistrasiPage() {
                   </label>
                   {/* Indikator kecocokan kata sandi */}
                   {confirmPassword && (
-                    <span className={`font-mono text-[11px] ${password === confirmPassword ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <span className={`font-mono text-[11px] ${password === confirmPassword ? 'spct-tone-emerald' : 'spct-tone-rose'}`}>
                       {password === confirmPassword ? 'Cocok' : 'Belum cocok'}
                     </span>
                   )}
@@ -423,7 +423,7 @@ export default function RegistrasiPage() {
                 </span>
                 {/* Lencana terverifikasi jika semua kriteria sandi terpenuhi */}
                 {hasLength && hasNumber && hasSpecial && (
-                  <span className="text-[11px] font-mono text-emerald-400 auth-verified-badge inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-mono spct-tone-emerald auth-verified-badge inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                     Terverifikasi
                   </span>
@@ -431,7 +431,7 @@ export default function RegistrasiPage() {
               </div>
               {/* Tiga kriteria syarat kata sandi */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] font-mono">
-                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasLength ? 'text-emerald-400' : 'auth-subtitle'}`}>
+                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasLength ? 'spct-tone-emerald' : 'auth-subtitle'}`}>
                   {hasLength ? (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : (
@@ -439,7 +439,7 @@ export default function RegistrasiPage() {
                   )}
                   Min. 8 karakter
                 </span>
-                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasNumber ? 'text-emerald-400' : 'auth-subtitle'}`}>
+                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasNumber ? 'spct-tone-emerald' : 'auth-subtitle'}`}>
                   {hasNumber ? (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : (
@@ -447,7 +447,7 @@ export default function RegistrasiPage() {
                   )}
                   Kombinasi angka
                 </span>
-                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasSpecial ? 'text-emerald-400' : 'auth-subtitle'}`}>
+                <span className={`inline-flex items-center gap-1.5 transition-colors ${hasSpecial ? 'spct-tone-emerald' : 'auth-subtitle'}`}>
                   {hasSpecial ? (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : (
@@ -489,7 +489,7 @@ export default function RegistrasiPage() {
             <button
               type="submit"
               disabled={isLoading || success}
-              className="spct-btn-primary w-full mt-1 h-11 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#10161e] cursor-pointer"
+              className="spct-btn-primary w-full mt-1 h-11 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isLoading ? (
                 <>

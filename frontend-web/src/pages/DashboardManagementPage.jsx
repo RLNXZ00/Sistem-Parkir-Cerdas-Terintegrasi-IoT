@@ -647,7 +647,7 @@ export default function DashboardManagementPage() {
   // Hitung ulang / format persentase perbandingan Hari Ini vs Kemarin secara eksak (menghindari tanda '+' pada 0%)
   const pctHarianVal = Number(safeData.persentasePendapatan ?? 0);
   const pctHarianFormatted = `${pctHarianVal > 0 ? '+' : ''}${pctHarianVal}% vs ${lang === 'en' ? 'Yesterday' : 'Kemarin'}${pendapatanKemarinVal != null ? ` (Rp ${Number(pendapatanKemarinVal).toLocaleString('id-ID')})` : ''}`;
-  const pctTrendClass = pctHarianVal > 0 ? 'text-eco-success' : pctHarianVal < 0 ? 'text-red-400' : 'text-text-muted';
+  const pctTrendClass = pctHarianVal > 0 ? 'text-eco-success' : pctHarianVal < 0 ? 'spct-tone-rose' : 'text-text-muted';
 
   // Nilai nominal pendapatan aktif yang ditampilkan pada kartu utama sesuai filter periode aktif
   const activeRevenueDisplayVal = revenuePeriod === 'BULANAN'

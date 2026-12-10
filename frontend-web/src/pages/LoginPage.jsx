@@ -215,7 +215,7 @@ export default function LoginPage() {
                 id="btn-login"
                 type="submit"
                 disabled={isLoading}
-                className="spct-btn-primary mt-2 w-full h-11 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#10161e] cursor-pointer"
+                className="spct-btn-primary mt-2 w-full h-11 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLoading ? (
                   <>

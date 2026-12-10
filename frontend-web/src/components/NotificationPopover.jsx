@@ -146,7 +146,7 @@ export default function NotificationPopover({
           </h3>
           {/* Lencana angka belum dibaca */}
           {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 spct-tone-emerald border border-emerald-500/25 shrink-0">
               {unreadCount} {t('notification.new', 'Baru')}
             </span>
           )}
@@ -157,7 +157,7 @@ export default function NotificationPopover({
           <button
             type="button"
             onClick={onMarkAllRead}
-            className="text-[11px] font-medium text-emerald-400 hover:underline transition-colors cursor-pointer flex items-center gap-1 shrink-0 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            className="text-[11px] font-medium spct-tone-emerald hover:underline transition-colors cursor-pointer flex items-center gap-1 shrink-0 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('notification.markAllRead', 'Tandai semua telah dibaca')}
           >
             <CheckCheck className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -174,7 +174,7 @@ export default function NotificationPopover({
           onClick={() => setActiveFilter('ALL')}
           className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
             isManager || activeFilter === 'ALL'
-              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 notification-filter-active'
+              ? 'bg-emerald-500/15 spct-tone-emerald border border-emerald-500/30 notification-filter-active'
               : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
           }`}
         >
@@ -190,11 +190,11 @@ export default function NotificationPopover({
               onClick={() => setActiveFilter('ENTRY')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                 activeFilter === 'ENTRY'
-                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30 notification-filter-active'
+                  ? 'bg-sky-500/15 spct-tone-sky border border-sky-500/30 notification-filter-active'
                   : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-500" aria-hidden="true" />
               {t('notification.entry', 'Kendaraan Masuk')}
             </button>
 
@@ -204,7 +204,7 @@ export default function NotificationPopover({
               onClick={() => setActiveFilter('ANOMALY')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 ${
                 activeFilter === 'ANOMALY'
-                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30 notification-filter-active-anomaly'
+                  ? 'bg-rose-500/15 spct-tone-rose border border-rose-500/30 notification-filter-active-anomaly'
                   : 'text-text-muted hover:text-on-surface hover:bg-surface-container-high notification-filter-inactive'
               }`}
             >
@@ -298,8 +298,8 @@ export default function NotificationPopover({
               <div
                 key={item.id}
                 onClick={() => handleItemClick(item)}
-                className={`p-3.5 flex items-start gap-3 hover:bg-[#1c2430] transition-colors cursor-pointer group notification-item ${
-                  !item.isRead ? 'bg-[#18212b]/60 notification-item-unread' : ''
+                className={`p-3.5 flex items-start gap-3 hover:bg-surface-container transition-colors cursor-pointer group notification-item ${
+                  !item.isRead ? 'bg-surface-container/60 notification-item-unread' : ''
                 }`}
               >
                 {/* Ikon kategori atau tipe berkas notifikasi */}
@@ -313,7 +313,7 @@ export default function NotificationPopover({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-0.5">
                     {/* Judul notifikasi */}
-                    <span className="text-xs font-semibold text-on-surface truncate notification-item-title group-hover:text-emerald-400 transition-colors">
+                    <span className="text-xs font-semibold text-on-surface truncate notification-item-title group-hover:text-emerald-500 transition-colors">
                       {displayTitle}
                     </span>
                     {/* Titik penanda item belum dibaca */}
@@ -334,14 +334,14 @@ export default function NotificationPopover({
                       <span
                         className={`px-1.5 py-0.5 rounded font-semibold border ${
                           item.format === 'XLSX'
-                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                            : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                            ? 'bg-emerald-500/15 border-emerald-500/30 spct-tone-emerald'
+                            : 'bg-rose-500/15 border-rose-500/30 spct-tone-rose'
                         }`}
                       >
                         {item.fileBadge}
                       </span>
                     ) : item.slotId ? (
-                      <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant text-sky-400 notification-item-slot">
+                      <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant spct-tone-sky notification-item-slot">
                         Slot: {item.slotId}
                       </span>
                     ) : null}
@@ -367,7 +367,7 @@ export default function NotificationPopover({
               navigate('/anomaly-logs');
               onClose();
             }}
-            className="text-rose-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60"
+            className="spct-tone-rose hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60"
           >
             <span>{t('notification.anomalyLogs', 'Log Anomali')}</span>
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -382,7 +382,7 @@ export default function NotificationPopover({
               navigate('/reports');
               onClose();
             }}
-            className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            className="spct-tone-emerald hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('topbar.reports', 'Laporan Analitik')}
           >
             <span>{t('notification.reports', 'Laporan Analitik')}</span>
@@ -395,7 +395,7 @@ export default function NotificationPopover({
               navigate('/gate-live');
               onClose();
             }}
-            className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            className="spct-tone-emerald hover:underline flex items-center gap-1 cursor-pointer rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             title={t('nav.gateLive', 'Gate Live OCR Feed')}
           >
             <span>{t('notification.gateLive', 'Gate Live OCR')}</span>
