@@ -695,6 +695,16 @@ public class IotDioramaService
                 this.pendingExitSession = buatEmptyPendingExit();
                 kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
                 kirimOledSementara(gate, platResmi, "GRATIS - KELUAR", "HATI-HATI DI JALAN", 6000);
+                // Beri jeda singkat lalu paksa sinkronisasi LED agar lampu HIJAU langsung mati setelah bebas tarif
+                try
+                {
+                    Thread.sleep(60);
+                }
+                catch (InterruptedException ie)
+                {
+                    Thread.currentThread().interrupt();
+                }
+                lastPublishedLedsSignature = "";
                 sinkronkanAutoFullDiorama();
                 sinkronkanLedDanOledKeEsp32();
                 sinkronkanStatusStabilDariDb();
@@ -790,10 +800,19 @@ public class IotDioramaService
 
         if ("SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
         {
-            // Tutup sesi pending exit, buka palang servo keluar, dan bersihkan filler auto-full jika terbuka
+            // Tutup sesi pending exit, buka palang servo keluar, dan matikan LED HIJAU slot setelah pembayaran lunas
             this.pendingExitSession = buatEmptyPendingExit();
             kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
             kirimOledSementara(gate, platNomor, "LUNAS - HATI2", "SILAKAN KELUAR", 6000);
+            try
+            {
+                Thread.sleep(60);
+            }
+            catch (InterruptedException ie)
+            {
+                Thread.currentThread().interrupt();
+            }
+            lastPublishedLedsSignature = "";
             sinkronkanAutoFullDiorama();
             sinkronkanLedDanOledKeEsp32();
             sinkronkanStatusStabilDariDb();
