@@ -389,8 +389,18 @@ public class IotDioramaService
             // Jika pesan berasal dari topik event instan (tekan tombol fisik gerbang)
             else if (topic.equals(base + "/event"))
             {
-                // Jalankan pemrosesan tombol fisik secara asinkron di worker thread agar MQTT thread bebas hambatan
-                eventExecutor.submit(() -> prosesEventTombolFisik(json));
+                // Jalankan pemrosesan tombol fisik secara asinkron dengan logging error agar kegagalan tidak pernah tertelan diam-diam
+                eventExecutor.submit(() -> {
+                    try
+                    {
+                        prosesEventTombolFisik(json);
+                    }
+                    catch (Throwable t)
+                    {
+                        System.err.println("[IOT-EVENT ERROR] Gagal memproses event tombol fisik: " + t.getMessage());
+                        t.printStackTrace();
+                    }
+                });
             }
         }
         catch (Exception ex)
@@ -711,7 +721,7 @@ public class IotDioramaService
             }
             else
             {
-                simpanStatusScanKeluar(gate, jenis.name(), false, hasilGratis.getPesanKeterangan());
+                simpanStatusScanKeluar(gate, jenis.name(), false, hasilGratis.getPesan());
             }
             return;
         }
