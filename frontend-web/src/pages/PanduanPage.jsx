@@ -15,13 +15,13 @@ export default function PanduanPage() {
   const [activeCategory, setActiveCategory] = useState('ALL');
   // Inisialisasi state searchQuery bertipe string untuk kata kunci pencarian prosedur
   const [searchQuery, setSearchQuery] = useState('');
-  // Inisialisasi state expandedId bertipe string dengan nilai default 'PK-UC001' untuk akordion yang terbuka awal
-  const [expandedId, setExpandedId] = useState('PK-UC001');
+  // Inisialisasi state expandedId bertipe string dengan nilai default 'SOP-01' untuk akordion yang terbuka awal
+  const [expandedId, setExpandedId] = useState('SOP-01');
 
-  // Basis data Narasi Use Case dari dokumen Blueprint RPL (Tahap_V_SistemParkirCerdas.pdf) dengan dukungan dwibahasa ID/EN
+  // Basis data dokumen standar operasional prosedur SPCT dengan dukungan dwibahasa ID/EN
   const panduanList = [
     {
-      id: 'PK-UC001',
+      id: 'SOP-01',
       title: lang === 'id' ? 'Mendeteksi Plat & Klasifikasi Kendaraan' : 'License Plate Recognition & Vehicle Classification',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Alur Gerbang Masuk' : 'Entry Gate Flow',
@@ -35,7 +35,7 @@ export default function PanduanPage() {
         { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menekan tombol hijau pada terminal kios masuk.' : 'Presses the green button on the entry kiosk terminal.' },
         { no: '3', actor: lang === 'id' ? 'Kamera ANPR' : 'ANPR Camera', text: lang === 'id' ? 'Menangkap citra plat nomor resolusi tinggi secara otomatis.' : 'Automatically captures high-resolution license plate imagery.' },
         { no: '4', actor: lang === 'id' ? 'AI YOLOv11' : 'YOLOv11 AI', text: lang === 'id' ? 'Mengekstrak karakter string plat dan memvalidasi kejelasan nomor (< 3 detik).' : 'Extracts plate characters and validates legibility (< 3 seconds).' },
-        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat timestamp masuk dan memanggil alokasi slot kosong (PK-UC002).' : 'Logs entry timestamp and triggers smart slot allocation (PK-UC002).' }
+        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat timestamp masuk dan memanggil modul alokasi slot kosong.' : 'Logs entry timestamp and triggers smart slot allocation.' }
       ],
       troubleshooting: lang === 'id'
         ? 'Jika plat kotor atau tidak terbaca, layar terminal meminta pengendara memajukan kendaraan sedikit atau menekan tombol panggil bantuan ke petugas pos.'
@@ -45,7 +45,7 @@ export default function PanduanPage() {
         : 'Drivers must choose the appropriate lane (Car vs Motorcycle) to ensure accurate slot allocation.'
     },
     {
-      id: 'PK-UC002',
+      id: 'SOP-02',
       title: lang === 'id' ? 'Mencari & Mengalokasikan Slot Parkir Cerdas' : 'Intelligent Parking Slot Search & Allocation',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Alokasi Algoritma' : 'Allocation Algorithm',
@@ -58,7 +58,7 @@ export default function PanduanPage() {
         { no: '1', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Memeriksa ketersediaan slot parkir multi-lantai secara real-time.' : 'Checks real-time multi-floor parking slot availability.' },
         { no: '2', actor: lang === 'id' ? 'Algoritma Graf A*' : 'A* Graph Algorithm', text: lang === 'id' ? 'Memilih slot kosong terdekat dengan pintu akses basement.' : 'Selects the closest available slot to the basement entrance.' },
         { no: '3', actor: 'Database', text: lang === 'id' ? 'Mengubah status slot terpilih menjadi DIPESAN agar tidak diserobot pengendara lain.' : 'Marks the selected slot as RESERVED to prevent double allocation.' },
-        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Mengarahkan pengendara ke halaman denah navigasi visual (PK-UC003).' : 'Directs the driver to the visual route guidance map (PK-UC003).' },
+        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Mengarahkan pengendara ke halaman denah navigasi visual.' : 'Directs the driver to the visual route guidance map.' },
         { no: '5', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Membuka palang pintu gerbang masuk secara otomatis.' : 'Automatically opens the entry barrier gate.' }
       ],
       troubleshooting: lang === 'id'
@@ -69,7 +69,7 @@ export default function PanduanPage() {
         : 'RESERVED slots have a travel grace period before expiring.'
     },
     {
-      id: 'PK-UC003',
+      id: 'SOP-03',
       title: lang === 'id' ? 'Menampilkan Panduan Rute Denah Visual' : 'Visual Route Map Guidance Display',
       category: 'NAVIGATION',
       badge: lang === 'id' ? 'Navigasi Kiosk' : 'Kiosk Navigation',
@@ -91,7 +91,7 @@ export default function PanduanPage() {
         : 'SPCT operates 100% paperless, eliminating conventional thermal paper tickets.'
     },
     {
-      id: 'PK-UC004',
+      id: 'SOP-04',
       title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
@@ -107,14 +107,14 @@ export default function PanduanPage() {
         { no: '4', actor: lang === 'id' ? 'Kalkulator Eco' : 'Eco Calculator', text: lang === 'id' ? 'Mencatat waktuTibaSlot dan menghitung menitDihemat untuk kalkulasi reduksi polusi CO₂.' : 'Records arrival time and computes minutes saved for CO₂ pollution reduction.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika sensor mendeteksi objek namun tidak ada kendaraan yang terdaftar (penyerobotan), sistem otomatis mencatat peringatan anomali (PK-UC005).'
-        : 'If an unallocated vehicle occupies a slot, the system automatically logs an anomaly alert (PK-UC005).',
+        ? 'Jika sensor mendeteksi objek namun tidak ada kendaraan yang terdaftar (penyerobotan), sistem otomatis mencatat peringatan anomali.'
+        : 'If an unallocated vehicle occupies a slot, the system automatically logs an anomaly alert.',
       businessRules: lang === 'id'
         ? 'Filter debounce 4 detik diterapkan agar orang yang lewat atau berdiri sesaat tidak menyebabkan perubahan status slot.'
         : 'A 4-second debounce filter prevents passing pedestrians from triggering false slot occupancy.'
     },
     {
-      id: 'PK-UC005',
+      id: 'SOP-05',
       title: lang === 'id' ? 'Deteksi Anomali & Peringatan Salah Parkir' : 'Anomaly Detection & Misplacement Alert',
       category: 'OPS',
       badge: lang === 'id' ? 'Operasional Lapangan' : 'Field Operations',
@@ -137,7 +137,7 @@ export default function PanduanPage() {
         : 'All CRITICAL anomalies must be resolved before daily operational shift closure.'
     },
     {
-      id: 'PK-UC006',
+      id: 'SOP-06',
       title: lang === 'id' ? 'Menghitung Durasi & Tarif Parkir Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
       category: 'EXIT',
       badge: lang === 'id' ? 'Alur Gerbang Keluar' : 'Exit Gate Flow',
@@ -151,7 +151,7 @@ export default function PanduanPage() {
         { no: '2', actor: lang === 'id' ? 'Kamera Keluar' : 'Exit Camera', text: lang === 'id' ? 'Memindai plat nomor dan mencocokkan dengan transaksi parkir aktif di database.' : 'Scans plate and matches the active parking transaction in the database.' },
         { no: '3', actor: lang === 'id' ? 'Sistem Tagihan' : 'Billing Engine', text: lang === 'id' ? 'Menghitung durasiTotalMenit = waktuKeluar - waktuMasuk.' : 'Computes total duration minutes = exitTime - entryTime.' },
         { no: '4', actor: lang === 'id' ? 'Aturan Bisnis' : 'Business Rules', text: lang === 'id' ? 'Jika durasi ≤ 10 menit (Grace Period Drop-Off), tagihan otomatis Rp 0 (LUNAS).' : 'If duration ≤ 10 minutes (Grace Period), fee is Rp 0 (FREE).' },
-        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian waktu parkir dan QRIS pembayaran digital (PK-UC007).' : 'Displays duration breakdown and dynamic QRIS checkout (PK-UC007).' }
+        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian waktu parkir dan QRIS pembayaran digital.' : 'Displays duration breakdown and dynamic QRIS checkout.' }
       ],
       troubleshooting: lang === 'id'
         ? 'Jika data transaksi masuk tidak ditemukan karena OCR gerbang masuk sebelumnya bermasalah, sistem memanggil petugas pos keluar.'
@@ -161,7 +161,7 @@ export default function PanduanPage() {
         : 'Official tariff applies: ≤ 10m Rp 0, ≤ 8h flat Rp 5,000, hours 9–12 +Rp 2,000/hr, > 12h capped at Rp 10,000.'
     },
     {
-      id: 'PK-UC007',
+      id: 'SOP-07',
       title: lang === 'id' ? 'Proses Pembayaran Nirkontak (Cashless Gateway)' : 'Contactless Cashless Payment Processing',
       category: 'EXIT',
       badge: lang === 'id' ? 'Pembayaran Digital' : 'Digital Payment',
@@ -184,7 +184,7 @@ export default function PanduanPage() {
         : 'Automated gates are strictly cashless to prevent exit lane bottlenecks.'
     },
     {
-      id: 'PK-UC008',
+      id: 'SOP-08',
       title: lang === 'id' ? 'Pembukaan Palang Gerbang Keluar Otomatis' : 'Automated Exit Barrier Gate Opening',
       category: 'EXIT',
       badge: lang === 'id' ? 'Otomasi Palang' : 'Barrier Automation',
@@ -207,7 +207,7 @@ export default function PanduanPage() {
         : 'The exit barrier will remain closed until transaction settlement is recorded.'
     },
     {
-      id: 'PK-UC009',
+      id: 'SOP-09',
       title: lang === 'id' ? 'Pemantauan Kondisi Real-Time (Command Center)' : 'Real-Time Operations Monitoring (Command Center)',
       category: 'OPS',
       badge: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer',
@@ -230,7 +230,7 @@ export default function PanduanPage() {
         : 'Field officers only access tactical operational views; financial analytics are restricted to management.'
     },
     {
-      id: 'PK-UC010',
+      id: 'SOP-10',
       title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Business Analytics & Official Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'Hospital Management',
@@ -254,7 +254,7 @@ export default function PanduanPage() {
     }
   ];
 
-  // Memfilter daftar use case berdasarkan kategori yang aktif dan kata kunci pencarian
+  // Memfilter daftar prosedur berdasarkan kategori yang aktif dan kata kunci pencarian
   const filteredList = panduanList.filter((item) => {
     // Evaluasi kecocokan kategori tab
     const matchesCategory =
@@ -289,15 +289,15 @@ export default function PanduanPage() {
               {t('guide.title', 'Panduan Pengoperasian Sistem (SOP)')}
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
-              {t('guide.subtitle', 'Dokumentasi resmi alur operasional Sistem Parkir Cerdas Terintegrasi IoT berdasarkan Narasi Use Case PK-UC001 s.d. PK-UC010.')}
+              {t('guide.subtitle', 'Dokumentasi resmi alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.')}
             </p>
           </div>
 
-          {/* Lencana penanda standar dokumen Blueprint Tahap V */}
+          {/* Lencana penanda standar dokumen SOP */}
           <div className="inline-flex items-center gap-2 h-9 bg-surface-container px-3.5 rounded-lg border border-outline-variant/50 shrink-0">
             <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
             <span className="font-mono text-xs font-medium text-on-surface-variant">
-              {t('guide.docStdValue', 'RPL Tahap V (BluePrint)')}
+              {t('guide.docStdValue', 'SOP Resmi SPCT IoT')}
             </span>
           </div>
         </div>
@@ -307,7 +307,7 @@ export default function PanduanPage() {
           {/* Tab penyaring kelompok alur */}
           <div className="flex flex-wrap gap-1 w-full md:w-auto">
             {[
-              { id: 'ALL', label: t('guide.catAll', 'Semua Use Case (10)'), Icon: ListChecks },
+              { id: 'ALL', label: t('guide.catAll', 'Semua Prosedur (10)'), Icon: ListChecks },
               { id: 'ENTRY', label: t('guide.catEntry', 'Gerbang Masuk'), Icon: LogIn },
               { id: 'EXIT', label: t('guide.catExit', 'Gerbang Keluar'), Icon: LogOut },
               { id: 'OPS', label: t('guide.catOps', 'Operasional Lapangan & IoT'), Icon: Radio },
@@ -339,7 +339,7 @@ export default function PanduanPage() {
             </span>
             <input
               type="text"
-              placeholder={t('guide.searchPlaceholder', 'Cari use case atau kata kunci...')}
+              placeholder={t('guide.searchPlaceholder', 'Cari prosedur atau kata kunci...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-surface-container-lowest border border-outline rounded-lg pl-9 pr-3 py-1.5 text-xs text-on-surface font-mono outline-none focus:border-primary"
@@ -404,7 +404,7 @@ export default function PanduanPage() {
                     <div>
                       <h3 className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-3 flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-eco-success text-[18px]">format_list_numbered</span>
-                        {t('guide.stepsLabel', 'Alur Langkah Standar (Typical Course of Events):')}
+                        {t('guide.stepsLabel', 'Alur Prosedur Standar:')}
                       </h3>
                       <div className="grid grid-cols-1 gap-2">
                         {item.steps.map((step) => (
@@ -459,7 +459,7 @@ export default function PanduanPage() {
           {filteredList.length === 0 && (
             <div className="p-12 text-center bg-surface-container-low rounded-2xl border border-surface-container">
               <span className="material-symbols-outlined text-[48px] text-text-muted mb-2 block">search_off</span>
-              <p className="text-sm font-mono text-on-surface-variant">{t('guide.emptySearch', 'Tidak ada use case yang cocok dengan kata kunci "{query}".', { query: searchQuery })}</p>
+              <p className="text-sm font-mono text-on-surface-variant">{t('guide.emptySearch', 'Tidak ada prosedur yang cocok dengan kata kunci "{query}".', { query: searchQuery })}</p>
             </div>
           )}
         </div>

@@ -48,7 +48,7 @@ export default function ReportsPage() {
   // Mengambil fungsi penyegar riwayat notifikasi ekspor laporan manajer dari NotificationContext
   const { refreshManagerNotifications } = useNotification();
 
-  // Daftar opsi jenis laporan resmi sesuai modul PK-UC010
+  // Daftar opsi jenis laporan resmi modul pelaporan
   const REPORT_TYPES = [
     { value: 'finansial', label: t('reports.typeFinancial', 'Laporan Finansial') }, // Laporan transaksi dan pendapatan
     { value: 'operasional', label: t('reports.typeOperational', 'Laporan Operasional & Okupansi') }, // Laporan log telemetri dan anomali
@@ -89,7 +89,7 @@ export default function ReportsPage() {
   // Inisialisasi state loadingAudit bertipe boolean untuk pemantauan data audit trail
   const [loadingAudit, setLoadingAudit] = useState(false);
 
-  // Deklarasi fungsi asinkron fetchAuditLogs untuk mengambil riwayat penarikan dokumen (Audit Trail PK-UC010)
+  // Deklarasi fungsi asinkron fetchAuditLogs untuk mengambil riwayat penarikan dokumen (Audit Trail)
   const fetchAuditLogs = async () => {
     try {
       // Mengaktifkan status loading audit
@@ -307,12 +307,12 @@ export default function ReportsPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('reports.title', 'Operational Reports')}</h1>
-            <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'MANAJEMEN // DATA HISTORIS & ANALITIK RESMI (PK-UC010)')}</p>
+            <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'Penyusunan laporan berkala, pratinjau data, serta ekspor PDF resmi dan Excel.')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span>{lang === 'en' ? 'PK-UC010 · Audit Ready' : 'PK-UC010 · Siap Ekspor'}</span>
+              <span>{lang === 'en' ? 'Audit Ready' : 'Siap Ekspor'}</span>
             </span>
           </div>
         </div>
@@ -450,7 +450,7 @@ export default function ReportsPage() {
                   <button
                     onClick={handleExportPdf}
                     disabled={downloadingPdf}
-                    title={lang === 'en' ? 'Download Official PDF Report with Header, KPI Summary, and Sign-off Sheet (PK-UC010)' : 'Unduh Dokumen PDF Resmi ber-kop surat, ringkasan KPI, dan lembar pengesahan (PK-UC010)'}
+                    title={lang === 'en' ? 'Download Official PDF Report with Header, KPI Summary, and Sign-off Sheet' : 'Unduh Dokumen PDF Resmi ber-kop surat, ringkasan KPI, dan lembar pengesahan'}
                     className="spct-btn-outline-rose inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingPdf ? (
@@ -470,7 +470,7 @@ export default function ReportsPage() {
                   <button
                     onClick={handleExportXlsx}
                     disabled={downloadingXlsx}
-                    title={lang === 'en' ? 'Download Official Excel XLSX Spreadsheet Report (PK-UC010)' : 'Unduh Dokumen Spreadsheet Resmi Excel XLSX (PK-UC010)'}
+                    title={lang === 'en' ? 'Download Official Excel XLSX Spreadsheet Report' : 'Unduh Dokumen Spreadsheet Resmi Excel XLSX'}
                     className="spct-btn-outline-emerald inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingXlsx ? (
@@ -748,7 +748,7 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {/* Bagian Riwayat Unduhan Dokumen (Audit Trail PK-UC010 Langkah 19–20) */}
+        {/* Bagian Riwayat Unduhan Dokumen (Audit Trail) */}
         <div className="dashboard-card rounded-xl p-5 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
             <div className="flex items-center gap-3">
@@ -758,7 +758,7 @@ export default function ReportsPage() {
               <div>
                 <h3 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.auditTitle', 'Riwayat Unduhan Dokumen (Audit Trail)')}</h3>
                 <p className="text-xs font-mono text-text-muted mt-0.5">
-                  {t('reports.auditSubtitle', 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI (PK-UC010 LANGKAH 19–20)')}
+                  {t('reports.auditSubtitle', 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI')}
                 </p>
               </div>
             </div>

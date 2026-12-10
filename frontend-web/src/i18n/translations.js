@@ -278,7 +278,7 @@ export const translations = {
     'reports.tabOperational': 'Operasional', // Sub-tab tabel operasional
     'reports.tabEnvironmental': 'Lingkungan', // Sub-tab tabel lingkungan
     'reports.auditTitle': 'Riwayat Unduhan Dokumen (Audit Trail)', // Judul kartu audit trail
-    'reports.auditSubtitle': 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI (PK-UC010 LANGKAH 19–20)', // Subjudul kartu audit trail
+    'reports.auditSubtitle': 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI', // Subjudul kartu audit trail
     'reports.refreshAudit': 'Segarkan Audit', // Tombol segarkan audit
     'reports.loadingAudit': 'Memuat log audit unduhan...', // Loading audit trail
     'reports.noAudit': 'Belum ada riwayat dokumen yang diunduh pada sistem ini.', // Kosong audit trail
@@ -301,20 +301,20 @@ export const translations = {
 
     // Frasa halaman Panduan Sistem & SOP (PanduanPage)
     'guide.title': 'Panduan Pengoperasian Sistem (SOP)', // Judul utama halaman panduan
-    'guide.subtitle': 'Dokumentasi resmi alur operasional Sistem Parkir Cerdas Terintegrasi IoT berdasarkan Narasi Use Case PK-UC001 s.d. PK-UC010.', // Subjudul dokumentasi SOP
+    'guide.subtitle': 'Dokumentasi resmi alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.', // Subjudul dokumentasi SOP
     'guide.docStdLabel': 'Standar Dokumen', // Label standar dokumen
-    'guide.docStdValue': 'RPL Tahap V (BluePrint)', // Nilai versi standar dokumen
-    'guide.catAll': 'Semua Use Case (10)', // Tab filter seluruh use case
+    'guide.docStdValue': 'SOP Resmi SPCT IoT', // Nilai versi standar dokumen
+    'guide.catAll': 'Semua Prosedur (10)', // Tab filter seluruh prosedur
     'guide.catEntry': 'Gerbang Masuk', // Tab filter gerbang masuk
     'guide.catExit': 'Gerbang Keluar', // Tab filter gerbang keluar
     'guide.catOps': 'Operasional Lapangan & IoT', // Tab filter operasional IoT
     'guide.catMgmt': 'Manajemen & Analitik', // Tab filter manajemen & analitik
-    'guide.searchPlaceholder': 'Cari use case atau kata kunci...', // Placeholder input pencarian SOP
+    'guide.searchPlaceholder': 'Cari prosedur atau kata kunci...', // Placeholder input pencarian SOP
     'guide.actorsLabel': 'Aktor yang Terlibat:', // Label aktor terlibat
-    'guide.stepsLabel': 'Alur Langkah Standar (Typical Course of Events):', // Label langkah standar
+    'guide.stepsLabel': 'Alur Prosedur Standar:', // Label langkah standar
     'guide.troubleshootingLabel': 'Solusi Kendala & Alur Alternatif:', // Label troubleshooting
     'guide.businessRulesLabel': 'Aturan Bisnis & Kepatuhan:', // Label aturan bisnis
-    'guide.emptySearch': 'Tidak ada use case yang cocok dengan kata kunci "{query}".', // Pesan hasil pencarian kosong
+    'guide.emptySearch': 'Tidak ada prosedur yang cocok dengan kata kunci "{query}".', // Pesan hasil pencarian kosong
 
     // Frasa Umum Global (Common)
     'common.close': 'Tutup', // Tombol penutup dialog modal
@@ -606,7 +606,7 @@ export const translations = {
     'reports.tabOperational': 'Operational', // Sub-tab operational
     'reports.tabEnvironmental': 'Environmental', // Sub-tab environmental
     'reports.auditTitle': 'Document Download History (Audit Trail)', // Audit trail card title
-    'reports.auditSubtitle': 'SECURITY LOG // OFFICIAL DOCUMENT EXPORT TRAIL (PK-UC010 STEP 19–20)', // Audit trail subtitle
+    'reports.auditSubtitle': 'SECURITY LOG // OFFICIAL DOCUMENT EXPORT AUDIT TRAIL', // Audit trail subtitle
     'reports.refreshAudit': 'Refresh Audit', // Refresh audit button
     'reports.loadingAudit': 'Loading download audit logs...', // Audit loading state
     'reports.noAudit': 'No document download history recorded yet.', // Empty audit state
@@ -629,20 +629,20 @@ export const translations = {
 
     // System Guide & SOP (PanduanPage) labels
     'guide.title': 'System Operating Guide (SOP)', // Main guide page title
-    'guide.subtitle': 'Official operational workflow documentation for the IoT Integrated Smart Parking System based on Use Cases PK-UC001 through PK-UC010.', // Guide subtitle
+    'guide.subtitle': 'Official operational workflow and standard operating procedures for the IoT Integrated Smart Parking System.', // Guide subtitle
     'guide.docStdLabel': 'Document Standard', // Document standard badge label
-    'guide.docStdValue': 'SDLC Phase V (BluePrint)', // Document standard badge value
-    'guide.catAll': 'All Use Cases (10)', // All use cases filter tab
+    'guide.docStdValue': 'SPCT Official SOP', // Document standard badge value
+    'guide.catAll': 'All Procedures (10)', // All procedures filter tab
     'guide.catEntry': 'Entry Gate', // Entry gate filter tab
     'guide.catExit': 'Exit Gate', // Exit gate filter tab
     'guide.catOps': 'Field Ops & IoT', // Field operations filter tab
     'guide.catMgmt': 'Management & Analytics', // Management filter tab
-    'guide.searchPlaceholder': 'Search use case or keyword...', // Search placeholder
+    'guide.searchPlaceholder': 'Search procedure or keyword...', // Search placeholder
     'guide.actorsLabel': 'Actors Involved:', // Actors label
-    'guide.stepsLabel': 'Standard Workflow Steps (Typical Course of Events):', // Steps section header
+    'guide.stepsLabel': 'Standard Operating Steps:', // Steps section header
     'guide.troubleshootingLabel': 'Troubleshooting & Alternative Flows:', // Troubleshooting header
     'guide.businessRulesLabel': 'Business Rules & Compliance:', // Business rules header
-    'guide.emptySearch': 'No use cases match the keyword "{query}".', // Empty search state
+    'guide.emptySearch': 'No procedures match the keyword "{query}".', // Empty search state
 
     // Global Common labels
     'common.close': 'Close', // Close dialog button
