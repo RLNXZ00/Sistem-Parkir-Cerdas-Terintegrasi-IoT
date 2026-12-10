@@ -1,5 +1,7 @@
 // Import hook React untuk manajemen state, siklus hidup polling, dan referensi status sebelumnya
 import { useEffect, useRef, useState } from 'react';
+// Import ikon vektor SVG untuk kondisi fallback kamera siaga
+import { BikeIcon, CarIcon, VideoOffIcon } from './KioskIcons';
 
 // Helper normalisasi alamat URL Edge ALPR Microservice
 function normalizeBaseUrl(rawUrl) {
@@ -178,8 +180,8 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
           }`}
         />
         {/* Lencana ringkas penanda kamera telah memotret dan sedang menganalisis plat */}
-        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-950/85 border border-white/15 backdrop-blur-sm flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-white shadow-lg">
-          <span className={`w-2 h-2 rounded-full animate-pulse ${isRose ? 'bg-rose-400' : 'bg-emerald-400'}`} />
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-lg bg-[#090d11]/90 border border-white/15 backdrop-blur-sm flex items-center gap-2 text-[11px] font-mono font-semibold tracking-wide text-white">
+          <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isRose ? 'bg-rose-400' : 'bg-emerald-400'}`} />
           <span>Memotret &amp; Membaca Plat...</span>
         </div>
       </div>
@@ -201,14 +203,18 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
     );
   }
 
-  const iconColor = accent === 'rose' ? 'text-rose-400/80' : 'text-emerald-400/80';
+  const iconColor = accent === 'rose' ? 'text-rose-400/85' : 'text-emerald-400/85';
 
   return (
     <div className="relative z-10 flex flex-col items-center gap-2 px-5 text-center">
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center border bg-white/[0.04] border-white/10">
-        <span className={`material-symbols-outlined text-[36px] ${iconColor}`}>
-          {alprState.checked ? 'videocam_off' : (isMotor ? 'two_wheeler' : 'directions_car')}
-        </span>
+      <div className="w-14 h-14 rounded-xl flex items-center justify-center border bg-white/[0.03] border-white/[0.09]">
+        {alprState.checked ? (
+          <VideoOffIcon className={`w-7 h-7 ${iconColor}`} />
+        ) : isMotor ? (
+          <BikeIcon className={`w-7 h-7 ${iconColor}`} />
+        ) : (
+          <CarIcon className={`w-7 h-7 ${iconColor}`} />
+        )}
       </div>
       <span className="text-xs font-medium text-slate-300 mt-1">
         {!alprState.checked

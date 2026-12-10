@@ -12,6 +12,28 @@ import AlprLiveFeed from '../components/AlprLiveFeed';
 import IotModeBanner from '../components/IotModeBanner';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
+// Import ikon vektor SVG modern standar Figma
+import {
+  AlertTriangleIcon,
+  BanknoteIcon,
+  BikeIcon,
+  CameraScanIcon,
+  CarIcon,
+  CheckCircleIcon,
+  ContactlessIcon,
+  CreditCardIcon,
+  LoaderIcon,
+  NetworkIcon,
+  QrCodeIcon,
+  QueueListIcon,
+  ReceiptIcon,
+  RefreshIcon,
+  SlidersIcon,
+  SwapIcon,
+  VideoIcon,
+  WalletIcon,
+  XIcon,
+} from '../components/KioskIcons';
 
 // Fungsi pembantu buildQrisMatrix untuk menghasilkan pola matriks QR Code 21x21 deterministik dari data transaksi
 function buildQrisMatrix(seedText) {
@@ -797,53 +819,50 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   return (
     <div className="min-h-screen w-screen flex flex-col relative overflow-hidden text-slate-100 select-none">
       {/* Cahaya latar ambient halus bertema rose-coral untuk gerbang keluar */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute -top-32 left-1/4 w-[480px] h-[480px] rounded-full bg-rose-500/[0.09] blur-[120px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[480px] h-[480px] rounded-full bg-amber-500/[0.06] blur-[120px]" />
-      </div>
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-10%,rgba(244,63,94,0.06),transparent_70%)]" />
 
-      {/* Header navigasi modern dengan struktur identik gerbang masuk */}
-      <header className="kiosk-header relative z-20 w-full px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5 pr-3 border-r border-white/10">
+      {/* Header navigasi arsitektural konsisten dengan gerbang masuk (tinggi h-9 rounded-lg) */}
+      <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2.5 pr-3.5 border-r border-white/10">
             <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
             <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-sm font-bold tracking-tight text-white">Smart Parking</span>
-              <span className="text-[10px] font-medium text-rose-400 tracking-wider uppercase">Gerbang Keluar</span>
+              <span className="text-sm font-semibold tracking-tight text-white">Smart Parking</span>
+              <span className="text-[10px] font-mono font-medium text-rose-400 tracking-wider uppercase">Gerbang Keluar</span>
             </div>
           </div>
 
           {/* Toggle Pilihan Mode Keluar: Kamera ALPR Laptop vs Antrean FIFO Virtual */}
-          <div className="kiosk-pill flex items-center p-1 rounded-full text-xs">
+          <div className="kiosk-pill h-9 inline-flex items-center gap-1 p-1 rounded-lg text-xs">
             <button
               type="button"
               onClick={() => toggleScanMode('ALPR')}
-              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+              className={`h-7 px-3 rounded-md inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 scanMode === 'ALPR'
-                  ? 'bg-rose-600 text-white shadow-[0_0_16px_rgba(244,63,94,0.38)]'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                  ? 'kiosk-seg-exit font-semibold'
+                  : 'border border-transparent font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">videocam</span>
-              <span>Kamera ALPR (Laptop)</span>
+              <VideoIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Kamera ALPR</span>
             </button>
             <button
               type="button"
               onClick={() => toggleScanMode('VIRTUAL')}
-              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+              className={`h-7 px-3 rounded-md inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 scanMode === 'VIRTUAL'
-                  ? 'bg-white/15 text-rose-200 border border-rose-400/30'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                  ? 'kiosk-seg-exit font-semibold'
+                  : 'border border-transparent font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">queue</span>
+              <QueueListIcon className="w-3.5 h-3.5 shrink-0" />
               <span>Antrean FIFO</span>
             </button>
           </div>
         </div>
 
         {/* Kontrol indikator mode IoT, konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Lencana indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi broker MQTT */}
           <IotModeBanner jenis={jenis} onStatusChange={handleIotStatusChange} />
 
@@ -851,11 +870,11 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             <button
               type="button"
               onClick={() => setShowConfigModal(true)}
-              className="kiosk-pill hover:bg-white/[0.08] text-slate-300 hover:text-white px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+              className="kiosk-btn-secondary h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               title="Atur Alamat IP Laptop"
             >
-              <span className="material-symbols-outlined text-[16px] text-rose-400">settings_ethernet</span>
-              <span className="font-mono text-[11px]">{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP Laptop: Default'}</span>
+              <NetworkIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="font-mono text-[11px]">{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP: Default'}</span>
             </button>
           )}
 
@@ -864,15 +883,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           <button
             type="button"
             onClick={() => navigate(isMotor ? '/motor' : '/')}
-            className="kiosk-pill hover:bg-white/[0.09] text-slate-200 hover:text-white px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer text-xs font-semibold"
+            className="kiosk-btn-secondary h-9 px-3 rounded-lg inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium"
           >
-            <span className="material-symbols-outlined text-[17px] text-emerald-400">swap_horiz</span>
+            <SwapIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>Switch to Entrance</span>
           </button>
 
-          <div className="kiosk-pill flex items-center gap-2 text-slate-200 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold">
-            <span className="w-2 h-2 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185] animate-pulse" />
-            <span className="material-symbols-outlined text-[16px] text-rose-400">videocam</span>
+          <div className="kiosk-pill h-9 inline-flex items-center gap-2 text-slate-200 px-3 rounded-lg text-xs font-mono font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-400" aria-hidden="true" />
+            <VideoIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
             <span>{labelKamera}</span>
           </div>
         </div>
@@ -889,21 +908,18 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       )}
 
       {/* Konten utama kartu terminal kiosk keluar */}
-      <main className="flex-1 flex items-center justify-center px-6 py-6 relative z-10 overflow-y-auto">
-        <div className="kiosk-surface relative w-full max-w-[540px] rounded-3xl p-7 sm:p-8 flex flex-col items-center overflow-hidden">
-          {/* Aksen garis tipis bercahaya di bagian atas kartu */}
-          <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-rose-400/70 to-transparent" />
+      <main className="flex-1 flex items-center justify-center px-5 sm:px-6 py-6 relative z-10 overflow-y-auto">
+        <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
+          <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-rose-500/50 to-transparent" />
 
           {/* Label konteks gerbang & kendaraan */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/25 text-rose-300 text-[11px] font-semibold tracking-widest uppercase mb-5">
-            <span className="material-symbols-outlined text-[15px]">
-              {isMotor ? 'two_wheeler' : 'directions_car'}
-            </span>
-            <span>Gerbang Keluar • {isMotor ? 'Motor' : 'Mobil'}</span>
+          <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
+            {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+            <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
           </div>
 
           {/* Bingkai visual bidikan kamera pemindai gerbang keluar */}
-          <div className={`relative w-full aspect-[16/9] rounded-2xl bg-slate-950/75 border border-white/[0.08] mb-6 flex items-center justify-center overflow-hidden shadow-inner ${
+          <div className={`relative w-full aspect-[16/9] rounded-xl bg-[#0b1016] border border-white/[0.08] mb-6 flex items-center justify-center overflow-hidden ${
             scanMode === 'ALPR' ? '' : 'kiosk-scan-grid'
           }`}>
             {scanMode === 'ALPR' ? (
@@ -916,12 +932,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
               />
             ) : (
               <>
-                {/* Garis laser pemindai bergerak saat aktif di mode FIFO */}
                 {isScanning && (
-                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-rose-400 to-transparent shadow-[0_0_18px_rgba(251,113,133,0.95)] animate-scan-sweep z-20" />
+                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-rose-400 to-transparent animate-scan-sweep z-20" />
                 )}
-
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,63,94,0.11)_0%,transparent_70%)] pointer-events-none" />
 
                 {isLoadingAntrean ? (
                   <span className="relative z-10 text-xs font-medium text-slate-400 animate-pulse">
@@ -929,31 +942,35 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   </span>
                 ) : kendaraanTerdepan ? (
                   <div className="relative z-10 flex flex-col items-center gap-2.5 px-5 text-center">
-                    <span className="text-[11px] font-semibold tracking-wider uppercase px-3 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                    <span className="text-[11px] font-mono font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-md bg-amber-500/12 text-amber-300 border border-amber-500/25 inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                       Antrean 1 dari {antrean.length}
                     </span>
-                    <div className="flex items-center gap-2.5 bg-white/[0.05] border border-white/15 px-5 py-2 rounded-xl">
-                      <span className="material-symbols-outlined text-[24px] text-rose-400">
-                        {isMotor ? 'two_wheeler' : 'directions_car'}
-                      </span>
+                    <div className="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-5 py-2 rounded-xl">
+                      {isMotor ? (
+                        <BikeIcon className="w-5 h-5 text-rose-400" />
+                      ) : (
+                        <CarIcon className="w-5 h-5 text-rose-400" />
+                      )}
                       <span className="font-mono text-2xl font-bold tracking-widest text-white">
                         {kendaraanTerdepan.platNomor}
                       </span>
                     </div>
                     <span className="text-xs text-slate-400">
                       Posisi Slot:{' '}
-                      <strong className="font-mono text-emerald-400 font-bold">
+                      <strong className="font-mono text-emerald-400 font-semibold">
                         {kendaraanTerdepan.idSlot ? kendaraanTerdepan.idSlot.replace(/^M(\d+)/, 'B$1') : '-'}
                       </strong>
                     </span>
                   </div>
                 ) : (
                   <div className="relative z-10 flex flex-col items-center gap-1.5 text-center px-5">
-                    <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-center mb-1">
-                      <span className="material-symbols-outlined text-[32px] text-slate-500" style={{ fontVariationSettings: "'FILL' 0" }}>
-                        {isMotor ? 'two_wheeler' : 'directions_car'}
-                      </span>
+                    <div className="w-12 h-12 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center mb-1">
+                      {isMotor ? (
+                        <BikeIcon className="w-6 h-6 text-slate-500" />
+                      ) : (
+                        <CarIcon className="w-6 h-6 text-slate-500" />
+                      )}
                     </div>
                     <span className="text-xs font-semibold text-slate-300 tracking-wide uppercase">
                       Area Parkir Kosong
@@ -969,18 +986,18 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
           {/* Bagian bawah kartu: Simulasi Exit inline bila kamera ALPR sudah mendeteksi plat, atau tombol scan normal */}
           {scanMode === 'ALPR' && detectedPlate ? (
-            <div className="w-full flex flex-col gap-4">
+            <div className="w-full flex flex-col gap-3.5">
               {/* Lencana plat terdeteksi */}
-              <div className="flex items-center justify-between bg-slate-950/70 border border-emerald-400/35 rounded-2xl px-4 py-3">
+              <div className="flex items-center justify-between bg-[#0b1016] border border-emerald-500/30 rounded-xl px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-emerald-400 text-[18px]">check_circle</span>
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center shrink-0">
+                    <CheckCircleIcon className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="flex flex-col text-left leading-tight">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                      Plat Terverifikasi di Database{detectedPlate.idSlot ? ` • Slot ${detectedPlate.idSlot.replace(/^M(\d+)/, 'B$1')}` : ''}
+                    <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-400">
+                      Plat Terverifikasi{detectedPlate.idSlot ? ` · Slot ${detectedPlate.idSlot.replace(/^M(\d+)/, 'B$1')}` : ''}
                     </span>
-                    <span className="font-mono text-lg font-bold tracking-widest text-white">
+                    <span className="font-mono text-lg font-semibold tracking-widest text-white">
                       {detectedPlate.platNomor}
                     </span>
                   </div>
@@ -996,17 +1013,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     setErrorMsg(null);
                   }}
                   disabled={isSubmittingExit}
-                  className="text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors cursor-pointer"
+                  className="kiosk-btn-secondary h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px]">refresh</span>
+                  <RefreshIcon className="w-3.5 h-3.5" />
                   <span>Scan Ulang</span>
                 </button>
               </div>
 
               {/* Panel Simulasi Exit (Saldo E-Wallet & Durasi Parkir) inline */}
-              <div className="bg-slate-950/60 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex items-center gap-2 pb-2 border-b border-white/[0.08]">
-                  <span className="material-symbols-outlined text-rose-400 text-[17px]">tune</span>
+              <div className="bg-[#0b1016] border border-white/[0.08] rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-white/[0.08]">
+                  <SlidersIcon className="w-4 h-4 text-rose-400 shrink-0" />
                   <span className="text-xs font-semibold text-slate-100 uppercase tracking-wider">
                     Simulasi Exit
                   </span>
@@ -1019,7 +1036,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                       <label className="text-[11px] font-medium text-slate-300">
                         Saldo E-Wallet (Rp)
                       </label>
-                      <span className="text-[10px] font-mono text-sky-300 font-semibold">
+                      <span className="text-[10px] font-mono tabular-nums text-sky-400 font-semibold">
                         Rp {saldoNumerikAktif.toLocaleString('id-ID')}
                       </span>
                     </div>
@@ -1030,10 +1047,10 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                         inputMode="numeric"
                         value={saldo}
                         onChange={(e) => ubahSaldoSimulasi(e.target.value)}
-                        className={`bg-slate-900/90 text-white pl-9 pr-3 py-2 rounded-xl border w-full text-sm font-mono tabular-nums focus:outline-none focus:ring-2 transition-all ${
+                        className={`bg-[#10151c] text-white h-9 pl-9 pr-3 rounded-lg border w-full text-sm font-mono tabular-nums focus:outline-none focus:ring-2 transition-colors ${
                           isSaldoInlineKurang
-                            ? 'border-rose-400/70 focus:border-rose-400 focus:ring-rose-500/25'
-                            : 'border-white/10 focus:border-rose-400/70 focus:ring-rose-500/20'
+                            ? 'border-rose-500/60 focus:border-rose-400 focus:ring-rose-500/20'
+                            : 'border-white/[0.11] focus:border-emerald-500/70 focus:ring-emerald-500/15'
                         }`}
                         placeholder="5000 atau 5k"
                       />
@@ -1047,7 +1064,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     <select
                       value={durasiSimulasi}
                       onChange={(e) => ubahDurasiSimulasi(Number(e.target.value))}
-                      className="bg-slate-900/90 text-slate-100 px-3 py-2 rounded-xl border border-white/10 w-full text-xs font-medium focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all cursor-pointer h-[38px]"
+                      className="bg-[#10151c] text-slate-100 h-9 px-3 rounded-lg border border-white/[0.11] w-full text-xs font-medium focus:outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/15 transition-colors cursor-pointer"
                     >
                       <option value="0" className="bg-slate-900">Real-time (Waktu Sebenarnya)</option>
                       <option value="5" className="bg-slate-900">5 Menit (Grace Period / Gratis Rp 0)</option>
@@ -1061,8 +1078,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
                 {/* Peringatan langsung di panel inline bila saldo lebih kecil dari estimasi biaya durasi terpilih */}
                 {isSaldoInlineKurang && (
-                  <div className="rounded-xl bg-rose-500/15 border border-rose-400/40 px-3 py-2 text-[11px] text-rose-200 flex items-center gap-2 text-left">
-                    <span className="material-symbols-outlined text-rose-400 text-[16px] shrink-0">warning</span>
+                  <div className="rounded-lg bg-rose-500/[0.1] border border-rose-500/35 px-3 py-2 text-[11px] text-rose-200 flex items-center gap-2 text-left">
+                    <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
                     <span>
                       Saldo <strong>Rp {saldoNumerikAktif.toLocaleString('id-ID')}</strong> kurang dari estimasi biaya{' '}
                       <strong>Rp {estimasiTarifAktif.toLocaleString('id-ID')}</strong> (kurang Rp {(estimasiTarifAktif - saldoNumerikAktif).toLocaleString('id-ID')}).
@@ -1072,8 +1089,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
               </div>
 
               {errorMsg && (
-                <div className="text-rose-200 bg-rose-500/10 p-3.5 rounded-2xl border border-rose-400/30 text-xs flex items-start gap-2 text-left">
-                  <span className="material-symbols-outlined text-rose-400 text-[18px] shrink-0 mt-0.5">warning</span>
+                <div className="text-rose-200 bg-rose-500/[0.09] p-3.5 rounded-xl border border-rose-500/30 text-xs flex items-start gap-2 text-left">
+                  <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <span className="font-medium leading-relaxed">{errorMsg}</span>
                 </div>
               )}
@@ -1083,23 +1100,25 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 type="button"
                 onClick={prosesKeluarSetelahDeteksi}
                 disabled={isSubmittingExit}
-                className="kiosk-btn-exit px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                className="kiosk-btn-exit h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 disabled:cursor-wait"
               >
-                <span className={`material-symbols-outlined text-[22px] ${isSubmittingExit ? 'animate-spin' : ''}`}>
-                  {isSubmittingExit ? 'progress_activity' : 'payments'}
-                </span>
-                <span className="font-bold text-sm tracking-wide uppercase">
+                {isSubmittingExit ? (
+                  <LoaderIcon className="w-4 h-4 animate-spin" />
+                ) : (
+                  <BanknoteIcon className="w-4 h-4" />
+                )}
+                <span className="font-semibold text-sm tracking-wide">
                   {isSubmittingExit ? 'Memproses Pembayaran...' : `Proses Keluar (${detectedPlate.platNomor})`}
                 </span>
               </button>
             </div>
           ) : (
-            <div className="text-center flex flex-col gap-5 w-full">
+            <div className="text-center flex flex-col gap-4 w-full">
               <div>
-                <h1 className="text-4xl font-extrabold tracking-tight text-white">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
                   {isScanning ? scanStatusText : 'PINTU KELUAR'}
                 </h1>
-                <p className="text-xs text-slate-400 mt-1.5">
+                <p className="text-[13px] text-slate-400 mt-1">
                   {isScanning
                     ? 'Memindai plat nomor kendaraan di depan kamera'
                     : isIotDiorama
@@ -1109,16 +1128,16 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
               </div>
 
               {errorMsg && (
-                <div className="text-rose-200 bg-rose-500/10 p-3.5 rounded-2xl border border-rose-400/30 text-xs flex flex-col items-center gap-2.5 text-center">
+                <div className="text-rose-200 bg-rose-500/[0.09] p-3.5 rounded-xl border border-rose-500/30 text-xs flex flex-col items-center gap-2.5 text-center">
                   <div className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-rose-400 text-[18px] shrink-0 mt-0.5">warning</span>
+                    <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                     <span className="font-medium leading-relaxed">{errorMsg}</span>
                   </div>
                   {scanMode === 'ALPR' && (
                     <button
                       type="button"
                       onClick={() => toggleScanMode('VIRTUAL')}
-                      className="text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 px-3.5 py-1.5 rounded-full border border-rose-400/40 transition-all cursor-pointer"
+                      className="h-7 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 transition-colors cursor-pointer"
                     >
                       Gunakan Mode Antrean FIFO (Offline)
                     </button>
@@ -1131,16 +1150,20 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 type="button"
                 onClick={simulateExitArrival}
                 disabled={tombolNonaktif}
-                className={`px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 transition-all ${
+                className={`h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 transition-colors ${
                   scanMode === 'VIRTUAL' && !kendaraanTerdepan && antrean.length === 0
-                    ? 'bg-white/[0.04] border border-white/10 text-slate-500 cursor-not-allowed'
-                    : 'kiosk-btn-exit cursor-pointer disabled:opacity-70 disabled:cursor-wait'
+                    ? 'bg-white/[0.04] border border-white/[0.09] text-slate-500 cursor-not-allowed'
+                    : 'kiosk-btn-exit cursor-pointer disabled:opacity-65 disabled:cursor-wait'
                 }`}
               >
-                <span className={`material-symbols-outlined text-[22px] ${isScanning ? 'animate-spin' : ''}`}>
-                  {isScanning ? 'progress_activity' : (scanMode === 'ALPR' ? 'photo_camera' : 'qr_code_scanner')}
-                </span>
-                <span className="font-bold text-sm tracking-wide uppercase">
+                {isScanning ? (
+                  <LoaderIcon className="w-4 h-4 animate-spin" />
+                ) : scanMode === 'ALPR' ? (
+                  <CameraScanIcon className="w-4 h-4" />
+                ) : (
+                  <QrCodeIcon className="w-4 h-4" />
+                )}
+                <span className="font-semibold text-sm tracking-wide">
                   {isScanning
                     ? 'Memindai Plat Kendaraan...'
                     : (scanMode === 'ALPR'
@@ -1165,8 +1188,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             {/* Header modal pembayaran menampilkan kategori gerbang dan status palang servo */}
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-rose-300 text-[22px]">point_of_sale</span>
+                <div className="w-9 h-9 rounded-lg bg-rose-500/12 border border-rose-500/25 flex items-center justify-center shrink-0">
+                  <ReceiptIcon className="w-4 h-4 text-rose-400" />
                 </div>
                 <div className="flex flex-col leading-tight">
                   <span className="text-[10px] font-semibold uppercase tracking-widest text-rose-300">
@@ -1232,17 +1255,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
             {/* Banner konfirmasi sukses bila pembayaran lunas dan palang servo fisik telah terbuka */}
             {iotPaymentSuccess ? (
-              <div className="mt-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-4 flex items-center gap-3 text-emerald-200">
-                <span className="material-symbols-outlined text-[28px] text-emerald-300 shrink-0">check_circle</span>
+              <div className="mt-4 rounded-xl bg-emerald-500/12 border border-emerald-500/35 p-4 flex items-center gap-3 text-emerald-200">
+                <CheckCircleIcon className="w-6 h-6 text-emerald-400 shrink-0" />
                 <div className="text-left">
-                  <div className="font-bold text-sm text-white">{iotPaymentSuccess}</div>
+                  <div className="font-semibold text-sm text-white">{iotPaymentSuccess}</div>
                   <div className="text-xs text-emerald-200/80 mt-0.5">Mengalihkan ke layar konfirmasi keluar...</div>
                 </div>
               </div>
             ) : (
               <>
                 {/* Tab pilihan 2 metode pembayaran: Card Reader / E-Toll vs QRIS Nirkontak */}
-                <div className="mt-4 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950/75 border border-white/10">
+                <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0b1016] border border-white/[0.08]">
                   {/* Tab 1: Card Reader / E-Toll */}
                   <button
                     type="button"
@@ -1251,13 +1274,13 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                       setIotPaymentError(null);
                     }}
                     disabled={isProcessingIotPayment}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       iotPaymentMethod === 'ETOLL_MANDIRI'
-                        ? 'bg-sky-500/20 text-sky-200 border border-sky-400/45 shadow-[0_0_18px_rgba(56,189,248,0.2)]'
+                        ? 'kiosk-seg-sky'
                         : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[18px]">contactless</span>
+                    <ContactlessIcon className="w-4 h-4" />
                     <span>Card Reader / E-Toll</span>
                   </button>
 
@@ -1269,32 +1292,32 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                       setIotPaymentError(null);
                     }}
                     disabled={isProcessingIotPayment}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       iotPaymentMethod === 'QRIS'
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 shadow-[0_0_18px_rgba(16,185,129,0.2)]'
+                        ? 'kiosk-seg-entry'
                         : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+                    <QrCodeIcon className="w-4 h-4" />
                     <span>QRIS Nirkontak</span>
                   </button>
                 </div>
 
                 {/* Konten metode pembayaran aktif */}
                 {iotPaymentMethod === 'ETOLL_MANDIRI' ? (
-                  <div className="mt-4 bg-slate-950/60 border border-white/10 rounded-2xl p-4 flex flex-col gap-3.5">
+                  <div className="mt-4 bg-[#0b1016] border border-white/[0.08] rounded-xl p-4 flex flex-col gap-3.5">
                     {/* Ilustrasi ringkas pembaca kartu NFC E-Toll */}
-                    <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-900/50 via-slate-900/80 to-indigo-900/40 border border-sky-400/30 rounded-xl px-4 py-3">
+                    <div className="flex items-center justify-between gap-3 bg-[#10151c] border border-sky-500/25 rounded-lg px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined text-[28px] text-sky-300">credit_card</span>
+                        <CreditCardIcon className="w-6 h-6 text-sky-400" />
                         <div className="leading-tight">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-300 block">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400 block">
                             NFC E-TOLL READER
                           </span>
                           <span className="text-xs font-semibold text-white">e-Money / Flazz / Brizzi</span>
                         </div>
                       </div>
-                      <span className="material-symbols-outlined text-[24px] text-sky-300 animate-pulse">contactless</span>
+                      <ContactlessIcon className="w-5 h-5 text-sky-400 animate-pulse" />
                     </div>
 
                     {/* Tombol preset saldo cepat untuk demonstrasi sukses maupun SALDO_KURANG */}
@@ -1395,14 +1418,16 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
                 {/* Peringatan kesalahan / SALDO_KURANG saat konfirmasi pembayaran gagal */}
                 {iotPaymentError && (
-                  <div className="mt-4 rounded-2xl bg-rose-500/15 border border-rose-400/45 p-3.5 flex flex-col gap-2.5 text-left">
+                  <div className="mt-4 rounded-xl bg-rose-500/[0.1] border border-rose-500/35 p-3.5 flex flex-col gap-2.5 text-left">
                     <div className="flex items-start gap-2.5">
-                      <span className="material-symbols-outlined text-rose-400 text-[20px] shrink-0 mt-0.5">
-                        {iotPaymentError.isInsufficientBalance ? 'account_balance_wallet' : 'warning'}
-                      </span>
+                      {iotPaymentError.isInsufficientBalance ? (
+                        <WalletIcon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangleIcon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                      )}
                       <div className="flex flex-col gap-0.5">
                         {iotPaymentError.isInsufficientBalance && (
-                          <span className="text-xs font-extrabold uppercase tracking-wider text-rose-200">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-rose-200">
                             SALDO KURANG — Palang Servo Tetap Tertutup
                           </span>
                         )}
@@ -1419,9 +1444,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                             setIotPaymentMethod('QRIS');
                             setIotPaymentError(null);
                           }}
-                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-100 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                          className="flex-1 h-8 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px]">qr_code_2</span>
+                          <QrCodeIcon className="w-3.5 h-3.5" />
                           <span>Coba Bayar via QRIS</span>
                         </button>
                         <button
@@ -1440,7 +1465,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                               },
                             })
                           }
-                          className="py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-200 text-[11px] font-semibold transition-all cursor-pointer"
+                          className="kiosk-btn-secondary h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
                         >
                           Layar Gagal
                         </button>
@@ -1454,17 +1479,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   type="button"
                   onClick={handleConfirmIotPayment}
                   disabled={isProcessingIotPayment}
-                  className={`mt-5 px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 font-bold text-sm tracking-wide uppercase cursor-pointer disabled:opacity-70 disabled:cursor-wait ${
+                  className={`mt-5 h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 font-semibold text-sm tracking-wide cursor-pointer disabled:opacity-65 disabled:cursor-wait ${
                     iotPaymentMethod === 'QRIS' ? 'kiosk-btn-entry' : 'kiosk-btn-exit'
                   }`}
                 >
-                  <span className={`material-symbols-outlined text-[22px] ${isProcessingIotPayment ? 'animate-spin' : ''}`}>
-                    {isProcessingIotPayment
-                      ? 'progress_activity'
-                      : iotPaymentMethod === 'QRIS'
-                        ? 'qr_code_scanner'
-                        : 'contactless'}
-                  </span>
+                  {isProcessingIotPayment ? (
+                    <LoaderIcon className="w-4 h-4 animate-spin" />
+                  ) : iotPaymentMethod === 'QRIS' ? (
+                    <QrCodeIcon className="w-4 h-4" />
+                  ) : (
+                    <ContactlessIcon className="w-4 h-4" />
+                  )}
                   <span>
                     {isProcessingIotPayment
                       ? 'Memverifikasi & Membuka Servo...'
@@ -1481,21 +1506,22 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
       {/* Modal Pengaturan Alamat IP Edge ALPR Laptop */}
       {showConfigModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="kiosk-surface rounded-3xl p-6 w-full max-w-md text-slate-100">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="kiosk-surface rounded-2xl p-6 w-full max-w-md text-slate-100">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.08]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-rose-400 text-[18px]">lan</span>
+                <div className="w-8 h-8 rounded-lg bg-rose-500/12 border border-rose-500/25 flex items-center justify-center">
+                  <NetworkIcon className="w-4 h-4 text-rose-400" />
                 </div>
-                <h3 className="font-bold text-base">Konfigurasi Kamera Laptop (Exit)</h3>
+                <h3 className="font-semibold text-base">Konfigurasi Kamera Laptop (Exit)</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConfigModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
+                aria-label="Tutup modal"
+                className="w-8 h-8 rounded-lg hover:bg-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1512,21 +1538,21 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   placeholder="http://127.0.0.1:5001 (Kosongkan untuk default)"
                   value={laptopUrl}
                   onChange={(e) => setLaptopUrl(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-rose-300 focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all"
+                  className="w-full h-10 bg-[#0b1016] border border-white/[0.11] rounded-lg px-3.5 text-sm font-mono text-rose-300 focus:outline-none focus:border-rose-500/70 focus:ring-2 focus:ring-rose-500/15 transition-colors"
                 />
               </div>
 
-              <div className="flex justify-end gap-2.5 mt-2">
+              <div className="flex justify-end gap-2 mt-1">
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition-colors cursor-pointer"
+                  className="kiosk-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="kiosk-btn-exit px-5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  className="kiosk-btn-exit h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   Simpan Pengaturan
                 </button>

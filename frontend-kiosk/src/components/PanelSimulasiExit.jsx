@@ -1,5 +1,7 @@
 // Import hook React useEffect, useLayoutEffect, useRef, dan useState untuk manipulasi DOM dan state
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+// Import ikon vektor SVG standar Figma untuk panel simulasi mengambang
+import { AlertTriangleIcon, CheckCircleIcon, GripVerticalIcon, SlidersIcon } from './KioskIcons';
 
 // Konstanta kunci sessionStorage untuk menyimpan koordinat posisi panel yang dapat digeser
 const KUNCI_POSISI = 'spct_kiosk_panel_exit_pos';
@@ -141,10 +143,8 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
         width: LEBAR_PANEL,
         visibility: pos ? 'visible' : 'hidden',
       }}
-      className={`kiosk-surface p-4 rounded-2xl z-30 transition-shadow duration-200 ${
-        sedangGeser
-          ? 'ring-1 ring-rose-400/60 shadow-[0_20px_50px_rgba(244,63,94,0.22)]'
-          : ''
+      className={`kiosk-surface p-4 rounded-2xl z-30 transition-colors duration-150 ${
+        sedangGeser ? 'ring-1 ring-rose-500/50 border-rose-500/40' : ''
       }`}
     >
       {/* Header panel sebagai pegangan drag */}
@@ -154,13 +154,13 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
         onPointerUp={selesaiGeser}
         onPointerCancel={selesaiGeser}
         style={{ touchAction: 'none' }}
-        className={`flex items-center gap-2 mb-3.5 pb-2.5 border-b border-white/[0.08] select-none ${
+        className={`flex items-center gap-2.5 mb-3.5 pb-2.5 border-b border-white/[0.08] select-none ${
           sedangGeser ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         title="Tarik untuk memindahkan panel"
       >
-        <div className="w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-400/30 flex items-center justify-center">
-          <span className="material-symbols-outlined text-rose-300 text-[16px]">tune</span>
+        <div className="w-7 h-7 rounded-lg bg-rose-500/12 border border-rose-500/25 flex items-center justify-center shrink-0">
+          <SlidersIcon className="w-3.5 h-3.5 text-rose-400" />
         </div>
         <div className="flex flex-col">
           <span className="text-[11px] font-semibold text-slate-100 tracking-wider uppercase leading-tight">
@@ -168,7 +168,7 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
           </span>
           <span className="text-[10px] text-slate-400 leading-tight">Saldo & Durasi Parkir</span>
         </div>
-        <span className="material-symbols-outlined text-slate-500 text-[18px] ml-auto">drag_indicator</span>
+        <GripVerticalIcon className="w-4 h-4 text-slate-500 ml-auto shrink-0" />
       </div>
 
       {/* Input simulasi saldo e-wallet (mendukung angka murni, pemisah titik 5.000, dan singkatan 5k) */}
@@ -177,7 +177,7 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
           <label className="text-[11px] font-medium text-slate-300">
             Saldo E-Wallet (Rp)
           </label>
-          <span className="text-[10px] font-mono text-sky-300 font-semibold">
+          <span className="text-[11px] font-mono tabular-nums text-sky-400 font-semibold">
             Rp {saldoNumerik.toLocaleString('id-ID')}
           </span>
         </div>
@@ -188,10 +188,10 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
             inputMode="numeric"
             value={saldo}
             onChange={(e) => setSaldo(e.target.value)}
-            className={`bg-slate-950/75 text-white pl-9 pr-3 py-2 rounded-xl border w-full text-sm font-mono tabular-nums focus:outline-none focus:ring-2 transition-all ${
+            className={`bg-[#0b1016] text-white h-9 pl-9 pr-3 rounded-lg border w-full text-sm font-mono tabular-nums focus:outline-none focus:ring-2 transition-colors ${
               isSaldoKurang
-                ? 'border-rose-400/70 focus:border-rose-400 focus:ring-rose-500/25'
-                : 'border-white/10 focus:border-rose-400/70 focus:ring-rose-500/20'
+                ? 'border-rose-500/60 focus:border-rose-400 focus:ring-rose-500/20'
+                : 'border-white/[0.11] focus:border-emerald-500/70 focus:ring-emerald-500/15'
             }`}
             placeholder="5000 atau 5k"
           />
@@ -204,10 +204,10 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
               key={nominal}
               type="button"
               onClick={() => setSaldo(String(nominal))}
-              className={`py-1 rounded-lg text-[10px] font-mono font-bold border transition-all cursor-pointer ${
+              className={`h-7 rounded-md text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
                 saldoNumerik === nominal
-                  ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                  : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.1]'
+                  ? 'kiosk-seg-exit'
+                  : 'bg-[#161c24] border-white/[0.08] text-slate-300 hover:bg-[#1d2530] hover:text-white'
               }`}
             >
               {nominal / 1000}k
@@ -224,7 +224,7 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
         <select
           value={durasi}
           onChange={(e) => setDurasi(Number(e.target.value))}
-          className="bg-slate-950/75 text-slate-100 px-3 py-2 rounded-xl border border-white/10 w-full text-xs font-medium focus:outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20 transition-all cursor-pointer"
+          className="bg-[#0b1016] text-slate-100 h-9 px-3 rounded-lg border border-white/[0.11] w-full text-xs font-medium focus:outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/15 transition-colors cursor-pointer"
         >
           <option value="0" className="bg-slate-900">Real-time (Waktu Sebenarnya)</option>
           <option value="5" className="bg-slate-900">5 Menit (Grace Period / Gratis Rp 0)</option>
@@ -238,15 +238,17 @@ export default function PanelSimulasiExit({ saldo, setSaldo, durasi, setDurasi }
       {/* Indikator perbandingan saldo vs estimasi tagihan simulasi secara langsung */}
       {estimasiTarif !== null && (
         <div
-          className={`mt-3 rounded-xl px-3 py-2 border text-[11px] flex items-start gap-2 ${
+          className={`mt-3 rounded-lg px-3 py-2 border text-[11px] flex items-start gap-2 ${
             isSaldoKurang
-              ? 'bg-rose-500/15 border-rose-400/45 text-rose-200'
-              : 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200'
+              ? 'bg-rose-500/[0.1] border-rose-500/35 text-rose-200'
+              : 'bg-emerald-500/[0.09] border-emerald-500/30 text-emerald-200'
           }`}
         >
-          <span className={`material-symbols-outlined text-[16px] shrink-0 mt-0.5 ${isSaldoKurang ? 'text-rose-400' : 'text-emerald-400'}`}>
-            {isSaldoKurang ? 'warning' : 'check_circle'}
-          </span>
+          {isSaldoKurang ? (
+            <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          ) : (
+            <CheckCircleIcon className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          )}
           <div className="leading-snug">
             {isSaldoKurang ? (
               <>
