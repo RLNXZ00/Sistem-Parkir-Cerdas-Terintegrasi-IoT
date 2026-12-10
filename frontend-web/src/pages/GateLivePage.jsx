@@ -373,7 +373,7 @@ export default function GateLivePage() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {/* Lencana status koneksi langsung ke layanan kamera Edge ALPR */}
-            <span className={`inline-flex items-center gap-1.5 h-9 text-xs font-mono px-3 rounded-lg border ${alprStatus.online ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25' : 'text-text-muted bg-surface-container border-outline-variant/50'}`}>
+            <span className={`inline-flex items-center gap-1.5 h-9 text-xs font-mono px-3 rounded-lg border ${alprStatus.online ? 'spct-tone-emerald bg-emerald-500/10 border-emerald-500/25' : 'text-text-muted bg-surface-container border-outline-variant/50'}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${alprStatus.online ? 'bg-emerald-500' : 'bg-outline-variant'}`} />
               {alprStatus.online
                 ? `${t('gate.alprLive', 'KAMERA ALPR AKTIF')} (${alprStatus.state || 'STANDBY'})`
@@ -402,12 +402,12 @@ export default function GateLivePage() {
 
             {/* Lencana ringkasan status online dan offline kamera di basis data */}
             <div className="flex gap-2">
-              <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 rounded-lg">
+              <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono spct-tone-emerald bg-emerald-500/10 border border-emerald-500/20 px-3 rounded-lg">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 {totalOnline} Online
               </span>
               {totalOffline > 0 && (
-                <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono text-rose-400 bg-rose-500/10 border border-rose-500/25 px-3 rounded-lg">
+                <span className="inline-flex items-center gap-1.5 h-9 text-xs font-mono spct-tone-rose bg-rose-500/10 border border-rose-500/25 px-3 rounded-lg">
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                   {totalOffline} Offline
                 </span>
@@ -495,7 +495,7 @@ export default function GateLivePage() {
                         {log.waktuDeteksi ? new Date(log.waktuDeteksi).toLocaleTimeString('id-ID') : '-'}
                       </span>
                       {/* Nomor plat kendaraan terdeteksi */}
-                      <span className={`px-2 py-0.5 rounded-md text-xs font-mono border ${isGagal ? 'text-rose-400 border-rose-500/30 bg-rose-500/10' : 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10'}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-xs font-mono border ${isGagal ? 'spct-tone-rose border-rose-500/30 bg-rose-500/10' : 'spct-tone-emerald border-emerald-500/25 bg-emerald-500/10'}`}>
                         {log.kendaraanTerdeteksi?.platNomor || t('gate.unreadable', 'TIDAK TERBACA')}
                       </span>
                       {/* Label identitas kamera penangkap */}
@@ -511,7 +511,7 @@ export default function GateLivePage() {
                         </span>
                       )}
                       {/* Status hasil pembacaan plat nomor */}
-                      <span className={`text-xs font-mono font-medium ${isGagal ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      <span className={`text-xs font-mono font-medium ${isGagal ? 'spct-tone-rose' : 'spct-tone-emerald'}`}>
                         {translateDetectionResult(log.hasilDeteksi, lang)}
                       </span>
                     </div>

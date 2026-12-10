@@ -95,7 +95,7 @@ export default function PanduanPage() {
       title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
-      badgeColor: 'bg-[#ffd700]/20 text-[#ffd700] border-yellow-700/40',
+      badgeColor: 'spct-badge-amber',
       actors: lang === 'id' ? 'Sensor Ultrasonik, Broker Telemetri, Web Dashboard' : 'Ultrasonic Sensors, Telemetry Broker, Web Dashboard',
       summary: lang === 'id'
         ? 'Sensor mendeteksi keberadaan kendaraan fisik pada slot dan mencatat waktu tiba untuk kalkulasi reduksi emisi CO₂.'
@@ -234,7 +234,7 @@ export default function PanduanPage() {
       title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Business Analytics & Official Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'Hospital Management',
-      badgeColor: 'bg-[#00BFFF]/20 text-[#00BFFF] border-cyan-700/40',
+      badgeColor: 'spct-badge-cyan',
       actors: lang === 'id' ? 'Manajemen RS / Direksi, Web Dashboard' : 'Hospital Management / Executives, Web Dashboard',
       summary: lang === 'id'
         ? 'Rekapitulasi total pendapatan, tren okupansi kendaraan, penghematan emisi CO₂, dan ekspor berkas.'

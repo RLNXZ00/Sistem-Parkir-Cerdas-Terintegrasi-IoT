@@ -33,7 +33,7 @@ const API_BASE =
 // Komponen pembantu PillReq untuk menampilkan status pemenuhan syarat kata sandi
 function PillReq({ met, children }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono transition-colors ${met ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 auth-verified-badge' : 'auth-subcard auth-subtitle'}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono transition-colors ${met ? 'bg-emerald-500/10 border-emerald-500/25 spct-tone-emerald auth-verified-badge' : 'auth-subcard auth-subtitle'}`}>
       {met ? (
         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
       ) : (
@@ -82,9 +82,9 @@ export default function ResetPasswordPage() {
     // Jika kolom konfirmasi masih kosong, tidak menampilkan teks tambahan
     if (!confirmPassword) return { text: '', cls: '' };
     // Jika kata sandi cocok, kembalikan indikator hijau
-    if (newPassword === confirmPassword) return { text: 'Cocok', cls: 'text-emerald-400' };
+    if (newPassword === confirmPassword) return { text: 'Cocok', cls: 'spct-tone-emerald' };
     // Jika belum cocok, kembalikan indikator merah mawar
-    return { text: 'Belum cocok', cls: 'text-rose-400' };
+    return { text: 'Belum cocok', cls: 'spct-tone-rose' };
   };
   // Menyimpan hasil evaluasi status kecocokan sandi
   const match = matchStatus();
@@ -344,7 +344,7 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="spct-btn-primary w-full h-11 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#10161e] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="spct-btn-primary w-full h-11 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>

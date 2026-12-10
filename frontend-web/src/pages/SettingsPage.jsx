@@ -311,7 +311,7 @@ export default function SettingsPage() {
       title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
-      badgeColor: 'bg-[#ffd700]/20 text-[#ffd700] border-yellow-700/40',
+      badgeColor: 'spct-badge-amber',
       actors: lang === 'id' ? 'Sensor Ultrasonik (16 Unit), Broker Telemetri' : 'Ultrasonic Sensors (16 Units), Telemetry Broker',
       summary: lang === 'id'
         ? 'Sensor mendeteksi kendaraan fisik pada slot dan mencatat waktu tiba untuk kalkulasi reduksi emisi CO₂.'
@@ -450,7 +450,7 @@ export default function SettingsPage() {
       title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Management Analytics & Official Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'RS Management',
-      badgeColor: 'bg-[#00BFFF]/20 text-[#00BFFF] border-cyan-700/40',
+      badgeColor: 'spct-badge-cyan',
       actors: lang === 'id' ? 'Manajemen RS / Direksi, Web Dashboard' : 'Hospital Management, Web Dashboard',
       summary: lang === 'id'
         ? 'Rekapitulasi total pendapatan, tren okupansi kendaraan, penghematan emisi CO₂, dan ekspor berkas.'
@@ -634,18 +634,18 @@ export default function SettingsPage() {
 
             {/* Lencana Konteks Peran Login Pengguna (Role Context Badge) */}
             <div className={`hover-float p-3 rounded-xl border flex items-center gap-3 ${isManager
-              ? 'bg-[#00BFFF]/10 border-[#00BFFF]/30'
+              ? 'spct-role-manager-box'
               : 'bg-eco-success/10 border-eco-success/30'
               }`}>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'bg-[#00BFFF]/20' : 'bg-eco-success/20'
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'spct-role-manager-icon' : 'bg-eco-success/20'
                 }`}>
-                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'spct-tone-sky' : 'text-eco-success'
                   }`}>
                   {isManager ? 'admin_panel_settings' : 'engineering'}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className={`text-xs font-bold leading-tight ${isManager ? 'text-[#00BFFF]' : 'text-eco-success'
+                <p className={`text-xs font-bold leading-tight ${isManager ? 'spct-tone-sky' : 'text-eco-success'
                   }`}>
                   {isManager
                     ? (lang === 'id' ? 'Manajer / Admin' : 'Manager / Admin')
@@ -689,7 +689,7 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Khusus Peran (Tengah): Sensor/ANPR untuk Operator, atau Eco/Retensi untuk Manajemen */}
             <div className="flex flex-col gap-1.5">
-              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'text-[#00BFFF]/70' : 'text-eco-success/70'
+              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/80'
                 }`}>
                 {isManager
                   ? (lang === 'id' ? 'Manajemen Data' : 'Data Management')
@@ -704,13 +704,13 @@ export default function SettingsPage() {
                     className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
                       ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
                       : isManager
-                        ? 'bg-[#00BFFF]/5 border-[#00BFFF]/15 hover:bg-[#00BFFF]/10 text-on-surface-variant hover:text-on-surface'
+                        ? 'spct-role-manager-tab text-on-surface-variant hover:text-on-surface'
                         : 'bg-eco-success/5 border-eco-success/15 hover:bg-eco-success/10 text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
                     <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive
                       ? 'text-primary'
-                      : isManager ? 'text-[#00BFFF]/60' : 'text-eco-success/60'
+                      : isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/75'
                       }`}>
                       {tab.icon}
                     </span>
@@ -819,7 +819,7 @@ export default function SettingsPage() {
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
-                          <span className="material-symbols-outlined text-[24px] text-[#ffb86e]">light_mode</span>
+                          <span className="material-symbols-outlined text-[24px] text-amber-500">light_mode</span>
                           <span className="font-bold text-sm text-on-surface">
                             {lang === 'id' ? 'Tema Cerah (Light)' : 'Light Mode'}
                           </span>
@@ -1060,9 +1060,9 @@ export default function SettingsPage() {
             {activeTab === 'eco' && (
               <div className="space-y-6">
                 {/* Lencana penanda hak akses peran */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#00BFFF]/10 border border-[#00BFFF]/30">
-                  <span className="material-symbols-outlined text-[18px] text-[#00BFFF] flex-shrink-0">admin_panel_settings</span>
-                  <p className="text-[11px] font-mono text-[#00BFFF]">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
+                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — konfigurasi metrik karbon & KPI ekologi.'
                       : 'This tab is visible to Manager / Admin role only — carbon metrics & ecological KPI configuration.'}
@@ -1166,7 +1166,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#ffd700]">sensors</span>
+                    <span className="material-symbols-outlined spct-tone-amber">sensors</span>
                     {lang === 'id' ? 'Konfigurasi Telemetri Sensor Ultrasonic (16 Unit)' : 'Ultrasonic Sensor Telemetry Config (16 Units)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1313,9 +1313,9 @@ export default function SettingsPage() {
             {activeTab === 'retention' && (
               <div className="space-y-6">
                 {/* Lencana hak akses Manajemen RS */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#00BFFF]/10 border border-[#00BFFF]/30">
-                  <span className="material-symbols-outlined text-[18px] text-[#00BFFF] flex-shrink-0">admin_panel_settings</span>
-                  <p className="text-[11px] font-mono text-[#00BFFF]">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
+                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — kebijakan siklus hidup dan retensi data log IoT.'
                       : 'This tab is visible to Manager / Admin role only — data lifecycle and IoT log retention policy configuration.'}
@@ -1461,7 +1461,7 @@ export default function SettingsPage() {
                         <label className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}</label>
                         {/* Indikator status kecocokan kata sandi */}
                         {settings.konfirmasiPassword && (
-                          <span className={`text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'text-rose-400'}`}>
+                          <span className={`text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
                             {pwdMatch ? (lang === 'id' ? '✓ Cocok' : '✓ Match') : (lang === 'id' ? '✗ Belum cocok' : '✗ Mismatch')}
                           </span>
                         )}

@@ -1005,6 +1005,11 @@ html.light-theme .spct-node-on {
   color: #15803d !important;
 }
 
+html.light-theme .spct-node-on:hover {
+  background-color: #dcfce7 !important;
+  border-color: #86efac !important;
+}
+
 html.light-theme .spct-node-on span:last-child {
   color: #15803d !important;
 }
@@ -1013,6 +1018,11 @@ html.light-theme .spct-node-off {
   background-color: #fef2f2 !important;
   border-color: #fecaca !important;
   color: #dc2626 !important;
+}
+
+html.light-theme .spct-node-off:hover {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
 }
 
 html.light-theme .spct-node-off span:last-child {
@@ -1044,4 +1054,237 @@ html.light-theme .spct-seg-active {
   background-color: #ecfdf5 !important;
   color: #047857 !important;
   border-color: #a7f3d0 !important;
+}
+
+/* ===================================================================
+   STABILISASI TOKEN OPASITAS, PERMUKAAN & KONTRAS TEMA TERANG (LIGHT MODE)
+   =================================================================== */
+
+/* Permukaan beropasitas (dropdown Laporan, filter tabel, kartu metrik, header modal) */
+html.light-theme .bg-surface-container\/40 {
+  background-color: rgba(241, 245, 249, 0.72) !important;
+}
+
+html.light-theme .bg-surface-container\/60 {
+  background-color: rgba(248, 250, 252, 0.88) !important;
+}
+
+html.light-theme .bg-surface-container\/70 {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+}
+
+html.light-theme .bg-surface-container\/75 {
+  background-color: rgba(248, 250, 252, 0.96) !important;
+}
+
+html.light-theme .bg-surface-container\/80 {
+  background-color: #f8fafc !important;
+}
+
+html.light-theme .bg-surface-container\/90 {
+  background-color: #ffffff !important;
+}
+
+html.light-theme .hover\:bg-surface-container\/80:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light-theme .bg-surface-bright {
+  background-color: #f1f5f9 !important;
+}
+
+html.light-theme .hover\:bg-surface-bright:hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Garis batas hairline beropasitas & pembagi item yang rapi di latar cerah */
+html.light-theme .border-outline-variant\/35 {
+  border-color: rgba(203, 213, 225, 0.82) !important;
+}
+
+html.light-theme .border-outline-variant\/40 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light-theme .border-outline-variant\/45 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light-theme .border-outline-variant\/50 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light-theme .border-outline-variant\/60 {
+  border-color: #cbd5e1 !important;
+}
+
+html.light-theme .border-outline-variant\/70 {
+  border-color: #cbd5e1 !important;
+}
+
+html.light-theme .divide-outline-variant\/40 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+
+html.light-theme .border-outline {
+  border-color: #cbd5e1 !important;
+}
+
+html.light-theme .border-primary\/30 {
+  border-color: rgba(0, 102, 138, 0.28) !important;
+}
+
+html.light-theme .border-primary\/40 {
+  border-color: rgba(0, 102, 138, 0.36) !important;
+}
+
+html.light-theme .border-primary\/60 {
+  border-color: rgba(0, 102, 138, 0.55) !important;
+}
+
+html.light-theme .text-text-muted\/60 {
+  color: rgba(100, 116, 139, 0.72) !important;
+}
+
+/* Penguatan kontras token semantik Tailwind saat mode terang */
+html.light-theme .text-eco-success {
+  color: #059669 !important;
+}
+
+html.light-theme .text-alert-anomaly {
+  color: #dc2626 !important;
+}
+
+html.light-theme .text-warning-reserved {
+  color: #b45309 !important;
+}
+
+/* Utilitas warna teks status adaptif (cerah di mode gelap, pekat terbaca di mode terang) */
+.spct-tone-emerald {
+  color: #34d399;
+}
+
+html.light-theme .spct-tone-emerald {
+  color: #047857 !important;
+}
+
+.spct-tone-rose {
+  color: #fb7185;
+}
+
+html.light-theme .spct-tone-rose {
+  color: #be123c !important;
+}
+
+.spct-tone-amber {
+  color: #fbbf24;
+}
+
+html.light-theme .spct-tone-amber {
+  color: #b45309 !important;
+}
+
+.spct-tone-sky {
+  color: #38bdf8;
+}
+
+html.light-theme .spct-tone-sky {
+  color: #0369a1 !important;
+}
+
+.spct-tone-teal {
+  color: #2dd4bf;
+}
+
+html.light-theme .spct-tone-teal {
+  color: #0f766e !important;
+}
+
+.spct-tone-muted {
+  color: #94a3b8;
+}
+
+html.light-theme .spct-tone-muted {
+  color: #475569 !important;
+}
+
+/* Permukaan kartu & badge peran Manajer serta Panduan IoT adaptif tema terang */
+.spct-role-manager-box {
+  background-color: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+html.light-theme .spct-role-manager-box {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+
+.spct-role-manager-icon {
+  background-color: rgba(56, 189, 248, 0.16);
+}
+
+html.light-theme .spct-role-manager-icon {
+  background-color: #e0f2fe !important;
+}
+
+.spct-role-manager-tab {
+  background-color: rgba(56, 189, 248, 0.05);
+  border-color: rgba(56, 189, 248, 0.16);
+}
+
+.spct-role-manager-tab:hover {
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+html.light-theme .spct-role-manager-tab {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light-theme .spct-role-manager-tab:hover {
+  background-color: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+}
+
+.spct-badge-cyan {
+  background-color: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+html.light-theme .spct-badge-cyan {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+}
+
+.spct-badge-amber {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.light-theme .spct-badge-amber {
+  background-color: #fef3c7 !important;
+  color: #b45309 !important;
+  border-color: #fcd34d !important;
+}
+
+/* Ring fokus tombol di mode terang agar tidak memunculkan tepi ring-offset gelap */
+html.light-theme .spct-btn-primary:focus-visible,
+html.light-theme .spct-btn-secondary:focus-visible,
+html.light-theme .spct-btn-danger:focus-visible,
+html.light-theme .spct-btn-outline-emerald:focus-visible,
+html.light-theme .spct-btn-outline-rose:focus-visible,
+html.light-theme .spct-btn-outline-sky:focus-visible {
+  --tw-ring-offset-color: #ffffff;
+}
+
+/* Skema kontrol bawaan browser (ikon kalender input date, select) di tema terang */
+html.light-theme select,
+html.light-theme input[type="date"],
+html.light-theme input[type="number"],
+html.light-theme input[type="text"],
+html.light-theme input[type="password"] {
+  color-scheme: light;
 }
