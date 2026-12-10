@@ -1,5 +1,7 @@
 // Import hook useEffect, useRef, dan useState dari React untuk polling status IoT berkala
 import { useEffect, useRef, useState } from 'react';
+// Import ikon vektor SVG modern untuk status mode aplikasi dan mikrokontroler IoT
+import { BanIcon, CpuIcon, MonitorIcon } from './KioskIcons';
 
 // Konstanta status bawaan saat backend IoT belum merespons atau masih pada mode simulasi aplikasi penuh
 const DEFAULT_IOT_STATUS = {
@@ -104,67 +106,57 @@ export default function IotModeBanner({
   // Menentukan status kapasitas penuh khusus kategori kendaraan gerbang aktif
   const isCategoryFull = isDioramaMode && (isMotor ? iotStatus.fullMotor : iotStatus.fullMobil);
 
-  // Jika sistem berada pada mode simulasi aplikasi penuh (FULL_APP), tampilkan badge halus agar layout tetap bersih
+  // Jika sistem berada pada mode simulasi aplikasi penuh (FULL_APP), tampilkan badge halus agar layout konsisten
   if (!isDioramaMode) {
     return (
       <div
-        className="kiosk-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium text-slate-300 border border-white/10"
+        className="kiosk-pill h-9 inline-flex items-center gap-2 px-3 rounded-lg text-xs font-medium text-slate-300"
         title="Mode Simulasi Aplikasi Penuh (tanpa ketergantungan perangkat fisik ESP32)"
       >
-        {/* Titik indikator warna biru langit menandakan mode simulasi software */}
-        <span className="w-2 h-2 rounded-full bg-sky-400/80" />
-        {/* Ikon tampilan aplikasi */}
-        <span className="material-symbols-outlined text-[15px] text-sky-400">desktop_windows</span>
-        {/* Label teks mode simulasi aplikasi */}
-        <span className="tracking-wider uppercase font-semibold text-slate-200">MODE SIMULASI APLIKASI</span>
+        <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
+        <MonitorIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+        <span className="font-mono text-[11px] tracking-wide uppercase font-medium text-slate-200">
+          Simulasi Aplikasi
+        </span>
       </div>
     );
   }
 
-  // Mengembalikan elemen badge glassmorphism untuk mode IOT_DIORAMA beserta status koneksi MQTT dan peringatan penuh
+  // Mengembalikan elemen badge konsisten (h-9 rounded-lg) untuk mode IOT_DIORAMA & status broker MQTT
   return (
     <div className="inline-flex items-center gap-2 flex-wrap">
-      {/* Lencana utama penanda mode Diorama IoT + status koneksi broker MQTT */}
       <div
-        className="kiosk-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border border-emerald-400/35 bg-emerald-500/10 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.18)]"
+        className="kiosk-pill h-9 inline-flex items-center gap-2 px-3 rounded-lg text-[11px] font-semibold border border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-200"
         title={
           iotStatus.mqttConnected
             ? `Terhubung ke broker MQTT ${iotStatus.brokerUrl || 'lokal'}`
             : 'Broker MQTT terputus — periksa layanan Mosquitto dan ESP32'
         }
       >
-        {/* Ikon mikrokontroler ESP32 / perangkat IoT */}
-        <span className="material-symbols-outlined text-[16px] text-emerald-300">memory</span>
-        {/* Label penanda mode diorama fisik */}
-        <span className="tracking-wider uppercase font-bold text-white">MODE DIORAMA IOT</span>
-        {/* Garis pemisah vertikal tipis */}
+        <CpuIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <span className="tracking-wider uppercase font-semibold text-white">Diorama IoT</span>
         <span className="w-px h-3.5 bg-white/15" />
-        {/* Indikator status koneksi broker MQTT (hijau terhubung / merah terputus) */}
         <span className="inline-flex items-center gap-1.5">
           <span
-            className={`w-2 h-2 rounded-full ${
-              iotStatus.mqttConnected
-                ? 'bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse'
-                : 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'
+            className={`w-1.5 h-1.5 rounded-full ${
+              iotStatus.mqttConnected ? 'bg-emerald-400' : 'bg-rose-500'
             }`}
           />
           <span
-            className={`font-mono text-[10px] tracking-wider uppercase font-bold ${
+            className={`font-mono text-[10px] tracking-wider uppercase font-semibold ${
               iotStatus.mqttConnected ? 'text-emerald-300' : 'text-rose-300'
             }`}
           >
-            {iotStatus.mqttConnected ? 'MQTT TERHUBUNG' : 'MQTT TERPUTUS'}
+            {iotStatus.mqttConnected ? 'MQTT OK' : 'MQTT OFFLINE'}
           </span>
         </span>
       </div>
 
       {/* Lencana peringatan parkir penuh inline bila diaktifkan dan kapasitas kategori kendaraan telah mencapai 2/2 */}
       {showFullInline && isCategoryFull && (
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 text-[11px] font-bold tracking-wider uppercase animate-pulse shadow-[0_0_18px_rgba(244,63,94,0.3)]">
-          {/* Ikon peringatan penuh */}
-          <span className="material-symbols-outlined text-[15px] text-rose-300">block</span>
-          {/* Teks kapasitas penuh 0/2 slot */}
-          <span>PARKIR PENUH (0/2 SLOT TERSEDIA)</span>
+        <div className="h-9 inline-flex items-center gap-1.5 px-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-200 text-[11px] font-semibold tracking-wide uppercase">
+          <BanIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          <span>Parkir Penuh (0/2)</span>
         </div>
       )}
     </div>

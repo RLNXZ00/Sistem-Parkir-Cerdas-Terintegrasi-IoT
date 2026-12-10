@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import logoSmartParking from '../assets/Logo.png';
 // Import komponen IotModeBanner untuk menampilkan indikator mode IoT dan koneksi MQTT di sudut atas layar
 import IotModeBanner from '../components/IotModeBanner';
+// Import ikon vektor SVG modern standar Figma
+import { AlertCircleIcon, BikeIcon, CarIcon, HandTapIcon, LoaderIcon } from '../components/KioskIcons';
 
 // Deklarasi fungsi komponen publik AllocatingSlotPage untuk menampilkan animasi alokasi slot rute A*
 export default function AllocatingSlotPage() {
@@ -62,31 +64,24 @@ export default function AllocatingSlotPage() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative text-slate-100 select-none px-6">
-      {/* Cahaya latar ambient emerald & sky */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full blur-[130px] ${
-          errorMsg ? 'bg-rose-500/15' : 'bg-emerald-500/15'
-        }`} />
-      </div>
-
       {/* Indikator mode simulasi / Diorama IoT melayang di sudut kanan atas layar alokasi */}
       <div className="fixed top-4 right-5 z-20">
         <IotModeBanner jenis={jenisKendaraan} />
       </div>
 
-      {/* Kartu alokasi slot modern */}
-      <main className="kiosk-surface relative z-10 w-full max-w-xl rounded-3xl p-10 flex flex-col items-center text-center overflow-hidden">
-        <div className={`absolute top-0 inset-x-12 h-[2px] bg-gradient-to-r from-transparent ${
-          errorMsg ? 'via-rose-400/75' : 'via-emerald-400/75'
+      {/* Kartu alokasi slot modern bergaya matte hairline */}
+      <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
+        <div className={`absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent ${
+          errorMsg ? 'via-rose-500/60' : 'via-emerald-500/50'
         } to-transparent`} />
 
         {/* Logo & status badge */}
         <div className="flex items-center gap-2.5 mb-6">
           <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
-          <span className={`px-3.5 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase border ${
+          <span className={`px-3 py-1 rounded-lg text-[11px] font-mono font-semibold tracking-wider uppercase border ${
             errorMsg
-              ? 'bg-rose-500/15 border-rose-400/30 text-rose-300'
-              : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+              ? 'bg-rose-500/12 border-rose-500/30 text-rose-300'
+              : 'bg-emerald-500/12 border-emerald-500/25 text-emerald-300'
           }`}>
             {errorMsg ? 'Alokasi Gagal' : (slot ? 'Slot Parkir Ditemukan' : 'Mencari Slot Terdekat...')}
           </span>
@@ -94,21 +89,21 @@ export default function AllocatingSlotPage() {
 
         {/* Kode identitas slot parkir utama */}
         {errorMsg ? (
-          <div className="py-6 flex flex-col items-center gap-4">
-            <div className="w-20 h-20 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[48px] text-rose-400">error</span>
+          <div className="py-5 flex flex-col items-center gap-3.5">
+            <div className="w-16 h-16 rounded-xl bg-rose-500/12 border border-rose-500/30 flex items-center justify-center">
+              <AlertCircleIcon className="w-8 h-8 text-rose-400" />
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-rose-300">
+            <h1 className="text-2xl font-semibold tracking-tight text-rose-300">
               {errorMsg}
             </h1>
           </div>
         ) : (
-          <div className="flex flex-col items-center my-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400 mb-2">
+          <div className="flex flex-col items-center my-1">
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-slate-400 mb-2.5">
               Slot Parkir Anda
             </span>
-            <div className="relative px-10 py-5 rounded-3xl bg-emerald-500/[0.08] border border-emerald-400/30 shadow-[0_0_50px_rgba(16,185,129,0.2)] mb-4">
-              <h1 className="font-mono text-7xl sm:text-8xl leading-none font-extrabold tracking-tight text-emerald-400">
+            <div className="px-9 py-4 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/30 mb-3">
+              <h1 className="font-mono text-6xl sm:text-7xl leading-none font-bold tracking-tight text-emerald-400 tabular-nums">
                 {slot ? slot.idSlot.replace(/^M(\d+)/, 'B$1') : '...'}
               </h1>
             </div>
@@ -117,26 +112,26 @@ export default function AllocatingSlotPage() {
 
         {/* Lencana penanda khusus apabila alokasi dipicu secara otomatis oleh Push Button fisik Diorama ESP32 */}
         {fromIotButton && !errorMsg && (
-          <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[11px] font-semibold tracking-wide">
-            {/* Ikon mikrokontroler / pemicu tombol fisik */}
-            <span className="material-symbols-outlined text-[15px] text-sky-300">touch_app</span>
-            {/* Informasi gerbang fisik dan status palang servo terbuka */}
+          <div className="mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-sky-500/12 border border-sky-500/25 text-sky-200 text-[11px] font-medium">
+            <HandTapIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>
-              Dipicu Push Button Fisik Diorama{gate ? ` (Gate ${gate})` : ''} • Palang Servo Terbuka
+              Dipicu Push Button Fisik Diorama{gate ? ` (Gate ${gate})` : ''} · Palang Terbuka
             </span>
           </div>
         )}
 
         {/* Lencana plat nomor kendaraan */}
         {slot && !errorMsg && (
-          <div className="w-full mt-4 bg-slate-950/65 border border-white/10 rounded-2xl px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-slate-400 text-xs font-medium uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[18px] text-sky-400">
-                {jenisKendaraan === 'MOTOR' ? 'two_wheeler' : 'directions_car'}
-              </span>
+          <div className="w-full mt-3 bg-[#0b1016] border border-white/[0.08] rounded-xl px-5 py-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-slate-400 text-xs font-medium uppercase tracking-wider">
+              {jenisKendaraan === 'MOTOR' ? (
+                <BikeIcon className="w-4 h-4 text-sky-400" />
+              ) : (
+                <CarIcon className="w-4 h-4 text-sky-400" />
+              )}
               <span>Plat Terdeteksi</span>
             </div>
-            <span className="font-mono text-lg font-bold tracking-widest text-white">
+            <span className="font-mono text-base sm:text-lg font-semibold tracking-widest text-white">
               {platNomor}
             </span>
           </div>
@@ -144,16 +139,14 @@ export default function AllocatingSlotPage() {
 
         {/* Indikator progres persiapan peta rute A* */}
         {!errorMsg && (
-          <div className="w-full mt-7 flex flex-col gap-2.5">
+          <div className="w-full mt-6 flex flex-col gap-2">
             <div className="flex items-center justify-center gap-2 text-slate-400 text-xs font-medium">
-              <span className="material-symbols-outlined text-[16px] text-emerald-400 animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>
-                progress_activity
-              </span>
+              <LoaderIcon className="w-3.5 h-3.5 text-emerald-400 animate-spin" />
               <span>
                 {slot
                   ? (fromIotButton
-                      ? 'Palang servo terbuka — menyiapkan peta rute A* & lampu LED Kuning...'
-                      : 'Menyiapkan peta rute A* menuju slot...')
+                      ? 'Palang terbuka — menyiapkan denah rute & indikator LED...'
+                      : 'Menyiapkan denah rute navigasi menuju slot...')
                   : 'Sinkronisasi basis data...'}
               </span>
             </div>

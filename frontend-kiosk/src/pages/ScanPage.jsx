@@ -10,6 +10,22 @@ import AlprLiveFeed from '../components/AlprLiveFeed';
 import IotModeBanner from '../components/IotModeBanner';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
+// Import ikon vektor SVG modern standar Figma
+import {
+  AlertTriangleIcon,
+  BanIcon,
+  BikeIcon,
+  CameraScanIcon,
+  CarIcon,
+  LoaderIcon,
+  NetworkIcon,
+  PlateBadgeIcon,
+  RefreshIcon,
+  ShuffleIcon,
+  SwapIcon,
+  VideoIcon,
+  XIcon,
+} from '../components/KioskIcons';
 
 // Deklarasi fungsi komponen publik ScanPage untuk antarmuka pemindaian gerbang masuk
 export default function ScanPage({ jenis = 'MOBIL' }) {
@@ -347,49 +363,49 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         <div className="absolute -bottom-32 right-1/4 w-[480px] h-[480px] rounded-full bg-sky-500/[0.09] blur-[120px]" />
       </div>
 
-      {/* Header navigasi modern dengan kaca buram (frosted glass) */}
-      <header className="kiosk-header relative z-20 w-full px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      {/* Header navigasi arsitektural konsisten dengan tinggi kontrol seragam h-9 rounded-lg */}
+      <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Identitas brand & sakelar mode pemindaian */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5 pr-3 border-r border-white/10">
+        <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2.5 pr-3.5 border-r border-white/10">
             <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
             <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-sm font-bold tracking-tight text-white">Smart Parking</span>
-              <span className="text-[10px] font-medium text-emerald-400 tracking-wider uppercase">Gerbang Masuk</span>
+              <span className="text-sm font-semibold tracking-tight text-white">Smart Parking</span>
+              <span className="text-[10px] font-mono font-medium text-emerald-400 tracking-wider uppercase">Gerbang Masuk</span>
             </div>
           </div>
 
           {/* Toggle Pilihan Mode: Kamera ALPR Laptop vs Simulasi Virtual */}
-          <div className="kiosk-pill flex items-center p-1 rounded-full text-xs">
+          <div className="kiosk-pill h-9 inline-flex items-center gap-1 p-1 rounded-lg text-xs">
             <button
               type="button"
               onClick={() => toggleScanMode('ALPR')}
-              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+              className={`h-7 px-3 rounded-md inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 scanMode === 'ALPR'
-                  ? 'bg-emerald-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.35)]'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                  ? 'kiosk-seg-entry font-semibold'
+                  : 'border border-transparent font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">videocam</span>
-              <span>Kamera ALPR (Laptop)</span>
+              <VideoIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Kamera ALPR</span>
             </button>
             <button
               type="button"
               onClick={() => toggleScanMode('VIRTUAL')}
-              className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-semibold transition-all duration-200 cursor-pointer ${
+              className={`h-7 px-3 rounded-md inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 scanMode === 'VIRTUAL'
-                  ? 'bg-white/15 text-sky-200 border border-sky-400/30'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                  ? 'kiosk-seg-sky font-semibold'
+                  : 'border border-transparent font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">shuffle</span>
+              <ShuffleIcon className="w-3.5 h-3.5 shrink-0" />
               <span>Plat Acak</span>
             </button>
           </div>
         </div>
 
         {/* Kontrol indikator mode IoT, konfigurasi IP, tipe kendaraan, switch gerbang, dan identitas kamera */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Lencana indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi broker MQTT */}
           <IotModeBanner jenis={jenis} onStatusChange={handleIotStatusChange} />
 
@@ -397,11 +413,11 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             <button
               type="button"
               onClick={() => setShowConfigModal(true)}
-              className="kiosk-pill hover:bg-white/[0.08] text-slate-300 hover:text-white px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+              className="kiosk-btn-secondary h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               title="Atur Alamat IP Laptop"
             >
-              <span className="material-symbols-outlined text-[16px] text-sky-400">settings_ethernet</span>
-              <span className="font-mono text-[11px]">{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP Laptop: Default'}</span>
+              <NetworkIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span className="font-mono text-[11px]">{laptopUrl ? laptopUrl.replace(/https?:\/\//, '') : 'IP: Default'}</span>
             </button>
           )}
 
@@ -410,32 +426,30 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           <button
             type="button"
             onClick={() => navigate(isMotor ? '/exit/motor' : '/exit')}
-            className="kiosk-pill hover:bg-white/[0.09] text-slate-200 hover:text-white px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer text-xs font-semibold"
+            className="kiosk-btn-secondary h-9 px-3 rounded-lg inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium"
           >
-            <span className="material-symbols-outlined text-[17px] text-rose-400">swap_horiz</span>
+            <SwapIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
             <span>Switch to Exit</span>
           </button>
 
-          <div className="kiosk-pill flex items-center gap-2 text-slate-200 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
-            <span className="material-symbols-outlined text-[16px] text-emerald-400">videocam</span>
+          <div className="kiosk-pill h-9 inline-flex items-center gap-2 text-slate-200 px-3 rounded-lg text-xs font-mono font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+            <VideoIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>{labelKamera}</span>
           </div>
         </div>
       </header>
 
       {/* Konten utama kartu terminal kiosk */}
-      <main className="flex-1 flex flex-col items-center justify-center gap-4 px-6 py-8 relative z-10">
+      <main className="flex-1 flex flex-col items-center justify-center gap-4 px-5 sm:px-6 py-6 relative z-10 overflow-y-auto">
         {/* Banner peringatan kapasitas penuh khusus saat mode IOT_DIORAMA dan slot fisik kategori aktif terisi 2/2 */}
         {isDioramaFull && (
-          <div className="w-full max-w-[540px] rounded-2xl bg-rose-500/15 border border-rose-400/50 px-5 py-3.5 flex items-center gap-3.5 shadow-[0_0_32px_rgba(244,63,94,0.28)] backdrop-blur-xl animate-pulse">
-            {/* Ikon peringatan parkir penuh */}
-            <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[24px] text-rose-300">block</span>
+          <div className="w-full max-w-[540px] rounded-xl bg-rose-500/[0.12] border border-rose-500/40 px-4 py-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-rose-500/15 border border-rose-500/35 flex items-center justify-center shrink-0">
+              <BanIcon className="w-4 h-4 text-rose-400" />
             </div>
-            {/* Teks informasi parkir penuh 0/2 slot tersedia */}
             <div className="flex flex-col text-left leading-snug">
-              <span className="text-sm font-extrabold tracking-wider uppercase text-rose-200">
+              <span className="text-xs font-semibold tracking-wider uppercase text-rose-200">
                 PARKIR PENUH (0/2 SLOT TERSEDIA)
               </span>
               <span className="text-xs text-rose-200/80">
@@ -445,20 +459,17 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           </div>
         )}
 
-        <div className="kiosk-surface relative w-full max-w-[540px] rounded-3xl p-8 flex flex-col items-center overflow-hidden">
-          {/* Aksen garis tipis bercahaya di bagian atas kartu */}
-          <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
+        <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
+          <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
 
           {/* Label konteks gerbang & kendaraan */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-semibold tracking-widest uppercase mb-6">
-            <span className="material-symbols-outlined text-[15px]">
-              {isMotor ? 'two_wheeler' : 'directions_car'}
-            </span>
-            <span>Gerbang Masuk • {isMotor ? 'Motor' : 'Mobil'}</span>
+          <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
+            {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+            <span>Gerbang Masuk · {isMotor ? 'Motor' : 'Mobil'}</span>
           </div>
 
           {/* Bingkai visual bidikan kamera pemindai (scanner viewport) */}
-          <div className={`relative w-full aspect-[16/9] rounded-2xl bg-slate-950/75 border border-white/[0.08] mb-7 flex items-center justify-center overflow-hidden shadow-inner ${
+          <div className={`relative w-full aspect-[16/9] rounded-xl bg-[#0b1016] border border-white/[0.08] mb-6 flex items-center justify-center overflow-hidden ${
             scanMode === 'ALPR' ? '' : 'kiosk-scan-grid'
           }`}>
             {scanMode === 'ALPR' ? (
@@ -471,24 +482,17 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
               />
             ) : (
               <>
-                {/* Garis laser pemindai bergerak saat aktif di mode virtual */}
                 {isScanning && (
-                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_18px_rgba(52,211,153,0.95)] animate-scan-sweep z-20" />
+                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-scan-sweep z-20" />
                 )}
 
-                {/* Latar gradasi halus di dalam viewport */}
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.12)_0%,transparent_70%)] pointer-events-none" />
-
-                {/* Konten visual di dalam viewport pemindai mode simulasi plat acak */}
                 <div className="relative z-10 flex flex-col items-center gap-2 px-5 text-center">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center border transition-all duration-300 ${
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center border transition-colors duration-200 ${
                     isScanning
-                      ? 'bg-emerald-500/20 border-emerald-400/50 shadow-[0_0_25px_rgba(16,185,129,0.3)] scale-105'
-                      : 'bg-white/[0.04] border-white/10'
+                      ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
+                      : 'bg-white/[0.03] border-white/[0.09] text-emerald-400/85'
                   }`}>
-                    <span className={`material-symbols-outlined text-[38px] ${isScanning ? 'text-emerald-300' : 'text-emerald-400/90'}`}>
-                      {isMotor ? 'two_wheeler' : 'directions_car'}
-                    </span>
+                    {isMotor ? <BikeIcon className="w-7 h-7" /> : <CarIcon className="w-7 h-7" />}
                   </div>
                   <span className="text-xs font-medium text-slate-300 mt-1">
                     {isScanning ? 'Memproses alokasi slot parkir...' : 'Mode simulasi plat nomor acak siap digunakan'}
@@ -499,12 +503,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           </div>
 
           {/* Bagian teks instruksi, error, simulasi plat, dan tombol aksi */}
-          <div className="text-center flex flex-col gap-5 w-full">
+          <div className="text-center flex flex-col gap-4 w-full">
             <div>
-              <h1 className="text-4xl font-extrabold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
                 {isScanning ? scanStatusText : (isDioramaFull ? 'PARKIR PENUH' : 'SILAKAN MAJU')}
               </h1>
-              <p className="text-xs text-slate-400 mt-1.5">
+              <p className="text-[13px] text-slate-400 mt-1">
                 {isScanning
                   ? 'Mohon tunggu, sistem sedang memverifikasi kendaraan Anda'
                   : isDioramaFull
@@ -517,16 +521,16 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
             {/* Tampilan pesan galat */}
             {errorMsg && (
-              <div className="text-rose-200 bg-rose-500/10 p-3.5 rounded-2xl border border-rose-400/30 text-xs flex flex-col items-center gap-2.5 text-center">
+              <div className="text-rose-200 bg-rose-500/[0.09] p-3.5 rounded-xl border border-rose-500/30 text-xs flex flex-col items-center gap-2.5 text-center">
                 <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-rose-400 text-[18px] shrink-0 mt-0.5">warning</span>
+                  <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <span className="font-medium leading-relaxed">{errorMsg}</span>
                 </div>
                 {scanMode === 'ALPR' && (
                   <button
                     type="button"
                     onClick={() => toggleScanMode('VIRTUAL')}
-                    className="text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 px-3.5 py-1.5 rounded-full border border-rose-400/40 transition-all cursor-pointer"
+                    className="h-7 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 transition-colors cursor-pointer"
                   >
                     Gunakan Mode Plat Acak (Offline)
                   </button>
@@ -536,21 +540,21 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
             {/* Kartu lencana plat nomor simulasi (hanya tampil jika mode VIRTUAL) */}
             {scanMode === 'VIRTUAL' && (
-              <div className="flex items-center justify-between bg-slate-950/60 border border-white/10 rounded-2xl px-4 py-3">
+              <div className="flex items-center justify-between bg-[#0b1016] border border-white/[0.08] rounded-xl px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-emerald-400 text-[18px]">badge</span>
+                  <PlateBadgeIcon className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span className="text-xs font-medium text-slate-400">Plat Simulasi:</span>
-                  <span className="font-mono font-bold text-white text-sm tracking-wider bg-white/[0.06] px-2.5 py-0.5 rounded-lg border border-white/10">
+                  <span className="font-mono font-semibold text-white text-sm tracking-wider bg-white/[0.05] px-2.5 py-0.5 rounded-md border border-white/[0.09]">
                     {customPlate}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={generateNewPlate}
-                  className="text-xs font-semibold text-sky-300 hover:text-white flex items-center gap-1 transition-colors px-3 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/25 border border-sky-400/25 cursor-pointer"
+                  className="kiosk-btn-secondary h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   title="Acak Plat Lain"
                 >
-                  <span className="material-symbols-outlined text-[15px]">autorenew</span>
+                  <RefreshIcon className="w-3.5 h-3.5 text-sky-400" />
                   <span>Acak</span>
                 </button>
               </div>
@@ -561,12 +565,14 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
               type="button"
               onClick={simulateCarArrival}
               disabled={isScanning}
-              className="kiosk-btn-entry px-6 py-4 rounded-2xl w-full flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+              className="kiosk-btn-entry h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 disabled:cursor-wait"
             >
-              <span className={`material-symbols-outlined text-[22px] ${isScanning ? 'animate-spin' : ''}`}>
-                {isScanning ? 'progress_activity' : (scanMode === 'ALPR' ? 'photo_camera' : 'radar')}
-              </span>
-              <span className="font-bold text-sm tracking-wide uppercase">
+              {isScanning ? (
+                <LoaderIcon className="w-4 h-4 animate-spin" />
+              ) : (
+                <CameraScanIcon className="w-4 h-4" />
+              )}
+              <span className="font-semibold text-sm tracking-wide">
                 {isScanning
                   ? 'Memindai Plat Kendaraan...'
                   : (scanMode === 'ALPR'
@@ -580,21 +586,22 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
       {/* Modal Pengaturan Alamat IP Edge ALPR Laptop */}
       {showConfigModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="kiosk-surface rounded-3xl p-6 w-full max-w-md text-slate-100">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="kiosk-surface rounded-2xl p-6 w-full max-w-md text-slate-100">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.08]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-sky-400 text-[18px]">lan</span>
+                <div className="w-8 h-8 rounded-lg bg-sky-500/12 border border-sky-500/25 flex items-center justify-center">
+                  <NetworkIcon className="w-4 h-4 text-sky-400" />
                 </div>
-                <h3 className="font-bold text-base">Konfigurasi Kamera Laptop</h3>
+                <h3 className="font-semibold text-base">Konfigurasi Kamera Laptop</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConfigModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
+                aria-label="Tutup modal"
+                className="w-8 h-8 rounded-lg hover:bg-white/[0.08] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -611,21 +618,21 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                   placeholder="http://127.0.0.1:5001 (Kosongkan untuk default)"
                   value={laptopUrl}
                   onChange={(e) => setLaptopUrl(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-sky-300 focus:outline-none focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full h-10 bg-[#0b1016] border border-white/[0.11] rounded-lg px-3.5 text-sm font-mono text-sky-300 focus:outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/15 transition-colors"
                 />
               </div>
 
-              <div className="flex justify-end gap-2.5 mt-2">
+              <div className="flex justify-end gap-2 mt-1">
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition-colors cursor-pointer"
+                  className="kiosk-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="kiosk-btn-entry px-5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  className="kiosk-btn-entry h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   Simpan Pengaturan
                 </button>

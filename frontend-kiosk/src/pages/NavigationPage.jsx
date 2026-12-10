@@ -270,27 +270,27 @@ export default function NavigationPage() {
 
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden select-none text-slate-100 relative">
-      {/* Header navigasi peta modern */}
+      {/* Header navigasi peta seragam (tinggi h-9 rounded-lg di semua kontrol) */}
       <header className="kiosk-header flex flex-wrap justify-between items-center gap-3 w-full px-5 sm:px-6 py-3 relative z-10 shrink-0">
         <div className="flex items-center gap-3">
           <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
-            <span className="text-sm font-bold text-white tracking-tight">Denah Navigasi Alokasi Slot</span>
+            <span className="text-sm font-semibold text-white tracking-tight">Denah Navigasi Alokasi Slot</span>
             <span className="text-[11px] text-emerald-400 font-medium">Panduan Slot Parkir Real-Time</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Lencana indikator mode simulasi / Diorama IoT dan status koneksi broker MQTT */}
           <IotModeBanner jenis={normalizedJenis} onStatusChange={handleIotStatusChange} />
 
           {/* Lencana stopwatch perjalanan */}
-          <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
+          <div className={`h-9 inline-flex items-center gap-2 px-3 rounded-lg border text-xs font-semibold ${
             isParked
-              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-              : 'bg-amber-500/15 border-amber-400/35 text-amber-300'
+              ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+              : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
           }`}>
-            <TimerIcon className="w-4 h-4" />
+            <TimerIcon className="w-3.5 h-3.5" />
             <span className="font-mono font-bold tabular-nums">{formatTime(elapsedSeconds)}</span>
             <span className="text-[10px] uppercase tracking-wider">
               {isParked ? 'Tiba' : 'Menuju Slot'}
@@ -298,7 +298,7 @@ export default function NavigationPage() {
           </div>
 
           {/* Info plat nomor & target slot */}
-          <div className="kiosk-pill flex items-center gap-3 px-4 py-1.5 rounded-full text-xs">
+          <div className="kiosk-pill h-9 inline-flex items-center gap-3 px-3.5 rounded-lg text-xs">
             <span className="text-slate-400">
               Plat: <strong className="font-mono text-sky-300 ml-1">{platNomor || 'D 1234 SPCT'}</strong>
             </span>
@@ -312,9 +312,9 @@ export default function NavigationPage() {
           <button
             type="button"
             onClick={() => navigate(jalurKembali)}
-            className="kiosk-pill hover:bg-white/[0.1] text-slate-200 hover:text-white px-3.5 py-1.5 rounded-full transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="kiosk-btn-secondary h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeftIcon className="w-4 h-4" />
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
             <span>Kembali</span>
           </button>
         </div>
@@ -342,13 +342,13 @@ export default function NavigationPage() {
       {/* Footer status kedatangan atau instruksi rute & simulasi sensor webhook */}
       <footer className="w-full pb-4 pt-1 flex flex-col items-center gap-2 relative z-10 px-5 sm:px-6 shrink-0">
         {isParked ? (
-          <div className="w-full max-w-6xl bg-emerald-500/15 border border-emerald-400/45 text-emerald-200 py-3 px-5 rounded-2xl flex items-center justify-between gap-4 shadow-[0_12px_32px_rgba(16,185,129,0.22)] backdrop-blur-xl">
+          <div className="w-full max-w-6xl bg-emerald-500/[0.1] border border-emerald-500/35 text-emerald-200 py-3 px-5 rounded-xl flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                <CheckCircleIcon className="w-6 h-6 text-emerald-300" />
+              <div className="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <CheckCircleIcon className="w-5 h-5 text-emerald-400" />
               </div>
               <div>
-                <div className="text-sm sm:text-base font-bold text-white">
+                <div className="text-sm sm:text-base font-semibold text-white">
                   {isIotDiorama
                     ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Sensor IoT Terkonfirmasi)!`
                     : `Kendaraan Telah Tiba di Slot ${formatSlotDisplay(targetSlot)}!`}
@@ -366,56 +366,56 @@ export default function NavigationPage() {
             <button
               type="button"
               onClick={() => navigate(jalurKembali)}
-              className="kiosk-btn-entry px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0"
+              className="kiosk-btn-entry h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
             >
               <span>Selesai</span>
-              <ArrowRightIcon className="w-4 h-4" />
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
           <div className="w-full max-w-6xl flex flex-col gap-2">
-            <div className="kiosk-surface py-2.5 px-5 rounded-2xl flex flex-wrap items-center justify-between gap-3 border-emerald-400/30">
+            <div className="kiosk-surface py-2.5 px-4 rounded-xl flex flex-wrap items-center justify-between gap-3 border-emerald-500/25">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
-                  <NavigationRouteIcon className="w-4 h-4 text-emerald-300" />
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center shrink-0">
+                  <NavigationRouteIcon className="w-4 h-4 text-emerald-400" />
                 </div>
-                <span className="text-sm sm:text-[15px] font-semibold text-white tracking-wide">
+                <span className="text-sm font-medium text-white tracking-wide">
                   Masuk dari Gerbang Kanan & ikuti panah hijau menuju{' '}
-                  <span className="font-mono font-bold text-emerald-300">{formatSlotDisplay(targetSlot)}</span>{' '}
+                  <span className="font-mono font-semibold text-emerald-300">{formatSlotDisplay(targetSlot)}</span>{' '}
                   <span className="text-xs font-mono text-slate-400">
                     (Lantai {targetLantai} · {bayRowHint})
                   </span>
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-xs bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-white/10 shrink-0">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+              <div className="inline-flex items-center gap-2 text-xs bg-[#0b1016] h-8 px-3 rounded-lg border border-white/[0.08] shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                 <span className="text-slate-400">Durasi:</span>
-                <strong className="text-amber-300 font-mono tabular-nums text-sm">{formatTime(elapsedSeconds)}</strong>
+                <strong className="text-amber-300 font-mono tabular-nums text-xs">{formatTime(elapsedSeconds)}</strong>
               </div>
             </div>
 
             {/* Tampilan konteks bawah peta: status menunggu sensor HC-SR04 fisik saat IOT_DIORAMA, atau panel simulasi webhook saat FULL_APP */}
             {isIotDiorama ? (
-              <div className="kiosk-pill rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs border border-sky-400/30 bg-sky-500/10">
+              <div className="kiosk-pill rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs border border-sky-500/25 bg-sky-500/[0.08]">
                 <div className="flex items-center gap-2.5 text-sky-200">
-                  <RadioSensorIcon className="w-4 h-4 text-sky-300 animate-pulse shrink-0" />
+                  <RadioSensorIcon className="w-4 h-4 text-sky-400 animate-pulse shrink-0" />
                   <span className="font-medium">
                     Menunggu sensor ultrasonik fisik mendeteksi kendaraan di slot tujuan{' '}
                     <strong className="font-mono text-emerald-300">{formatSlotDisplay(targetSlot)}</strong>...
                   </span>
                 </div>
-                <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 font-mono text-[10px] font-bold uppercase tracking-wider">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
-                  HC-SR04 AKTIF • LED KUNING
+                <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-amber-500/12 border border-amber-500/30 text-amber-300 font-mono text-[10px] font-semibold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  HC-SR04 AKTIF · LED KUNING
                 </span>
               </div>
             ) : (
               /* Kotak bantuan simulasi webhook sensor IoT khusus mode FULL_APP */
-              <div className="kiosk-pill rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="kiosk-pill rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 overflow-hidden text-slate-300">
                   <TerminalIcon className="w-4 h-4 text-sky-400 shrink-0" />
-                  <span className="text-slate-400 font-semibold shrink-0">Webhook:</span>
-                  <code className="text-sky-300 font-mono text-[11px] truncate bg-slate-950/70 px-2.5 py-1 rounded-lg border border-white/[0.06]">
+                  <span className="text-slate-400 font-medium shrink-0">Webhook:</span>
+                  <code className="text-sky-300 font-mono text-[11px] truncate bg-[#0b1016] px-2.5 py-1 rounded-md border border-white/[0.07]">
                     {curlCommand}
                   </code>
                 </div>
@@ -423,7 +423,7 @@ export default function NavigationPage() {
                   <button
                     type="button"
                     onClick={copyCurl}
-                    className="bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 px-3 py-1.5 rounded-xl border border-white/10 transition-colors flex items-center gap-1.5 cursor-pointer font-semibold"
+                    className="kiosk-btn-secondary h-8 px-3 rounded-lg inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium"
                     title="Salin Perintah cURL"
                   >
                     {copied ? <CheckIcon className="w-3.5 h-3.5 text-emerald-400" /> : <CopyIcon className="w-3.5 h-3.5" />}
@@ -432,7 +432,7 @@ export default function NavigationPage() {
                   <button
                     type="button"
                     onClick={triggerWebhookDirectly}
-                    className="kiosk-btn-entry px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer font-semibold"
+                    className="kiosk-btn-entry h-8 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                     title="Klik untuk simulasi tiba tanpa buka terminal"
                   >
                     <RadioSensorIcon className="w-3.5 h-3.5" />
