@@ -518,9 +518,9 @@ export default function DashboardPage() {
       <style>{`
         .pulse-anomaly { animation: pulse-red 2s infinite; }
         @keyframes pulse-red {
-          0%   { box-shadow: 0 0 0 0 rgba(255,69,0,0.7); border-color: #FF4500; }
-          70%  { box-shadow: 0 0 0 10px rgba(255,69,0,0); border-color: transparent; }
-          100% { box-shadow: 0 0 0 0 rgba(255,69,0,0); border-color: #FF4500; }
+          0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); border-color: #ef4444; }
+          70%  { box-shadow: 0 0 0 8px rgba(239,68,68,0); border-color: transparent; }
+          100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); border-color: #ef4444; }
         }
 
         .map-shell {
