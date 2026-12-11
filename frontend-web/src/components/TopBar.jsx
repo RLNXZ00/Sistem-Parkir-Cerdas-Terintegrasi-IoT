@@ -1,3 +1,9 @@
+// =================================================================================================
+// [KOMPONEN BERSAMA: PETUGAS & MANAJER] — Bilah Status Atas (TopBar)
+// Catatan: Breadcrumb berasal dari prop halaman pemanggil, sedangkan daftar notifikasi otomatis
+//   dipilih antara [DASHBOARD MANAJER] (`isManager === true`) dan [DASHBOARD PETUGAS] (`false`).
+//   Label judul TopBar berada di `src/i18n/translations.js` ('topbar.*').
+// =================================================================================================
 // Import hook useState, useEffect, useRef, dan useCallback dari react untuk state, polling, dan referensi DOM elemen popover
 import { useState, useEffect, useRef, useCallback } from 'react';
 // Import hook useLocation dari react-router-dom untuk mendeteksi rute halaman aktif

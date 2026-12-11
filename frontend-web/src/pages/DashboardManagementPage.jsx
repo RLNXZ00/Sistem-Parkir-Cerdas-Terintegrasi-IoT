@@ -1,3 +1,9 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: DASHBOARD MANAJER / ADMIN] — Rute: /dashboard-management
+// Catatan Pengubahan Teks UI:
+//   Sebagian besar tulisan tampilan pada halaman ini mengambil teks dari `src/i18n/translations.js`
+//   dengan awalan kunci `'mgmt.*'`. Ubah teks utama di `translations.js` agar bahasa ID & EN ikut berubah.
+// =================================================================================================
 // Import hook useState, useEffect, dan useRef dari React untuk manajemen state, efek samping siklus hidup, dan referensi elemen DOM
 import { useState, useEffect, useRef } from 'react';
 // Import ikon SVG standar modern (Lucide) untuk tampilan analitik manajemen eksekutif
@@ -841,6 +847,9 @@ export default function DashboardManagementPage() {
       {/* Kontainer utama halaman dengan padding dan jarak vertikal antar-seksi */}
       <div className="p-6 bg-background min-h-full flex flex-col gap-6">
 
+        {/* =====================================================================
+            [DASHBOARD MANAJER] BAGIAN 1: HEADER JUDUL HALAMAN
+            ===================================================================== */}
         {/* Seksi Header Halaman (Judul Utama & Status Pembaruan) */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
           <div className="min-w-0">
@@ -860,6 +869,9 @@ export default function DashboardManagementPage() {
           </span>
         </div>
 
+        {/* =====================================================================
+            [DASHBOARD MANAJER] BAGIAN 2: BARIS 4 KARTU KPI EKSEKUTIF
+            ===================================================================== */}
         {/* Baris Grid 4 Kartu Indikator Kinerja Utama (KPI Cards Row) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Looping untuk merender masing-masing kartu KPI dari array KPI_DATA */}
@@ -891,6 +903,9 @@ export default function DashboardManagementPage() {
 
         {/* Grid Grafik Pendapatan Harian dan Analisis Dampak Finansial (Financial Impact) */}
         <div className="grid grid-cols-12 gap-4">
+          {/* ===================================================================
+              [DASHBOARD MANAJER] BAGIAN 3: GRAFIK PENDAPATAN (BULANAN / TAHUNAN / SEMUA)
+              =================================================================== */}
           {/* Kolom Kiri: Kartu Grafik Analitik Pendapatan dengan Filter Periode */}
           <div className="dashboard-card col-span-12 md:col-span-8 rounded-xl p-5 flex flex-col justify-between">
             <div>
@@ -974,6 +989,9 @@ export default function DashboardManagementPage() {
             </div>
           </div>
 
+          {/* ===================================================================
+              [DASHBOARD MANAJER] BAGIAN 4: DAMPAK FINANSIAL & RATA-RATA TARIF
+              =================================================================== */}
           {/* Kolom Kanan: Kartu Analisis Dampak Finansial & Efisiensi Okupansi */}
           <div className="dashboard-card col-span-12 md:col-span-4 rounded-xl p-5 flex flex-col gap-4">
             {/* Header seksi Financial Impact */}
@@ -1026,6 +1044,9 @@ export default function DashboardManagementPage() {
 
         {/* Grid Reduksi Emisi Karbon (CO2 Savings) dan Kesehatan Sistem Perangkat Keras (System Health) */}
         <div className="grid grid-cols-12 gap-4">
+          {/* ===================================================================
+              [DASHBOARD MANAJER] BAGIAN 5: KINERJA LINGKUNGAN & PENGHEMATAN CO2
+              =================================================================== */}
           {/* Kolom Kiri: Kartu Penghematan Emisi Gas Buang CO2 (Diagram Donat SVG) */}
           <div className="dashboard-card col-span-12 md:col-span-5 rounded-xl p-5 flex flex-col items-center justify-center">
             {/* Header kartu penghematan CO2 */}
@@ -1057,6 +1078,9 @@ export default function DashboardManagementPage() {
             </div>
           </div>
 
+          {/* ===================================================================
+              [DASHBOARD MANAJER] BAGIAN 6: KESEHATAN SISTEM, OKUPANSI ZONA, & ANOMALI
+              =================================================================== */}
           {/* Kolom Kanan: Kartu Kesehatan Sistem Operasional & Latensi Jaringan */}
           <div className="dashboard-card col-span-12 md:col-span-7 rounded-xl p-5 flex flex-col gap-4">
             <div className="flex flex-wrap justify-between items-center gap-3">
@@ -1215,7 +1239,10 @@ export default function DashboardManagementPage() {
           </div>
         </div>
 
-        {/* Modal 1: Dialog Pop-up Tabel Kronologis 10 Log Anomali Terakhir */}
+        {/* =======================================================================
+          [DASHBOARD MANAJER] BAGIAN 7: MODAL DAFTAR 10 LOG ANOMALI TERAKHIR
+          ======================================================================= */}
+      {/* Modal 1: Dialog Pop-up Tabel Kronologis 10 Log Anomali Terakhir */}
         {isListModalOpen && (
           // Lapisan latar belakang transparan gelap dengan efek blur
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in">
@@ -1406,7 +1433,10 @@ export default function DashboardManagementPage() {
           </div>
         )}
 
-        {/* Modal 2: Dialog Pop-up Visual Denah Spasial Lantai 1 & Pemetaan Node Anomali */}
+        {/* =======================================================================
+          [DASHBOARD MANAJER] BAGIAN 8: MODAL DENAH SPASIAL & PEMETAAN NODE SENSOR
+          ======================================================================= */}
+      {/* Modal 2: Dialog Pop-up Visual Denah Spasial Lantai 1 & Pemetaan Node Anomali */}
         {isNodeMapModalOpen && (
           // Lapisan latar belakang gelap dengan efek blur
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">

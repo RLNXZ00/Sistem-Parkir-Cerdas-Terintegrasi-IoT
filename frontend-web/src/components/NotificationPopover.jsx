@@ -1,3 +1,10 @@
+// =================================================================================================
+// [KOMPONEN BERSAMA: PETUGAS & MANAJER] — Panel Popover Notifikasi (TopBar)
+// Catatan: Tampilan judul, filter kategori, dan tautan footer bercabang menggunakan `isManager`:
+//   - isManager === true  -> Tampilan milik [DASHBOARD MANAJER]
+//   - isManager === false -> Tampilan milik [DASHBOARD PETUGAS]
+//   Teks label utama berada di `src/i18n/translations.js` ('notification.*').
+// =================================================================================================
 // Import hook useState dari pustaka react untuk manajemen state filter lokal
 import { useState } from 'react';
 // Import hook useNavigate dan useLocation dari react-router-dom untuk navigasi dan deteksi rute aktif
@@ -140,6 +147,7 @@ export default function NotificationPopover({
             <BellRing className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.9} aria-hidden="true" />
           )}
           <h3 className="font-semibold text-[13px] text-on-surface truncate notification-title">
+            {/* [DASHBOARD MANAJER] vs [DASHBOARD PETUGAS]: Judul popover notifikasi */}
             {isManager
               ? t('notification.managerTitle', 'Riwayat & Notifikasi Manajer')
               : t('notification.title', 'Notifikasi Sistem')}
@@ -181,6 +189,7 @@ export default function NotificationPopover({
           {t('notification.all', 'Semua')} <span className="font-mono text-[11px]">({notifications.length})</span>
         </button>
 
+        {/* === [BLOK KHUSUS DASHBOARD PETUGAS]: Tab filter Kendaraan Masuk & Anomali === */}
         {/* Tab filter khusus Petugas Lapangan (Kendaraan Masuk dan Anomali) tidak ditampilkan pada Dashboard Manajer */}
         {!isManager && (
           <>
@@ -359,6 +368,7 @@ export default function NotificationPopover({
           isManager ? 'justify-end' : 'justify-between'
         }`}
       >
+        {/* === [BLOK KHUSUS DASHBOARD PETUGAS]: Tautan cepat Log Anomali === */}
         {/* Tautan navigasi Log Anomali dan Gate Live OCR hanya ditampilkan bagi Petugas Lapangan */}
         {!isManager && (
           <button
@@ -374,6 +384,7 @@ export default function NotificationPopover({
           </button>
         )}
 
+        {/* === [BLOK DASHBOARD MANAJER vs DASHBOARD PETUGAS]: Tautan cepat kanan footer === */}
         {/* Tautan navigasi adaptif: Laporan Analitik untuk Manajer, atau Gate Live OCR untuk Petugas Lapangan */}
         {isManager ? (
           <button

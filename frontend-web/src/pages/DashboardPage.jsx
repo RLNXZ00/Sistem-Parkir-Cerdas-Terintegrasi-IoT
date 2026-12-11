@@ -1,3 +1,9 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: DASHBOARD PETUGAS LAPANGAN] — Rute: /dashboard
+// Catatan Pengubahan Teks UI:
+//   Sebagian besar tulisan tampilan pada halaman ini mengambil teks dari `src/i18n/translations.js`
+//   dengan awalan kunci `'dash.*'`. Ubah teks utama di `translations.js` agar bahasa ID & EN ikut berubah.
+// =================================================================================================
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk penanganan state lokal, referensi mutasi, dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
 // Import pustaka qrcode untuk menghasilkan QR Code pairing kamera browser HP secara instan
@@ -597,6 +603,9 @@ export default function DashboardPage() {
       {/* Wadah utama halaman dashboard lapangan */}
       <div className="p-6 flex flex-col gap-5 bg-background min-h-full">
 
+        {/* =====================================================================
+            [DASHBOARD PETUGAS] BAGIAN 1: HEADER JUDUL HALAMAN
+            ===================================================================== */}
         {/* Header Halaman Standar Dashboard Petugas */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
           <div className="min-w-0">
@@ -615,6 +624,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* =====================================================================
+            [DASHBOARD PETUGAS] BAGIAN 2: BARIS 6 KARTU KPI RINGKAS (SLOT, KAMERA, SENSOR, ALERT)
+            ===================================================================== */}
         {/* Baris kartu metrik statistik ringkas bernuansa kalem dan natural untuk pemantauan basement */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {[
@@ -692,6 +704,9 @@ export default function DashboardPage() {
         {/* Pembagian grid tata letak dashboard */}
         <div className="grid grid-cols-12 gap-4">
 
+          {/* ===================================================================
+              [DASHBOARD PETUGAS] BAGIAN 3: PETA REAL-TIME SLOT PARKIR (KOLOM KIRI)
+              =================================================================== */}
           {/* Kolom Kiri: Peta Real-Time Slot Parkir dan Status Perangkat Keras */}
           <div className="col-span-12 xl:col-span-8 flex flex-col gap-4">
             <div className="dashboard-card map-shell bg-bg-primary rounded-xl border border-surface-variant p-5 flex flex-col">
@@ -817,6 +832,9 @@ export default function DashboardPage() {
             {/* Bagian status perangkat keras: Kamera ANPR dan Sensor IoT */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
+              {/* ===============================================================
+                  [DASHBOARD PETUGAS] BAGIAN 4: STATUS KAMERA ANPR (4 UNIT GERBANG)
+                  =============================================================== */}
               {/* Status Kamera ANPR (Dapat diklik untuk simulasi toggle Online/Offline) */}
               <div className="dashboard-card rounded-xl border p-4">
                 <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-outline-variant/50 pb-2.5">
@@ -865,6 +883,9 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              {/* ===============================================================
+                  [DASHBOARD PETUGAS] BAGIAN 5: STATUS SENSOR IOT (GRID 16 NODE)
+                  =============================================================== */}
               {/* Status Sensor IoT (Grid rapi 8 kolom sejajar, klik langsung mengubah warna hijau <-> merah di kartu yang sama) */}
               <div className="dashboard-card rounded-xl border p-4">
                 <div className="flex justify-between items-center flex-wrap gap-2 mb-3 border-b border-outline-variant/50 pb-2.5">
@@ -907,6 +928,9 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* ===================================================================
+              [DASHBOARD PETUGAS] BAGIAN 6: PANEL LIVE GATE MONITOR (KOLOM KANAN)
+              =================================================================== */}
           {/* Kolom Kanan: Panel Live Gate Monitor */}
           <div className="col-span-12 xl:col-span-4 flex flex-col gap-4">
 
@@ -1013,6 +1037,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* =======================================================================
+          [DASHBOARD PETUGAS] BAGIAN 7: MODAL POP-UP KAMERA PEMANTAU SLOT & QR HP
+          ======================================================================= */}
       {/* Pop-up Modal Kamera Pemantau Slot Parkir (muncul saat salah satu kotak slot pada peta diklik) */}
       {selectedSlot && (
         <div

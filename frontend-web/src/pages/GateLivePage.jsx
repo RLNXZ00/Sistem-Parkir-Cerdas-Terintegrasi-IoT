@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: PETUGAS LAPANGAN — OPERASIONAL GERBANG] — Rute: /gate-live
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'gate.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk state dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
 // Import ikon SVG standar modern (Lucide) untuk tampilan kamera dan status gerbang

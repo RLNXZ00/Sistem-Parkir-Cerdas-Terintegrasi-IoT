@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: PETUGAS LAPANGAN — LOG ANOMALI] — Rute: /anomaly-logs
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'anomaly.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState, useEffect, dan useCallback dari pustaka react untuk penanganan state dan efek samping
 import { useState, useEffect, useCallback } from 'react';
 // Import ikon SVG standar modern (Lucide) untuk tampilan log dan investigasi anomali
