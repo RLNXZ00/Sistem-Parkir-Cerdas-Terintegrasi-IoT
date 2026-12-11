@@ -848,14 +848,14 @@ export default function SettingsPage() {
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
                         {lang === 'id'
-                          ? 'Nuansa latar hitam (#0e1418) dengan aksen Green-IoT. Mengurangi kelelahan mata operator di ruang kontrol.'
-                          : 'Dark background (#0e1418) with Green-IoT semantic accents. Reduces eye strain in operator control rooms.'}
+                          ? 'Nuansa latar slate gelap (#090d11) dengan aksen Emerald IoT. Mengurangi kelelahan mata operator di ruang kontrol.'
+                          : 'Dark slate background (#090d11) with Emerald IoT semantic accents. Reduces eye strain in operator control rooms.'}
                       </p>
                       {/* Palet warna tema gelap */}
-                      <div className="h-4 rounded-full bg-[#121212] border border-[#333] flex items-center px-2 gap-1.5 mt-auto">
-                        <div className="w-2 h-2 rounded-full bg-[#2E8B57]" />
-                        <div className="w-2 h-2 rounded-full bg-[#00BFFF]" />
-                        <div className="w-2 h-2 rounded-full bg-[#FFD700]" />
+                      <div className="h-4 rounded-full bg-[#090d11] border border-white/15 flex items-center px-2 gap-1.5 mt-auto">
+                        <div className="w-2 h-2 rounded-full bg-[#10b981]" />
+                        <div className="w-2 h-2 rounded-full bg-[#38bdf8]" />
+                        <div className="w-2 h-2 rounded-full bg-[#f59e0b]" />
                       </div>
                     </div>
 
@@ -880,13 +880,13 @@ export default function SettingsPage() {
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
                         {lang === 'id'
-                          ? 'Latar terang bersih (#f4f6f9) dengan teks kontras tinggi. Nyaman digunakan di area gerbang luar ruangan yang terang.'
-                          : 'Clean light background (#f4f6f9) with high contrast text. Optimal for bright outdoor gate terminals.'}
+                          ? 'Latar terang bersih (#f6f8fa) dengan teks kontras tinggi. Nyaman digunakan di area gerbang luar ruangan yang terang.'
+                          : 'Clean light background (#f6f8fa) with high contrast text. Optimal for bright outdoor gate terminals.'}
                       </p>
                       {/* Palet warna tema terang */}
                       <div className="h-4 rounded-full bg-[#f1f5f9] border border-[#cbd5e1] flex items-center px-2 gap-1.5 mt-auto">
-                        <div className="w-2 h-2 rounded-full bg-[#00703f]" />
-                        <div className="w-2 h-2 rounded-full bg-[#00668a]" />
+                        <div className="w-2 h-2 rounded-full bg-[#059669]" />
+                        <div className="w-2 h-2 rounded-full bg-[#0284c7]" />
                         <div className="w-2 h-2 rounded-full bg-[#b45309]" />
                       </div>
                     </div>
@@ -908,7 +908,9 @@ export default function SettingsPage() {
                         }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">🇮🇩</span>
+                        <span className="w-9 h-9 rounded-lg bg-surface-container-high border border-outline-variant/60 font-mono text-xs font-bold text-on-surface flex items-center justify-center shrink-0">
+                          ID
+                        </span>
                         <div>
                           <p className="font-bold text-sm text-on-surface">Bahasa Indonesia</p>
                           <p className="text-xs text-text-muted font-mono">Bahasa Resmi Operasional Sistem</p>
@@ -928,7 +930,9 @@ export default function SettingsPage() {
                         }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">🇬🇧</span>
+                        <span className="w-9 h-9 rounded-lg bg-surface-container-high border border-outline-variant/60 font-mono text-xs font-bold text-on-surface flex items-center justify-center shrink-0">
+                          EN
+                        </span>
                         <div>
                           <p className="font-bold text-sm text-on-surface">English (US)</p>
                           <p className="text-xs text-text-muted font-mono">International Operational Language</p>
@@ -1518,8 +1522,13 @@ export default function SettingsPage() {
                         <label className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}</label>
                         {/* Indikator status kecocokan kata sandi */}
                         {settings.konfirmasiPassword && (
-                          <span className={`text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
-                            {pwdMatch ? (lang === 'id' ? '✓ Cocok' : '✓ Match') : (lang === 'id' ? '✗ Belum cocok' : '✗ Mismatch')}
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
+                            {pwdMatch ? (
+                              <Check className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
+                            ) : (
+                              <X className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
+                            )}
+                            <span>{pwdMatch ? (lang === 'id' ? 'Cocok' : 'Match') : (lang === 'id' ? 'Belum cocok' : 'Mismatch')}</span>
                           </span>
                         )}
                       </div>
