@@ -1,6 +1,7 @@
 // Halaman kamera HP mandiri (/cam-hp) untuk mengalirkan video langsung dari browser HP ke Kamera Pemantau Slot
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AlertTriangle, Play, Square, SwitchCamera, VideoOff } from 'lucide-react';
 import logoSmartParking from '../assets/Logo.png';
 
 // Daftar pilihan slot standar (Lantai 1-3, Mobil B1-B3 & Motor M1-M3)
@@ -278,7 +279,7 @@ export default function PhoneCameraPage() {
           />
           {!isStreaming && (
             <div className="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center gap-2">
-              <span className="material-symbols-outlined text-[42px] text-slate-500">videocam_off</span>
+              <VideoOff className="w-10 h-10 text-slate-500" strokeWidth={1.6} aria-hidden="true" />
               <span className="text-xs text-slate-300 font-medium">{statusText}</span>
             </div>
           )}
@@ -287,7 +288,7 @@ export default function PhoneCameraPage() {
         {/* Status / Pesan Error */}
         {errorMsg ? (
           <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-200 text-xs flex items-start gap-2">
-            <span className="material-symbols-outlined text-rose-400 text-[18px] shrink-0">warning</span>
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         ) : (
@@ -322,7 +323,7 @@ export default function PhoneCameraPage() {
             onClick={handleSwitchLens}
             className="px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]">cameraswitch</span>
+            <SwitchCamera className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
             <span>{facingMode === 'environment' ? 'Kamera Depan' : 'Kamera Belakang'}</span>
           </button>
 
@@ -332,7 +333,7 @@ export default function PhoneCameraPage() {
               onClick={stopCameraAndStream}
               className="px-4 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">stop_circle</span>
+              <Square className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
               <span>Hentikan Stream</span>
             </button>
           ) : (
@@ -341,7 +342,7 @@ export default function PhoneCameraPage() {
               onClick={() => startCameraAndStream(facingMode)}
               className="px-4 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">play_circle</span>
+              <Play className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
               <span>Mulai Stream</span>
             </button>
           )}
