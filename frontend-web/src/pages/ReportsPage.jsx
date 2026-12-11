@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: MANAJER / ADMIN — LAPORAN ANALITIK] — Rute: /reports
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'reports.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState dan useEffect dari pustaka react untuk state dan siklus hidup komponen
 import { useState, useEffect } from 'react';
 // Import komponen AppLayout sebagai kerangka tata letak antarmuka aplikasi

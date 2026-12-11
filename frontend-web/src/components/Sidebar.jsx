@@ -1,3 +1,8 @@
+// =================================================================================================
+// [KOMPONEN BERSAMA: PETUGAS & MANAJER] — Bilah Navigasi Samping (Sidebar)
+// Catatan: Daftar menu otomatis bercabang antara blok [DASHBOARD MANAJER] dan [DASHBOARD PETUGAS]
+//   berdasarkan variabel `isManager`. Teks label menu utama berada di `src/i18n/translations.js` ('nav.*').
+// =================================================================================================
 // Import komponen NavLink, useNavigate, dan useLocation dari react-router-dom untuk tautan menu dan deteksi rute aktif
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 // Import ikon Lucide profesional untuk bilah navigasi
@@ -40,11 +45,13 @@ export default function Sidebar() {
   // Mendefinisikan daftar item menu navigasi secara dinamis berbasis Role-Based Access Control (RBAC)
   const navItems = isManager
     ? [
+      // === [BLOK MENU DASHBOARD MANAJER / ADMIN] ===
       // Menu untuk peran Manajemen RS: Dashboard Manajemen dan Laporan Analitik
       { to: '/dashboard-management', Icon: LayoutDashboard, label: t('nav.managementDashboard', 'Dashboard Manajemen') },
       { to: '/reports', Icon: BarChart3, label: t('nav.reports', 'Laporan Analitik') },
     ]
     : [
+      // === [BLOK MENU DASHBOARD PETUGAS LAPANGAN] ===
       // Menu untuk peran Petugas Lapangan: Live Dashboard Operasional, Gate OCR Feed, dan Log Anomali
       { to: '/dashboard', Icon: LayoutDashboard, label: t('nav.fieldDashboard', 'Live Dashboard') },
       { to: '/gate-live', Icon: Video, label: t('nav.gateLive', 'Gate OCR Feed') },
@@ -103,6 +110,7 @@ export default function Sidebar() {
           ))}
         </ul>
 
+        {/* === [BLOK MENU BERSAMA: PETUGAS & MANAJER] — Pengaturan Sistem & Keluar Akun === */}
         {/* Daftar tautan di bagian bawah sidebar untuk pengaturan dan tombol keluar */}
         <div className="mt-auto pt-4 border-t border-outline-variant/60">
           <p className="hidden lg:block px-5 mb-2 text-[11px] font-mono uppercase tracking-wider text-text-muted">

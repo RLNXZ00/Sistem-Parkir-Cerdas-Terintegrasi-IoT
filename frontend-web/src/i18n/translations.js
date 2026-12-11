@@ -1,9 +1,15 @@
-// Kamus Terjemahan Global SPCT IoT (Indonesian & English)
+// =================================================================================================
+// KAMUS TEKS & TERJEMAHAN UTAMA ANTARMUKA WEB SPCT IoT (INDONESIA & ENGLISH)
+// Panduan Cepat Mengubah Tulisan Tampilan Web:
+//   - [BERSAMA: PETUGAS & MANAJER] -> 'nav.*', 'topbar.*', 'notification.*', 'settings.*', 'guide.*', 'common.*'
+//   - [KHUSUS DASHBOARD PETUGAS]   -> 'dash.*' (Live Dashboard), 'gate.*' (Gerbang), 'anomaly.*' (Log Anomali)
+//   - [KHUSUS DASHBOARD MANAJER]   -> 'mgmt.*' (Dashboard Manajemen), 'reports.*' (Laporan Analitik)
+// =================================================================================================
 // Digunakan secara terpusat oleh LanguageContext untuk mendukung internasionalisasi antarmuka multi-bahasa
 export const translations = {
   // Objek kumpulan frasa dan terjemahan dalam Bahasa Indonesia (id)
   id: {
-    // Frasa navigasi bilah samping (Sidebar)
+    // === [BERSAMA: PETUGAS & MANAJER] Frasa navigasi bilah samping (Sidebar) ===
     'nav.systemTitle': 'SPCT IoT', // Judul merek sistem
     'nav.systemSubtitle': 'Sistem Parkir Cerdas', // Sub-judul sistem
     'nav.fieldDashboard': 'Live Dashboard', // Label menu dashboard lapangan
@@ -19,7 +25,7 @@ export const translations = {
     'nav.roleAdmin': 'Administrator', // Label peran admin sistem
     'nav.activeStatus': 'Sistem Aktif', // Status aktif koneksi
 
-    // Frasa bilah atas (TopBar)
+    // === [BERSAMA: PETUGAS & MANAJER] Frasa bilah atas (TopBar) ===
     'topbar.fieldOps': 'Operasional Lapangan', // Judul halaman dashboard lapangan
     'topbar.mgmtOversight': 'Pengawasan Manajemen', // Judul halaman manajemen
     'topbar.gateOps': 'Operasional Gerbang', // Judul halaman gerbang
@@ -37,7 +43,7 @@ export const translations = {
     'topbar.switchToDark': 'Beralih ke Mode Gelap', // Tooltip tombol untuk berpindah ke mode gelap
     'topbar.switchToLight': 'Beralih ke Mode Terang', // Tooltip tombol untuk berpindah ke mode terang
 
-    // Frasa panel popover notifikasi
+    // === [BERSAMA: PETUGAS & MANAJER] Frasa panel popover notifikasi ===
     'notification.title': 'Notifikasi Sistem', // Judul popover notifikasi
     'notification.new': 'Baru', // Label item baru
     'notification.markAll': 'Tandai Dibaca', // Tombol tandai sudah dibaca
@@ -56,7 +62,7 @@ export const translations = {
     'notification.emptyManager': 'Belum ada riwayat ekspor laporan atau peringatan audit', // Pesan kosong notifikasi manajer
     'notification.unreadTooltip': 'Belum dibaca', // Tooltip titik penanda notifikasi belum dibaca
 
-    // Frasa halaman Dashboard Petugas Lapangan (DashboardPage)
+    // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Live Dashboard (DashboardPage.jsx) ===
     'dash.pageTitle': 'Live Dashboard Operasional', // Judul utama halaman live dashboard petugas
     'dash.pageSubtitle': 'Pemantauan keterisian slot parkir, kamera gerbang ANPR, dan status sensor ultrasonik IoT real-time.', // Subjudul halaman live dashboard petugas
     'dash.totalSlots': 'Total Slot', // Metrik total kapasitas slot parkir
@@ -100,7 +106,7 @@ export const translations = {
     'dash.sensorOfflineDesc': 'Sensor mati. Sistem otomatis melewati slot ini dari alokasi kendaraan.', // Deskripsi tooltip sensor offline
     'dash.plateLabel': 'Plat', // Label plat nomor pada tooltip slot
 
-    // Frasa halaman Dashboard Manajemen Eksekutif (DashboardManagementPage)
+    // === [KHUSUS DASHBOARD MANAJER / ADMIN] Frasa halaman Dashboard Manajemen (DashboardManagementPage.jsx) ===
     'mgmt.title': 'Ringkasan Eksekutif & Manajemen', // Judul utama panel manajemen
     'mgmt.subtitle': 'Metrik kinerja operasional, efisiensi lingkungan, dan pemantauan anomali real-time.', // Subjudul manajemen
     'mgmt.totalRevenue': 'Pendapatan Hari Ini', // Metrik pendapatan hari ini
@@ -176,7 +182,7 @@ export const translations = {
     'mgmt.resolutionLabel': 'Resolusi', // Label resolusi di kartu insiden modal 2
     'mgmt.severityLabel': 'Keparahan', // Label keparahan di kartu insiden modal 2
 
-    // Frasa halaman Operasional Gerbang (GateLivePage)
+    // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Operasional Gerbang (GateLivePage.jsx) ===
     'gate.title': 'Monitoring Gerbang Masuk & Keluar', // Judul pemantauan gerbang
     'gate.subtitle': 'Pusat pantauan kamera pengenal plat nomor (ANPR) dan status barrier gate otomatis.', // Keterangan pemantauan gerbang
     'gate.entry': 'Gerbang Masuk', // Label gerbang masuk
@@ -214,7 +220,7 @@ export const translations = {
     'gate.alprConfigCancel': 'Batal', // Tombol batal modal konfigurasi
     'gate.alprWaitingService': 'MENUNGGU KAMERA ALPR MENYALA...', // Pesan saat kamera DB ON tetapi microservice ALPR belum aktif
 
-    // Frasa halaman Log Anomali (AnomalyLogsPage)
+    // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Log Anomali (AnomalyLogsPage.jsx) ===
     'anomaly.title': 'Daftar Insiden & Log Anomali IoT', // Judul halaman penanganan anomali
     'anomaly.subtitle': 'Investigasi telemetri sensor, penyerobotan slot parkir, dan verifikasi lapangan.', // Subjudul anomali
     'anomaly.tabUnresolved': 'Belum Ditangani', // Tab anomali berstatus aktif
@@ -245,7 +251,7 @@ export const translations = {
     'anomaly.optForeignObj': 'Benda Asing', // Opsi benda asing
     'anomaly.optHuman': 'Keberadaan Manusia', // Opsi keberadaan manusia
 
-    // Frasa halaman Laporan Analitik (ReportsPage)
+    // === [KHUSUS DASHBOARD MANAJER / ADMIN] Frasa halaman Laporan Analitik (ReportsPage.jsx) ===
     'reports.title': 'Laporan Operasional & Analitik', // Judul modul pelaporan
     'reports.subtitle': 'Penyusunan laporan berkala, pratinjau data, serta ekspor PDF resmi dan Excel.', // Subjudul modul pelaporan
     'reports.type': 'Jenis Laporan', // Label seleksi kategori laporan
@@ -285,7 +291,7 @@ export const translations = {
     'reports.secUnit': 'dtk', // Singkatan detik
     'reports.minUnit': 'mnt', // Singkatan menit
 
-    // Frasa halaman Pengaturan Sistem (SettingsPage)
+    // === [BERSAMA: PETUGAS & MANAJER] Frasa halaman Pengaturan Sistem (SettingsPage.jsx) ===
     'settings.title': 'Pengaturan Sistem & Preferensi', // Judul halaman konfigurasi sistem
     'settings.subtitle': 'Konfigurasi akun, bahasa antarmuka, tema visual, serta preferensi operasional.', // Subjudul konfigurasi
     'settings.tabAccount': 'Akun & Keamanan', // Tab navigasi pengaturan akun
@@ -299,7 +305,7 @@ export const translations = {
     'settings.themeLight': 'Tema Cerah (Light Mode)', // Pilihan tema cerah
     'settings.saveSuccess': 'Pengaturan berhasil disimpan!', // Notifikasi sukses simpan preferensi
 
-    // Frasa halaman Panduan Sistem & SOP (PanduanPage)
+    // === [BERSAMA: PETUGAS & MANAJER] Frasa halaman Panduan Sistem & SOP (PanduanPage.jsx) ===
     'guide.title': 'Panduan Pengoperasian Sistem (SOP)', // Judul utama halaman panduan
     'guide.subtitle': 'Dokumentasi resmi alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.', // Subjudul dokumentasi SOP
     'guide.docStdLabel': 'Standar Dokumen', // Label standar dokumen
@@ -331,7 +337,7 @@ export const translations = {
 
   // Objek kumpulan frasa dan terjemahan dalam Bahasa Inggris (en)
   en: {
-    // Navigation & Sidebar labels
+    // === [SHARED: FIELD OFFICER & MANAGER] Navigation & Sidebar labels ===
     'nav.systemTitle': 'SPCT IoT', // System brand title
     'nav.systemSubtitle': 'Smart Parking System', // System brand subtitle
     'nav.fieldDashboard': 'Live Dashboard', // Field dashboard navigation label
@@ -347,7 +353,7 @@ export const translations = {
     'nav.roleAdmin': 'Administrator', // System admin role label
     'nav.activeStatus': 'System Live', // System live indicator
 
-    // TopBar header labels
+    // === [SHARED: FIELD OFFICER & MANAGER] TopBar header labels ===
     'topbar.fieldOps': 'Field Operations', // Field operations title
     'topbar.mgmtOversight': 'Management Oversight', // Management oversight title
     'topbar.gateOps': 'Gate Operations', // Gate operations title
@@ -365,7 +371,7 @@ export const translations = {
     'topbar.switchToDark': 'Switch to Dark Mode', // Tooltip to switch to dark mode
     'topbar.switchToLight': 'Switch to Light Mode', // Tooltip to switch to light mode
 
-    // Notification Popover labels
+    // === [SHARED: FIELD OFFICER & MANAGER] Notification Popover labels ===
     'notification.title': 'System Notifications', // Notification title
     'notification.new': 'New', // New notification badge
     'notification.markAll': 'Mark All Read', // Mark all read action button
@@ -384,7 +390,7 @@ export const translations = {
     'notification.emptyManager': 'No report export history or audit alerts yet', // Empty notification state for manager
     'notification.unreadTooltip': 'Unread', // Unread indicator tooltip
 
-    // Field Dashboard (DashboardPage) labels
+    // === [FIELD OFFICER DASHBOARD ONLY] Field Dashboard (DashboardPage.jsx) labels ===
     'dash.pageTitle': 'Live Operations Dashboard', // Main page title for field operator dashboard
     'dash.pageSubtitle': 'Real-time parking bay occupancy, gate ANPR cameras, and IoT ultrasonic sensor monitoring.', // Subtitle for field operator dashboard
     'dash.totalSlots': 'Total Slots', // Metric total parking slots
@@ -428,7 +434,7 @@ export const translations = {
     'dash.sensorOfflineDesc': 'Sensor offline. System automatically excludes this slot from vehicle allocation.', // Tooltip description for offline sensor
     'dash.plateLabel': 'Plate', // Plate label on slot tooltip
 
-    // Management Dashboard (DashboardManagementPage) labels
+    // === [MANAGER / ADMIN DASHBOARD ONLY] Management Dashboard (DashboardManagementPage.jsx) labels ===
     'mgmt.title': 'Executive & Management Summary', // Management dashboard title
     'mgmt.subtitle': 'Operational performance metrics, eco-efficiency stats, and real-time anomaly oversight.', // Management dashboard subtitle
     'mgmt.totalRevenue': "Today's Revenue", // Today's revenue metric
@@ -504,7 +510,7 @@ export const translations = {
     'mgmt.resolutionLabel': 'Resolution', // Resolution label in modal 2
     'mgmt.severityLabel': 'Severity', // Severity label in modal 2
 
-    // Gate Operations (GateLivePage) labels
+    // === [FIELD OFFICER DASHBOARD ONLY] Gate Operations (GateLivePage.jsx) labels ===
     'gate.title': 'Inbound & Outbound Gate Monitoring', // Gate live monitoring title
     'gate.subtitle': 'Live feed from license plate recognition cameras (ANPR) and automated barrier status.', // Gate live subtitle
     'gate.entry': 'Entry Gate', // Inbound gate label
@@ -542,7 +548,7 @@ export const translations = {
     'gate.alprConfigCancel': 'Cancel', // Cancel config modal button
     'gate.alprWaitingService': 'WAITING FOR ALPR CAMERA STREAM...', // Waiting for ALPR service message
 
-    // Anomaly Logs (AnomalyLogsPage) labels
+    // === [FIELD OFFICER DASHBOARD ONLY] Anomaly Logs (AnomalyLogsPage.jsx) labels ===
     'anomaly.title': 'Incident List & IoT Anomaly Logs', // Incident log title
     'anomaly.subtitle': 'Sensor telemetry investigation, parking spot poaching, and field verification.', // Incident log subtitle
     'anomaly.tabUnresolved': 'Unresolved', // Unresolved anomalies tab
@@ -573,7 +579,7 @@ export const translations = {
     'anomaly.optForeignObj': 'Foreign Object', // Option foreign object
     'anomaly.optHuman': 'Pedestrian / Human Presence', // Option human presence
 
-    // Analytics Reports (ReportsPage) labels
+    // === [MANAGER / ADMIN DASHBOARD ONLY] Analytics Reports (ReportsPage.jsx) labels ===
     'reports.title': 'Operational & Analytics Reports', // Reports page title
     'reports.subtitle': 'Periodic report generation, data preview, official PDF printouts, and Excel exports.', // Reports page subtitle
     'reports.type': 'Report Type', // Report type label
@@ -613,7 +619,7 @@ export const translations = {
     'reports.secUnit': 's', // Seconds unit abbreviation
     'reports.minUnit': 'min', // Minutes unit abbreviation
 
-    // System Settings (SettingsPage) labels
+    // === [SHARED: FIELD OFFICER & MANAGER] System Settings (SettingsPage.jsx) labels ===
     'settings.title': 'System Settings & Preferences', // Settings page title
     'settings.subtitle': 'Account security, interface language, visual theme, and operational preferences.', // Settings page subtitle
     'settings.tabAccount': 'Account & Security', // Account settings tab
@@ -627,7 +633,7 @@ export const translations = {
     'settings.themeLight': 'Light Theme (Light Mode)', // Light mode selection
     'settings.saveSuccess': 'Settings saved successfully!', // Settings saved notification
 
-    // System Guide & SOP (PanduanPage) labels
+    // === [SHARED: FIELD OFFICER & MANAGER] System Guide & SOP (PanduanPage.jsx) labels ===
     'guide.title': 'System Operating Guide (SOP)', // Main guide page title
     'guide.subtitle': 'Official operational workflow and standard operating procedures for the IoT Integrated Smart Parking System.', // Guide subtitle
     'guide.docStdLabel': 'Document Standard', // Document standard badge label

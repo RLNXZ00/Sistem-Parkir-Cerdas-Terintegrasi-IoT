@@ -1,3 +1,10 @@
+// =================================================================================================
+// [HALAMAN BERSAMA: PETUGAS & MANAJER] — Pengaturan Sistem (/settings)
+// Pembagian Blok Tampilan Berdasarkan Peran (`isManager`):
+//   1. [BLOK BERSAMA]                  : Tab 'account' (Akun & Keamanan), 'display' (Tema & Bahasa), 'sop' (Panduan)
+//   2. [BLOK KHUSUS DASHBOARD PETUGAS] : Tab 'iot' (Sensor IoT & Basement) dan 'anpr' (Kamera ANPR & AI)
+//   3. [BLOK KHUSUS DASHBOARD MANAJER] : Tab 'eco' (Eco-Metrics & Emisi CO2) dan 'retention' (Retensi Data)
+// =================================================================================================
 // Import hook useState dan useEffect dari React untuk manajemen state reaktif dan efek samping komponen
 import { useState, useEffect } from 'react';
 // Import ikon SVG standar Figma dari pustaka lucide-react
@@ -525,6 +532,7 @@ export default function SettingsPage() {
   // Evaluasi peran akun yang sedang login apakah berkategori Manajer / Admin (Role-Based Access Control)
   const isManager = currentUser.role === 'ADMIN' || currentUser.role === 'Manajemen RS';
 
+  // === [BLOK BERSAMA: PETUGAS & MANAJER] — Tab Umum Atas ===
   // Deklarasi tab umum (bagian atas) yang dapat diakses oleh seluruh peran pengguna
   const commonTopTabs = [
     {
@@ -541,6 +549,7 @@ export default function SettingsPage() {
     },
   ];
 
+  // === [BLOK KHUSUS DASHBOARD PETUGAS LAPANGAN] — Tab Sensor IoT & Kamera ANPR ===
   // Deklarasi tab khusus untuk peran Petugas Lapangan (fokus sensor IoT dan kamera gerbang)
   const fieldOperatorTabs = [
     {
@@ -557,6 +566,7 @@ export default function SettingsPage() {
     },
   ];
 
+  // === [BLOK KHUSUS DASHBOARD MANAJER / ADMIN] — Tab Eco-Metrics & Retensi Data ===
   // Deklarasi tab khusus untuk peran Manajemen RS / Admin (fokus formula emisi karbon dan retensi data)
   const managementTabs = [
     {
@@ -795,6 +805,7 @@ export default function SettingsPage() {
           {/* Kolom Kanan (8 Kolom pada Desktop): Konten Panel dari Tab yang Sedang Aktif */}
           <div className="dashboard-card col-span-12 lg:col-span-8 bg-surface-container-low p-6 rounded-2xl border border-surface-container min-h-[500px]">
 
+            {/* === [BLOK BERSAMA: PETUGAS & MANAJER] — Panel Tab Tampilan & Bahasa === */}
             {/* Panel Tab: Tampilan & Bahasa (Theme & Language) */}
             {activeTab === 'display' && (
               <div className="space-y-6">
@@ -942,6 +953,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK BERSAMA: PETUGAS & MANAJER] — Panel Tab Panduan Sistem SOP === */}
             {/* Panel Tab: Panduan Sistem SOP */}
             {activeTab === 'sop' && (
               <div className="space-y-6">
@@ -1094,6 +1106,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK KHUSUS DASHBOARD MANAJER / ADMIN] — Panel Tab Eco-Metrics CO2 === */}
             {/* Panel Tab: Eco-Metrics & Emisi Karbon (Khusus Peran Manajemen RS / Admin) */}
             {activeTab === 'eco' && (
               <div className="space-y-6">
@@ -1190,6 +1203,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK KHUSUS DASHBOARD PETUGAS LAPANGAN] — Panel Tab Sensor IoT === */}
             {/* Panel Tab: Sensor IoT & Basement (Khusus Peran Petugas Lapangan) */}
             {activeTab === 'iot' && (
               <div className="space-y-6">
@@ -1277,6 +1291,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK KHUSUS DASHBOARD PETUGAS LAPANGAN] — Panel Tab Kamera ANPR & AI === */}
             {/* Panel Tab: Kamera ANPR & Model AI (Khusus Peran Petugas Lapangan) */}
             {activeTab === 'anpr' && (
               <div className="space-y-6">
@@ -1347,6 +1362,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK KHUSUS DASHBOARD MANAJER / ADMIN] — Panel Tab Kebijakan Retensi Data === */}
             {/* Panel Tab: Kebijakan Retensi Data (Khusus Peran Manajemen RS / Admin) */}
             {activeTab === 'retention' && (
               <div className="space-y-6">
@@ -1413,6 +1429,7 @@ export default function SettingsPage() {
               </div>
             )}
 
+            {/* === [BLOK BERSAMA: PETUGAS & MANAJER] — Panel Tab Akun & Keamanan === */}
             {/* Panel Tab: Akun & Keamanan (Profil Pengguna dan Penggantian Kata Sandi) */}
             {activeTab === 'account' && (
               <div className="space-y-6">
