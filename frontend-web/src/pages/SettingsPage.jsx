@@ -1445,21 +1445,21 @@ export default function SettingsPage() {
 
                 {/* Grid Rincian Identitas Pengguna Aktif (Username, NIP, Nama Lengkap, Peran Akses) */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
+                  <div className="flex flex-col items-start gap-1.5">
                     <span className="text-[11px] font-mono text-text-muted uppercase">Username</span>
-                    <p className="text-sm font-bold font-mono text-on-surface mt-0.5">{currentUser.username || 'petugas01'}</p>
+                    <p className="text-sm font-bold font-mono text-on-surface">{currentUser.username || 'petugas01'}</p>
                   </div>
-                  <div>
+                  <div className="flex flex-col items-start gap-1.5">
                     <span className="text-[11px] font-mono text-text-muted uppercase">NIP</span>
-                    <p className="text-sm font-bold font-mono text-primary mt-0.5">{currentUser.nip || '-'}</p>
+                    <p className="text-sm font-bold font-mono text-primary">{currentUser.nip || '-'}</p>
                   </div>
-                  <div>
+                  <div className="flex flex-col items-start gap-1.5">
                     <span className="text-[11px] font-mono text-text-muted uppercase">{lang === 'id' ? 'Nama Lengkap' : 'Full Name'}</span>
-                    <p className="text-sm font-semibold text-on-surface mt-0.5">{currentUser.namaLengkap || 'Petugas Lapangan'}</p>
+                    <p className="text-sm font-semibold text-on-surface">{currentUser.namaLengkap || 'Petugas Lapangan'}</p>
                   </div>
-                  <div>
+                  <div className="flex flex-col items-start gap-1.5">
                     <span className="text-[11px] font-mono text-text-muted uppercase">{lang === 'id' ? 'Peran Akses' : 'Role Access'}</span>
-                    <span className="inline-block mt-0.5 px-2 py-0.5 bg-primary/20 text-primary border border-primary/40 rounded text-xs font-mono font-bold">
+                    <span className="inline-flex items-center px-2.5 py-0.5 bg-primary/20 text-primary border border-primary/40 rounded-md text-xs font-mono font-bold">
                       {currentUser.role || 'PETUGAS_LAPANGAN'}
                     </span>
                   </div>
