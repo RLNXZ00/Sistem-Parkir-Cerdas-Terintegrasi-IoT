@@ -3,6 +3,7 @@
 // pasangan bay parkir dengan tiang beton & pembatas ban ganda (wheel-stop), sensor HC-SR04,
 // status keterisian seluruh slot secara real-time, serta lintasan rute modern dengan panah berjalan menuju slot tujuan.
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { WifiOff } from 'lucide-react';
 
 // Memformat kode tampilan slot (konvensi UI menampilkan M1-01 sebagai B1-01 pada zona motor)
 function formatSlotCode(idSlot = '') {
@@ -138,17 +139,9 @@ function TopDownMotoSvg({ isTopRow, variant = 'occupied' }) {
   );
 }
 
-// Ikon SVG Wi-Fi terputus ringkas untuk sensor IoT offline
+// Ikon Wi-Fi terputus dari pustaka lucide-react untuk sensor IoT offline
 function WifiOffMiniIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 20h.01" />
-      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
-      <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
-      <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
-      <path d="M2 2 22 22" />
-    </svg>
-  );
+  return <WifiOff className="w-2.5 h-2.5" strokeWidth={2.4} aria-hidden="true" />;
 }
 
 // Komponen pembantu satu petak slot parkir detail lengkap dengan marka kuning & pembatas ban ganda
