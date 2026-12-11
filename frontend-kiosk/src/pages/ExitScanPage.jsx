@@ -1390,7 +1390,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     </div>
 
                     {/* Bingkai putih kode QR SVG yang dibangkitkan deterministik dari data transaksi aktif */}
-                    <div className="bg-white p-3 rounded-2xl shadow-[0_0_28px_rgba(16,185,129,0.22)]">
+                    <div className="bg-white p-3 rounded-2xl shadow-lg ring-1 ring-white/15">
                       <svg
                         viewBox="0 0 21 21"
                         className="w-36 h-36"
