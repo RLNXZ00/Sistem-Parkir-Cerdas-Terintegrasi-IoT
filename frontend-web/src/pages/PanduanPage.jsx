@@ -1,7 +1,21 @@
 // Import hook useState dari pustaka react untuk penanganan state lokal antarmuka
 import { useState } from 'react';
 // Import ikon SVG standar Figma dari pustaka lucide-react
-import { BarChart3, ListChecks, LogIn, LogOut, Radio, ShieldCheck } from 'lucide-react';
+import {
+  BarChart3,
+  ChevronDown,
+  HelpCircle,
+  ListChecks,
+  ListOrdered,
+  LogIn,
+  LogOut,
+  Radio,
+  Scale,
+  Search,
+  SearchX,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka tata letak halaman standar SPCT
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage untuk mendukung alih bahasa antarmuka (ID/EN)
@@ -334,9 +348,7 @@ export default function PanduanPage() {
 
           {/* Kotak pencarian interaktif */}
           <div className="relative w-full md:w-72">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px]">
-              search
-            </span>
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" strokeWidth={1.85} aria-hidden="true" />
             <input
               type="text"
               placeholder={t('guide.searchPlaceholder', 'Cari prosedur atau kata kunci...')}
@@ -381,11 +393,13 @@ export default function PanduanPage() {
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${item.badgeColor}`}>
                       {item.badge}
                     </span>
-                    <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 text-on-surface-variant ${
-                      isExpanded ? 'rotate-180 text-primary' : ''
-                    }`}>
-                      expand_more
-                    </span>
+                    <ChevronDown
+                      className={`w-[18px] h-[18px] transition-transform duration-200 text-on-surface-variant ${
+                        isExpanded ? 'rotate-180 text-primary' : ''
+                      }`}
+                      strokeWidth={1.85}
+                      aria-hidden="true"
+                    />
                   </div>
                 </div>
 
@@ -395,7 +409,7 @@ export default function PanduanPage() {
 
                     {/* Metadata aktor yang terlibat */}
                     <div className="p-3 rounded-xl bg-surface-container border border-surface-variant flex items-center gap-2 text-xs font-mono">
-                      <span className="material-symbols-outlined text-primary text-[18px]">group</span>
+                      <Users className="w-4 h-4 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                       <span className="text-on-surface-variant">{t('guide.actorsLabel', 'Aktor yang Terlibat:')}</span>
                       <span className="text-on-surface font-semibold">{item.actors}</span>
                     </div>
@@ -403,7 +417,7 @@ export default function PanduanPage() {
                     {/* Daftar langkah alur kerja standar (Step-by-step) */}
                     <div>
                       <h3 className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-eco-success text-[18px]">format_list_numbered</span>
+                        <ListOrdered className="w-4 h-4 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
                         {t('guide.stepsLabel', 'Alur Prosedur Standar:')}
                       </h3>
                       <div className="grid grid-cols-1 gap-2">
@@ -429,7 +443,7 @@ export default function PanduanPage() {
                       {/* Kotak penanganan kendala (Troubleshooting) */}
                       <div className="p-4 rounded-xl bg-alert-anomaly/10 border border-alert-anomaly/30 space-y-1.5">
                         <div className="flex items-center gap-2 text-alert-anomaly font-bold text-xs font-mono">
-                          <span className="material-symbols-outlined text-[18px]">help_outline</span>
+                          <HelpCircle className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
                           {t('guide.troubleshootingLabel', 'Solusi Kendala & Alur Alternatif:')}
                         </div>
                         <p className="text-xs text-on-surface font-mono leading-relaxed">
@@ -440,7 +454,7 @@ export default function PanduanPage() {
                       {/* Kotak aturan bisnis (Business Rules) */}
                       <div className="p-4 rounded-xl bg-surface-container border border-surface-variant space-y-1.5">
                         <div className="flex items-center gap-2 text-system-info font-bold text-xs font-mono">
-                          <span className="material-symbols-outlined text-[18px]">rule</span>
+                          <Scale className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
                           {t('guide.businessRulesLabel', 'Aturan Bisnis & Kepatuhan:')}
                         </div>
                         <p className="text-xs text-on-surface font-mono leading-relaxed">
@@ -458,7 +472,7 @@ export default function PanduanPage() {
           {/* Kondisi saat tidak ada use case yang cocok dengan pencarian */}
           {filteredList.length === 0 && (
             <div className="p-12 text-center bg-surface-container-low rounded-2xl border border-surface-container">
-              <span className="material-symbols-outlined text-[48px] text-text-muted mb-2 block">search_off</span>
+              <SearchX className="w-11 h-11 text-text-muted mx-auto mb-2.5" strokeWidth={1.6} aria-hidden="true" />
               <p className="text-sm font-mono text-on-surface-variant">{t('guide.emptySearch', 'Tidak ada prosedur yang cocok dengan kata kunci "{query}".', { query: searchQuery })}</p>
             </div>
           )}

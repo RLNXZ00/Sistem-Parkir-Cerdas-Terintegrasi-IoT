@@ -1,7 +1,38 @@
 // Import hook useState dan useEffect dari React untuk manajemen state reaktif dan efek samping komponen
 import { useState, useEffect } from 'react';
-// Import ikon SVG standar Figma dari pustaka lucide-react untuk kontrol utama
-import { Check, RotateCcw, Save } from 'lucide-react';
+// Import ikon SVG standar Figma dari pustaka lucide-react
+import {
+  AlertCircle,
+  BadgeCheck,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Circle,
+  Eye,
+  EyeOff,
+  HardHat,
+  HelpCircle,
+  Info,
+  KeyRound,
+  Leaf,
+  ListOrdered,
+  Moon,
+  Palette,
+  Radio,
+  RotateCcw,
+  Save,
+  Scale,
+  Search,
+  Shield,
+  ShieldCheck,
+  Sun,
+  Trash2,
+  UserCog,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
 // Import komponen tata letak AppLayout dari '../components/AppLayout' sebagai wadah antarmuka utama halaman pengaturan
 import AppLayout from '../components/AppLayout';
 // Import hook useLanguage dari '../context/LanguageContext' untuk internasionalisasi multi-bahasa (ID/EN)
@@ -499,13 +530,13 @@ export default function SettingsPage() {
     {
       id: 'account',
       label: lang === 'id' ? 'Akun & Keamanan' : 'Account & Security',
-      icon: 'manage_accounts',
+      Icon: UserCog,
       desc: lang === 'id' ? 'Profil pengguna & perbarui kata sandi' : 'User profile & password update'
     },
     {
       id: 'display',
       label: lang === 'id' ? 'Tampilan & Bahasa' : 'Theme & Language',
-      icon: 'palette',
+      Icon: Palette,
       desc: lang === 'id' ? 'Mode tema gelap/cerah & pilihan bahasa' : 'Dark/light theme & language selector'
     },
   ];
@@ -515,13 +546,13 @@ export default function SettingsPage() {
     {
       id: 'iot',
       label: lang === 'id' ? 'Sensor IoT & Basement' : 'IoT Sensors & Basement',
-      icon: 'sensors',
+      Icon: Radio,
       desc: lang === 'id' ? 'Debounce filter & ambang batas sensor' : 'Debounce filter & sensor tolerance'
     },
     {
       id: 'anpr',
       label: lang === 'id' ? 'Kamera ANPR & AI' : 'ANPR Camera & AI',
-      icon: 'videocam',
+      Icon: Video,
       desc: lang === 'id' ? 'Confidence threshold YOLOv11 & OCR' : 'YOLOv11 & OCR confidence threshold'
     },
   ];
@@ -531,13 +562,13 @@ export default function SettingsPage() {
     {
       id: 'eco',
       label: lang === 'id' ? 'Eco-Metrics & Emisi' : 'Eco-Metrics & Carbon',
-      icon: 'eco',
+      Icon: Leaf,
       desc: lang === 'id' ? 'Rumus standar CO₂ & baseline efisiensi' : 'CO2 standard formula & baseline'
     },
     {
       id: 'retention',
       label: lang === 'id' ? 'Retensi & Kebijakan Data' : 'Data Retention Policy',
-      icon: 'auto_delete',
+      Icon: Trash2,
       desc: lang === 'id' ? 'Siklus hidup log telemetri 90 hari' : '90-day telemetry log lifecycle'
     },
   ];
@@ -547,7 +578,7 @@ export default function SettingsPage() {
     {
       id: 'sop',
       label: lang === 'id' ? 'Panduan Sistem (SOP)' : 'System Guide (SOP)',
-      icon: 'menu_book',
+      Icon: BookOpen,
       desc: lang === 'id' ? 'Prosedur operasional sistem parkir cerdas' : 'Smart parking operational procedures'
     },
   ];
@@ -616,13 +647,19 @@ export default function SettingsPage() {
               'bg-system-info/20 border-system-info text-system-info'
             }`}>
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">
-                {toast.type === 'success' ? 'check_circle' : toast.type === 'error' ? 'error' : 'info'}
-              </span>
+              {toast.type === 'success' ? (
+                <CheckCircle2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              ) : toast.type === 'error' ? (
+                <AlertCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Info className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              )}
               <span>{toast.message}</span>
             </div>
             {/* Tombol silang untuk menutup notifikasi secara manual */}
-            <button onClick={() => setToast(null)} className="opacity-70 hover:opacity-100">✕</button>
+            <button type="button" onClick={() => setToast(null)} className="opacity-70 hover:opacity-100 cursor-pointer" aria-label={lang === 'id' ? 'Tutup' : 'Close'}>
+              <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -639,10 +676,11 @@ export default function SettingsPage() {
               }`}>
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isManager ? 'spct-role-manager-icon' : 'bg-eco-success/20'
                 }`}>
-                <span className={`material-symbols-outlined text-[18px] ${isManager ? 'spct-tone-sky' : 'text-eco-success'
-                  }`}>
-                  {isManager ? 'admin_panel_settings' : 'engineering'}
-                </span>
+                {isManager ? (
+                  <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky" strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <HardHat className="w-[18px] h-[18px] text-eco-success" strokeWidth={1.9} aria-hidden="true" />
+                )}
               </div>
               <div className="min-w-0">
                 <p className={`text-xs font-bold leading-tight ${isManager ? 'spct-tone-sky' : 'text-eco-success'
@@ -666,6 +704,7 @@ export default function SettingsPage() {
               </p>
               {commonTopTabs.map((tab) => {
                 const isActive = activeTab === tab.id;
+                const TabIcon = tab.Icon;
                 return (
                   <button
                     key={tab.id}
@@ -675,9 +714,7 @@ export default function SettingsPage() {
                       : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
-                    <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
-                      {tab.icon}
-                    </span>
+                    <TabIcon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`} strokeWidth={1.85} aria-hidden="true" />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
                       <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
@@ -697,6 +734,7 @@ export default function SettingsPage() {
               </p>
               {(isManager ? managementTabs : fieldOperatorTabs).map((tab) => {
                 const isActive = activeTab === tab.id;
+                const TabIcon = tab.Icon;
                 return (
                   <button
                     key={tab.id}
@@ -708,12 +746,14 @@ export default function SettingsPage() {
                         : 'bg-eco-success/5 border-eco-success/15 hover:bg-eco-success/10 text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
-                    <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive
-                      ? 'text-primary'
-                      : isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/75'
-                      }`}>
-                      {tab.icon}
-                    </span>
+                    <TabIcon
+                      className={`w-5 h-5 mt-0.5 shrink-0 ${isActive
+                        ? 'text-primary'
+                        : isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/75'
+                        }`}
+                      strokeWidth={1.85}
+                      aria-hidden="true"
+                    />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
                       <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
@@ -730,6 +770,7 @@ export default function SettingsPage() {
               </p>
               {commonBottomTabs.map((tab) => {
                 const isActive = activeTab === tab.id;
+                const TabIcon = tab.Icon;
                 return (
                   <button
                     key={tab.id}
@@ -739,9 +780,7 @@ export default function SettingsPage() {
                       : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
-                    <span className={`material-symbols-outlined text-[24px] mt-0.5 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
-                      {tab.icon}
-                    </span>
+                    <TabIcon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`} strokeWidth={1.85} aria-hidden="true" />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
                       <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
@@ -761,7 +800,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">palette</span>
+                    <Palette className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Pengaturan Tema Antarmuka & Bahasa' : 'Display Theme & Language Settings'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -787,13 +826,13 @@ export default function SettingsPage() {
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
-                          <span className="material-symbols-outlined text-[24px] text-[#7ad0ff]">dark_mode</span>
+                          <Moon className="w-5 h-5 spct-tone-sky shrink-0" strokeWidth={1.85} aria-hidden="true" />
                           <span className="font-bold text-sm text-on-surface">
                             {lang === 'id' ? 'Tema Gelap (Dark)' : 'Dark Mode'}
                           </span>
                         </div>
                         {theme === 'dark' && (
-                          <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                          <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                         )}
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
@@ -819,13 +858,13 @@ export default function SettingsPage() {
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2.5">
-                          <span className="material-symbols-outlined text-[24px] text-amber-500">light_mode</span>
+                          <Sun className="w-5 h-5 text-amber-500 shrink-0" strokeWidth={1.85} aria-hidden="true" />
                           <span className="font-bold text-sm text-on-surface">
                             {lang === 'id' ? 'Tema Cerah (Light)' : 'Light Mode'}
                           </span>
                         </div>
                         {theme === 'light' && (
-                          <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                          <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                         )}
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
@@ -865,7 +904,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       {lang === 'id' && (
-                        <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                       )}
                     </div>
 
@@ -885,7 +924,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       {lang === 'en' && (
-                        <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                       )}
                     </div>
                   </div>
@@ -893,7 +932,7 @@ export default function SettingsPage() {
 
                 {/* Catatan informasi penyimpanan preferensi di peramban */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex items-center gap-3">
-                  <span className="material-symbols-outlined text-primary text-[20px]">info</span>
+                  <Info className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                   <p className="text-xs font-mono text-on-surface-variant">
                     {lang === 'id'
                       ? 'Preferensi tema dan bahasa disimpan secara otomatis di peramban (browser) operator.'
@@ -908,7 +947,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">menu_book</span>
+                    <BookOpen className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Panduan Pengoperasian Sistem (SOP Terintegrasi)' : 'System Operational Procedures (Integrated SOP)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -945,9 +984,7 @@ export default function SettingsPage() {
 
                   {/* Input pencarian use case dengan ikon kaca pembesar */}
                   <div className="relative w-full md:w-60">
-                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted text-[16px]">
-                      search
-                    </span>
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" strokeWidth={1.85} aria-hidden="true" />
                     <input
                       type="text"
                       placeholder={lang === 'id' ? 'Cari prosedur atau kata kunci...' : 'Search procedure or keyword...'}
@@ -989,10 +1026,11 @@ export default function SettingsPage() {
                               {item.badge}
                             </span>
                             {/* Ikon panah rotasi penanda buka/tutup */}
-                            <span className={`material-symbols-outlined text-[18px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-primary' : 'text-on-surface-variant'
-                              }`}>
-                              expand_more
-                            </span>
+                            <ChevronDown
+                              className={`w-[18px] h-[18px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-primary' : 'text-on-surface-variant'}`}
+                              strokeWidth={1.85}
+                              aria-hidden="true"
+                            />
                           </div>
                         </div>
 
@@ -1001,7 +1039,7 @@ export default function SettingsPage() {
                           <div className="px-4 pb-5 border-t border-surface-variant pt-4 space-y-4">
                             {/* Aktor yang Terlibat */}
                             <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-surface-variant flex items-center gap-2 text-xs font-mono">
-                              <span className="material-symbols-outlined text-primary text-[16px]">group</span>
+                              <Users className="w-4 h-4 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                               <span className="text-on-surface-variant">{lang === 'id' ? 'Aktor Terlibat:' : 'Actors:'}</span>
                               <span className="text-on-surface font-semibold">{item.actors}</span>
                             </div>
@@ -1009,7 +1047,7 @@ export default function SettingsPage() {
                             {/* Daftar Alur Prosedur Kerja Standar (Typical Events) */}
                             <div>
                               <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-eco-success text-[16px]">format_list_numbered</span>
+                                <ListOrdered className="w-4 h-4 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
                                 {lang === 'id' ? 'Alur Prosedur Standar:' : 'Standard Operating Flow:'}
                               </p>
                               <div className="flex flex-col gap-1.5">
@@ -1032,7 +1070,7 @@ export default function SettingsPage() {
                               {/* Kotak Troubleshooting */}
                               <div className="p-3 rounded-lg bg-alert-anomaly/10 border border-alert-anomaly/30 space-y-1">
                                 <p className="text-xs font-bold font-mono text-alert-anomaly flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[16px]">help_outline</span>
+                                  <HelpCircle className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
                                   {lang === 'id' ? 'Solusi Kendala (Troubleshooting):' : 'Troubleshooting:'}
                                 </p>
                                 <p className="text-xs text-on-surface font-mono leading-relaxed">{item.troubleshooting}</p>
@@ -1041,7 +1079,7 @@ export default function SettingsPage() {
                               {/* Kotak Aturan Bisnis */}
                               <div className="p-3 rounded-lg bg-surface-container-lowest border border-surface-variant space-y-1">
                                 <p className="text-xs font-bold font-mono text-system-info flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[16px]">rule</span>
+                                  <Scale className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
                                   {lang === 'id' ? 'Aturan Bisnis (Rules):' : 'Business Rules:'}
                                 </p>
                                 <p className="text-xs text-on-surface font-mono leading-relaxed">{item.businessRules}</p>
@@ -1061,7 +1099,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 {/* Lencana penanda hak akses peran */}
                 <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
-                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — konfigurasi metrik karbon & KPI ekologi.'
@@ -1070,7 +1108,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-eco-success">eco</span>
+                    <Leaf className="w-5 h-5 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Parameter Standarisasi Emisi Gas Buang (CO₂)' : 'CO₂ Emission Standarization Parameters'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1157,7 +1195,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 {/* Lencana hak akses Petugas Lapangan */}
                 <div className="flex items-center gap-2.5 p-3 rounded-xl bg-eco-success/10 border border-eco-success/30">
-                  <span className="material-symbols-outlined text-[18px] text-eco-success flex-shrink-0">engineering</span>
+                  <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono text-eco-success">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Petugas Lapangan — konfigurasi telemetri sensor fisik basement.'
@@ -1166,7 +1204,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined spct-tone-amber">sensors</span>
+                    <Radio className="w-5 h-5 spct-tone-amber shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Konfigurasi Telemetri Sensor Ultrasonic (16 Unit)' : 'Ultrasonic Sensor Telemetry Config (16 Units)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1244,7 +1282,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 {/* Lencana hak akses Petugas Lapangan */}
                 <div className="flex items-center gap-2.5 p-3 rounded-xl bg-eco-success/10 border border-eco-success/30">
-                  <span className="material-symbols-outlined text-[18px] text-eco-success flex-shrink-0">engineering</span>
+                  <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono text-eco-success">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Petugas Lapangan — konfigurasi parameter kamera ANPR & model AI.'
@@ -1253,7 +1291,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#7ad0ff]">videocam</span>
+                    <Video className="w-5 h-5 spct-tone-sky shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Ambang Batas Model AI (YOLOv11 + OCR)' : 'AI Vision Parameters (YOLOv11 + OCR)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1314,7 +1352,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 {/* Lencana hak akses Manajemen RS */}
                 <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
-                  <span className="material-symbols-outlined text-[18px] spct-tone-sky flex-shrink-0">admin_panel_settings</span>
+                  <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
                       ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — kebijakan siklus hidup dan retensi data log IoT.'
@@ -1323,7 +1361,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-warning-reserved">auto_delete</span>
+                    <Trash2 className="w-5 h-5 text-warning-reserved shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Kebijakan Retensi Data & Siklus Pembersihan' : 'Data Retention & Purge Policy'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1380,7 +1418,7 @@ export default function SettingsPage() {
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">manage_accounts</span>
+                    <UserCog className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Profil Pengguna & Keamanan Akun' : 'Operator Profile & Account Security'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
@@ -1414,13 +1452,13 @@ export default function SettingsPage() {
                 <form onSubmit={handleGantiPassword} className="p-4 rounded-xl bg-surface-container border border-surface-variant space-y-4">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[16px] text-primary">lock_reset</span>
+                      <KeyRound className="w-4 h-4 text-primary shrink-0" strokeWidth={1.9} aria-hidden="true" />
                       {lang === 'id' ? 'Perbarui Kata Sandi Akun:' : 'Change Account Password:'}
                     </p>
                     {/* Lencana konfirmasi jika seluruh ketentuan kata sandi terpenuhi */}
                     {pwdAllValid && (
                       <span className="text-[10px] font-mono text-eco-success flex items-center gap-1 bg-eco-success/10 border border-eco-success/30 px-2 py-0.5 rounded-full">
-                        <span className="material-symbols-outlined text-[12px]">verified</span>
+                        <BadgeCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                         {lang === 'id' ? 'Ketentuan Terpenuhi' : 'Requirements Met'}
                       </span>
                     )}
@@ -1448,9 +1486,11 @@ export default function SettingsPage() {
                           onClick={() => setShowNewPassword(!showNewPassword)}
                           className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 focus:outline-none cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[18px]">
-                            {showNewPassword ? 'visibility_off' : 'visibility'}
-                          </span>
+                          {showNewPassword ? (
+                            <EyeOff className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                          ) : (
+                            <Eye className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -1480,9 +1520,11 @@ export default function SettingsPage() {
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                           className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 focus:outline-none cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[18px]">
-                            {showConfirmPassword ? 'visibility_off' : 'visibility'}
-                          </span>
+                          {showConfirmPassword ? (
+                            <EyeOff className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                          ) : (
+                            <Eye className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -1491,29 +1533,35 @@ export default function SettingsPage() {
                   {/* Kotak Daftar Ketentuan Keamanan Kata Sandi Dinamis */}
                   <div className="p-3 rounded-lg bg-surface-container-lowest border border-surface-variant flex flex-col gap-2">
                     <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[14px] text-primary">shield_lock</span>
+                      <Shield className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.9} aria-hidden="true" />
                       {lang === 'id' ? 'Ketentuan Kata Sandi' : 'Password Requirements'}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
                       {/* Syarat 1: Minimal 8 karakter */}
                       <span className={`flex items-center gap-1.5 transition-colors ${pwdLengthValid ? 'text-eco-success' : 'text-text-muted'}`}>
-                        <span className="material-symbols-outlined text-[15px]">
-                          {pwdLengthValid ? 'check_circle' : 'radio_button_unchecked'}
-                        </span>
+                        {pwdLengthValid ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 shrink-0 opacity-60" strokeWidth={1.85} aria-hidden="true" />
+                        )}
                         {lang === 'id' ? 'Min. 8 karakter' : 'Min. 8 characters'}
                       </span>
                       {/* Syarat 2: Mengandung kombinasi angka */}
                       <span className={`flex items-center gap-1.5 transition-colors ${pwdNumberValid ? 'text-eco-success' : 'text-text-muted'}`}>
-                        <span className="material-symbols-outlined text-[15px]">
-                          {pwdNumberValid ? 'check_circle' : 'radio_button_unchecked'}
-                        </span>
+                        {pwdNumberValid ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 shrink-0 opacity-60" strokeWidth={1.85} aria-hidden="true" />
+                        )}
                         {lang === 'id' ? 'Kombinasi angka' : 'Include numbers'}
                       </span>
                       {/* Syarat 3: Mengandung simbol atau karakter khusus */}
                       <span className={`flex items-center gap-1.5 transition-colors ${pwdSpecialValid ? 'text-eco-success' : 'text-text-muted'}`}>
-                        <span className="material-symbols-outlined text-[15px]">
-                          {pwdSpecialValid ? 'check_circle' : 'radio_button_unchecked'}
-                        </span>
+                        {pwdSpecialValid ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 shrink-0 opacity-60" strokeWidth={1.85} aria-hidden="true" />
+                        )}
                         {lang === 'id' ? 'Karakter khusus' : 'Special character'}
                       </span>
                     </div>

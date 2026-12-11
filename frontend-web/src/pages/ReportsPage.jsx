@@ -544,9 +544,6 @@ export default function ReportsPage() {
                 </div>
                 <h3 className="text-lg font-semibold text-on-surface">{t('reports.emptyTitle', 'Data Kosong Pada Periode Ini')}</h3>
                 <p className="text-sm text-text-muted max-w-md">{reportData.metadata.pesanStatus}</p>
-                <p className="text-xs font-mono text-sky-500 mt-1">
-                  {t('reports.emptyHint', 'Saran: Ubah rentang tanggal mulai/akhir ke periode yang memiliki riwayat aktivitas kendaraan.')}
-                </p>
               </div>
             ) : (
               /* Tabel rincian data historis sesuai kategori laporan */

@@ -972,12 +972,6 @@ export default function DashboardManagementPage() {
               {/* Elemen canvas yang direferensikan ke chartRef */}
               <canvas ref={chartRef}></canvas>
             </div>
-            {/* Catatan kaki metodologi perhitungan pendapatan sesuai filter aktif */}
-            <div className="text-right text-[11px] text-text-muted font-mono mt-2">
-              {revenuePeriod === 'BULANAN' && t('mgmt.revFootMonthly', '*Rincian pendapatan riil per hari dari tanggal 1 s.d. hari ini')}
-              {revenuePeriod === 'TAHUNAN' && `${t('mgmt.revFootYearly', '*Rincian pendapatan riil per bulan pada tahun berjalan')} ${CURRENT_CALENDAR_YEAR}`}
-              {revenuePeriod === 'SEMUA' && t('mgmt.revFootAll', '*Rincian pendapatan riil per bulan sepanjang waktu operasional sistem')}
-            </div>
           </div>
 
           {/* Kolom Kanan: Kartu Analisis Dampak Finansial & Efisiensi Okupansi */}
