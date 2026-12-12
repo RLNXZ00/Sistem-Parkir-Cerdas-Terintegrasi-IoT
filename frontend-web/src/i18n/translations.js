@@ -101,7 +101,7 @@ export const translations = {
     'dash.loadingLogs': 'Memuat log...', // Pesan loading panel Active Alerts
     'dash.noActiveAnomaly': 'Tidak ada anomali aktif.', // Pesan saat tidak ada anomali aktif
     'dash.liveGateMonitor': 'Monitor Gerbang Langsung', // Judul panel mini Live Gate Monitor
-    'dash.sensorOfflineTitle': '⚠️ SENSOR IOT OFFLINE', // Judul tooltip saat sensor offline
+    'dash.sensorOfflineTitle': 'SENSOR IOT OFFLINE', // Judul tooltip saat sensor offline
     'dash.slotAnomalyTitle': 'ANOMALI SLOT', // Judul tooltip saat slot anomali
     'dash.sensorOfflineDesc': 'Sensor mati. Sistem otomatis melewati slot ini dari alokasi kendaraan.', // Deskripsi tooltip sensor offline
     'dash.plateLabel': 'Plat', // Label plat nomor pada tooltip slot
@@ -235,8 +235,8 @@ export const translations = {
     'anomaly.plate': 'Plat', // Kolom nomor plat
     'anomaly.time': 'Waktu', // Kolom waktu kejadian
     'anomaly.category': 'Kategori', // Kolom kategori anomali
-    'anomaly.resolved': '✓ Selesai Divalidasi', // Status validasi selesai
-    'anomaly.pending': '⚠ Belum Ditangani', // Status validasi tertunda
+    'anomaly.resolved': 'Selesai Divalidasi', // Status validasi selesai
+    'anomaly.pending': 'Belum Ditangani', // Status validasi tertunda
     'anomaly.handle': 'Tangani', // Tombol aksi penanganan
     'anomaly.falsePositive': 'False Positive', // Opsi klasifikasi anomali semu (false positive)
     'anomaly.dispatchType': 'Jenis Anomali', // Label tipe anomali investigasi
@@ -429,7 +429,7 @@ export const translations = {
     'dash.loadingLogs': 'Loading logs...', // Loading logs text
     'dash.noActiveAnomaly': 'No active anomalies.', // Empty alerts text
     'dash.liveGateMonitor': 'Live Gate Monitor', // Live Gate Monitor panel title
-    'dash.sensorOfflineTitle': '⚠️ IOT SENSOR OFFLINE', // Tooltip title for offline sensor
+    'dash.sensorOfflineTitle': 'IOT SENSOR OFFLINE', // Tooltip title for offline sensor
     'dash.slotAnomalyTitle': 'SLOT ANOMALY', // Tooltip title for slot anomaly
     'dash.sensorOfflineDesc': 'Sensor offline. System automatically excludes this slot from vehicle allocation.', // Tooltip description for offline sensor
     'dash.plateLabel': 'Plate', // Plate label on slot tooltip
@@ -563,8 +563,8 @@ export const translations = {
     'anomaly.plate': 'Plate', // License plate column
     'anomaly.time': 'Time', // Incident time column
     'anomaly.category': 'Category', // Anomaly category column
-    'anomaly.resolved': '✓ Resolved & Validated', // Resolved state label
-    'anomaly.pending': '⚠ Unresolved', // Pending state label
+    'anomaly.resolved': 'Resolved & Validated', // Resolved state label
+    'anomaly.pending': 'Unresolved', // Pending state label
     'anomaly.handle': 'Handle', // Handle action button
     'anomaly.falsePositive': 'False Positive', // False positive option
     'anomaly.dispatchType': 'Anomaly Type', // Anomaly type selection
