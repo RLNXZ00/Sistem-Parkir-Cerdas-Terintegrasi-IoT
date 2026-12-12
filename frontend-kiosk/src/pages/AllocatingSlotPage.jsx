@@ -71,10 +71,6 @@ export default function AllocatingSlotPage() {
 
       {/* Kartu alokasi slot modern bergaya matte hairline */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        <div className={`absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent ${
-          errorMsg ? 'via-rose-500/60' : 'via-emerald-500/50'
-        } to-transparent`} />
-
         {/* Logo & status badge */}
         <div className="flex items-center gap-2.5 mb-6">
           <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
@@ -99,7 +95,7 @@ export default function AllocatingSlotPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center my-1">
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-slate-400 mb-2.5">
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-widest text-slate-400 mb-2.5">
               Slot Parkir Anda
             </span>
             <div className="px-9 py-4 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/30 mb-3">

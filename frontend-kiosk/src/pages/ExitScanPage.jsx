@@ -910,8 +910,6 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       {/* Konten utama kartu terminal kiosk keluar */}
       <main className="flex-1 flex items-center justify-center px-5 sm:px-6 py-6 relative z-10 overflow-y-auto">
         <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-          <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-rose-500/50 to-transparent" />
-
           {/* Label konteks gerbang & kendaraan */}
           <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
             {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
@@ -1181,10 +1179,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       {/* Modal Pembayaran Interaktif Kiosk Keluar Diorama IoT hanya tampil bila panel Simulasi Exit tidak aktif */}
       {false && isIotDiorama && pendingExit && pendingExit.active && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="kiosk-surface relative rounded-3xl p-6 sm:p-7 w-full max-w-lg text-slate-100 max-h-[92vh] overflow-y-auto">
-            {/* Garis aksen bercahaya di bagian atas modal pembayaran */}
-            <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-rose-400/80 to-transparent" />
-
+          <div className="kiosk-surface relative rounded-2xl p-6 sm:p-7 w-full max-w-lg text-slate-100 max-h-[92vh] overflow-y-auto">
             {/* Header modal pembayaran menampilkan kategori gerbang dan status palang servo */}
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
               <div className="flex items-center gap-2.5">
@@ -1384,9 +1379,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 ) : (
                   /* Konten metode pembayaran QRIS dengan visual kode QR SVG dinamis */
                   <div className="mt-4 bg-slate-950/60 border border-white/10 rounded-2xl p-4 flex flex-col items-center gap-3 text-center">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-mono font-bold tracking-widest uppercase text-emerald-300">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-[10px] font-mono font-semibold tracking-wider uppercase text-emerald-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      QRIS DINAMIS • SPCT SMART PARKING
+                      QRIS DINAMIS · SPCT SMART PARKING
                     </div>
 
                     {/* Bingkai putih kode QR SVG yang dibangkitkan deterministik dari data transaksi aktif */}

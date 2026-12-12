@@ -38,8 +38,6 @@ export default function ExitSuccessPage() {
     <div className="min-h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100 select-none px-6 py-8">
       {/* Kartu konfirmasi pembayaran lunas modern bergaya matte hairline */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
         {/* Identitas brand & status gerbang */}
         <div className="flex items-center gap-2.5 mb-5">
           <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />

@@ -175,8 +175,8 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
         <div
           className={`absolute left-3 right-3 h-[2px] animate-scan-sweep z-20 ${
             isRose
-              ? 'bg-gradient-to-r from-transparent via-rose-400 to-transparent shadow-[0_0_16px_rgba(251,113,133,0.95)]'
-              : 'bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_16px_rgba(52,211,153,0.95)]'
+              ? 'bg-gradient-to-r from-transparent via-rose-400 to-transparent'
+              : 'bg-gradient-to-r from-transparent via-emerald-400 to-transparent'
           }`}
         />
         {/* Lencana ringkas penanda kamera telah memotret dan sedang menganalisis plat */}

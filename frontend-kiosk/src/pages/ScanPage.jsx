@@ -357,11 +357,6 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
   return (
     <div className="min-h-screen w-screen flex flex-col relative overflow-hidden text-slate-100 select-none">
-      {/* Cahaya latar ambient halus bertema hijau-biru eco-tech */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute -top-32 left-1/4 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.09] blur-[120px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[480px] h-[480px] rounded-full bg-sky-500/[0.09] blur-[120px]" />
-      </div>
 
       {/* Header navigasi arsitektural konsisten dengan tinggi kontrol seragam h-9 rounded-lg */}
       <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -460,8 +455,6 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         )}
 
         <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-          <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
           {/* Label konteks gerbang & kendaraan */}
           <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
             {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
