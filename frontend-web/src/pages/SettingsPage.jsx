@@ -1505,7 +1505,8 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowNewPassword(!showNewPassword)}
-                          className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 focus:outline-none cursor-pointer"
+                          aria-label={showNewPassword ? (lang === 'id' ? 'Sembunyikan password baru' : 'Hide new password') : (lang === 'id' ? 'Tampilkan password baru' : 'Show new password')}
+                          className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
                         >
                           {showNewPassword ? (
                             <EyeOff className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
@@ -1544,7 +1545,8 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 focus:outline-none cursor-pointer"
+                          aria-label={showConfirmPassword ? (lang === 'id' ? 'Sembunyikan konfirmasi password' : 'Hide confirm password') : (lang === 'id' ? 'Tampilkan konfirmasi password' : 'Show confirm password')}
+                          className="absolute right-2.5 text-text-muted hover:text-on-surface p-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer"
                         >
                           {showConfirmPassword ? (
                             <EyeOff className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
