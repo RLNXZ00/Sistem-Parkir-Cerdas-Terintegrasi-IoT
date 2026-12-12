@@ -70,8 +70,6 @@ export default function ExitFailedPage() {
 
       {/* Kartu peringatan transaksi gagal akibat saldo tidak mencukupi */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-rose-500/60 to-transparent" />
-
         {/* Identitas brand & lencana status palang tetap tertutup */}
         <div className="flex items-center gap-2.5 mb-5">
           <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />

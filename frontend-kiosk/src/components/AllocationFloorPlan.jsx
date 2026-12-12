@@ -210,7 +210,7 @@ function AllocationBayStall({
       data-slot-id={slot.idSlot}
       className={`relative flex-1 min-w-[74px] h-[126px] sm:h-[140px] ${borderSides} ${bayBg} flex flex-col justify-between pt-1.5 pb-1.5 items-center px-1 transition-all duration-300 ${
         isTarget
-          ? 'z-20 ring-2 ring-emerald-400/80 shadow-[0_0_24px_rgba(16,185,129,0.28)]'
+          ? 'z-20 ring-2 ring-emerald-400/85'
           : ''
       }`}
     >
@@ -488,8 +488,8 @@ export default function AllocationFloorPlan({
           animation: ksp-dash-flow 0.85s linear infinite;
         }
         @keyframes ksp-bay-pulse {
-          0%, 100% { box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35), 0 0 16px rgba(16, 185, 129, 0.22); }
-          50% { box-shadow: inset 0 0 0 2px rgba(52, 211, 153, 0.7), 0 0 28px rgba(16, 185, 129, 0.42); }
+          0%, 100% { box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35); }
+          50% { box-shadow: inset 0 0 0 2px rgba(52, 211, 153, 0.72); }
         }
         .ksp-target-bay {
           animation: ksp-bay-pulse 2s ease-in-out infinite;
@@ -513,7 +513,7 @@ export default function AllocationFloorPlan({
         {/* Legenda status slot & penanda arah gerak */}
         <div className="flex items-center flex-wrap gap-3 sm:gap-4 text-[11px] font-mono text-slate-400">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.7)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
             Gerbang Masuk
           </span>
           <span className="flex items-center gap-1.5 text-emerald-300">
@@ -631,10 +631,10 @@ export default function AllocationFloorPlan({
           <div className="w-8 sm:w-9 shrink-0 flex flex-col justify-center relative z-10">
             <div
               ref={gateRef}
-              className="h-16 sm:h-20 rounded-r-md border-y-[4px] border-r-[4px] bg-[#1a222d] border-sky-400/55 text-sky-300 flex flex-col items-center justify-center gap-1 relative shadow-[0_0_20px_rgba(56,189,248,0.18)]"
+              className="h-16 sm:h-20 rounded-r-md border-y-[4px] border-r-[4px] bg-[#1a222d] border-sky-400/55 text-sky-300 flex flex-col items-center justify-center gap-1 relative"
               title="Gerbang Masuk Basement"
             >
-              <span aria-hidden="true" className="w-1 h-8 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+              <span aria-hidden="true" className="w-1 h-8 rounded-full bg-sky-400" />
               <span className="font-mono text-[8px] font-bold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 leading-none">
                 GATE
               </span>
