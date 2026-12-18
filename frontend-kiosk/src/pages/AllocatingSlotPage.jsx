@@ -141,8 +141,8 @@ export default function AllocatingSlotPage() {
               <span>
                 {slot
                   ? (fromIotButton
-                      ? 'Palang terbuka — menyiapkan denah rute & indikator LED...'
-                      : 'Menyiapkan denah rute navigasi menuju slot...')
+                      ? 'Palang terbuka. Menyiapkan denah rute dan indikator LED...'
+                      : 'Menyiapkan denah rute menuju slot...')
                   : 'Sinkronisasi basis data...'}
               </span>
             </div>

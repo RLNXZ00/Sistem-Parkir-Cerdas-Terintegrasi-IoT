@@ -277,7 +277,7 @@ export default function NotificationPopover({
               }
             } else if (item.i18nMeta?.kind === 'MANAGER_WELCOME') {
               if (lang === 'en') {
-                displayDesc = 'Export history and notifications will appear automatically here whenever you download PDF or Excel reports.';
+                displayDesc = 'Downloaded PDF and Excel reports will show up here.';
               }
             } else {
               displayDesc = item.i18nMeta?.rawDetail

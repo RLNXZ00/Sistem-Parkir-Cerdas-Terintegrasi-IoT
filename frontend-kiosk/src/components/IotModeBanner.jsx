@@ -111,7 +111,7 @@ export default function IotModeBanner({
     return (
       <div
         className="kiosk-pill h-9 inline-flex items-center gap-2 px-3 rounded-lg text-xs font-medium text-slate-300"
-        title="Mode Simulasi Aplikasi Penuh (tanpa ketergantungan perangkat fisik ESP32)"
+        title="Mode simulasi aplikasi penuh tanpa hardware ESP32"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
         <MonitorIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
@@ -130,7 +130,7 @@ export default function IotModeBanner({
         title={
           iotStatus.mqttConnected
             ? `Terhubung ke broker MQTT ${iotStatus.brokerUrl || 'lokal'}`
-            : 'Broker MQTT terputus — periksa layanan Mosquitto dan ESP32'
+            : 'Broker MQTT terputus. Periksa layanan Mosquitto dan ESP32.'
         }
       >
         <CpuIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

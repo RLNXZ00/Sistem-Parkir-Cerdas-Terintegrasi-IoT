@@ -64,14 +64,14 @@ export const translations = {
 
     // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Live Dashboard (DashboardPage.jsx) ===
     'dash.pageTitle': 'Live Dashboard Operasional', // Judul utama halaman live dashboard petugas
-    'dash.pageSubtitle': 'Pemantauan keterisian slot parkir, kamera gerbang ANPR, dan status sensor ultrasonik IoT real-time.', // Subjudul halaman live dashboard petugas
+    'dash.pageSubtitle': 'Pantau slot parkir, kamera gerbang ANPR, dan sensor ultrasonik secara langsung.', // Subjudul halaman live dashboard petugas
     'dash.totalSlots': 'Total Slot', // Metrik total kapasitas slot parkir
     'dash.occupied': 'Terisi', // Metrik jumlah slot terisi
     'dash.vacant': 'Kosong', // Metrik jumlah slot kosong
     'dash.cameraOnline': 'Kamera Online', // Metrik jumlah kamera aktif
     'dash.sensorOnline': 'Sensor Online', // Metrik jumlah sensor ultrasonik aktif
     'dash.activeAlerts': 'Alert Aktif', // Metrik jumlah peringatan aktif
-    'dash.slotMapTitle': 'Peta Slot Parkir — Real-time', // Judul denah slot parkir
+    'dash.slotMapTitle': 'Peta Slot Parkir (Langsung)', // Judul denah slot parkir
     'dash.floor': 'Lantai', // Label lantai gedung parkir
     'dash.car': 'Mobil', // Label kategori mobil
     'dash.motorcycle': 'Motor', // Label kategori motor
@@ -103,12 +103,12 @@ export const translations = {
     'dash.liveGateMonitor': 'Monitor Gerbang Langsung', // Judul panel mini Live Gate Monitor
     'dash.sensorOfflineTitle': 'SENSOR IOT OFFLINE', // Judul tooltip saat sensor offline
     'dash.slotAnomalyTitle': 'ANOMALI SLOT', // Judul tooltip saat slot anomali
-    'dash.sensorOfflineDesc': 'Sensor mati. Sistem otomatis melewati slot ini dari alokasi kendaraan.', // Deskripsi tooltip sensor offline
+    'dash.sensorOfflineDesc': 'Sensor mati. Slot ini dilewati saat alokasi kendaraan.', // Deskripsi tooltip sensor offline
     'dash.plateLabel': 'Plat', // Label plat nomor pada tooltip slot
 
     // === [KHUSUS DASHBOARD MANAJER / ADMIN] Frasa halaman Dashboard Manajemen (DashboardManagementPage.jsx) ===
     'mgmt.title': 'Ringkasan Eksekutif & Manajemen', // Judul utama panel manajemen
-    'mgmt.subtitle': 'Metrik kinerja operasional, efisiensi lingkungan, dan pemantauan anomali real-time.', // Subjudul manajemen
+    'mgmt.subtitle': 'Ringkasan pendapatan, penghematan emisi, dan status anomali parkir.', // Subjudul manajemen
     'mgmt.totalRevenue': 'Pendapatan Hari Ini', // Metrik pendapatan hari ini
     'mgmt.totalTransactions': 'Total Kendaraan', // Metrik jumlah kendaraan
     'mgmt.co2Reduction': 'CO2 Dicegah', // Metrik akumulasi pengurangan emisi karbon
@@ -120,9 +120,9 @@ export const translations = {
     'mgmt.btnAnomalyList': '10 Log Anomali Terakhir', // Tombol pembuka modal 10 log anomali
     'mgmt.btnSpatialMap': 'Denah Spasial Node Logs', // Tombol pembuka modal denah spasial anomali
     'mgmt.modalAnomalyTitle': '10 Log Anomali & Operasional IoT Terakhir', // Judul modal riwayat anomali
-    'mgmt.modalAnomalySubtitle': 'Data riil kronologis langsung dari tabel log_operasional_iot database.', // Keterangan sumber modal riwayat
-    'mgmt.modalSpatialTitle': 'Peta Denah Spasial Node Sensor & Kesalahan Parkir', // Judul modal denah spasial
-    'mgmt.modalSpatialSubtitle': 'Visualisasi indikasi slot yang teridentifikasi mengalami anomali atau salah parkir dari 10 log IoT terbaru.', // Keterangan modal denah spasial
+    'mgmt.modalAnomalySubtitle': 'Data kronologis dari tabel log_operasional_iot.', // Keterangan sumber modal riwayat
+    'mgmt.modalSpatialTitle': 'Peta Node Sensor & Salah Parkir', // Judul modal denah spasial
+    'mgmt.modalSpatialSubtitle': 'Slot yang tercatat anomali atau salah parkir dari 10 log IoT terbaru.', // Keterangan modal denah spasial
     'mgmt.loadingAnalytics': 'Memuat Data Analitik...', // Pesan loading halaman manajemen
     'mgmt.revMonthly': 'Pendapatan Bulanan', // Judul kartu pendapatan bulanan
     'mgmt.revYearly': 'Pendapatan Tahunan', // Judul kartu pendapatan tahunan
@@ -130,9 +130,9 @@ export const translations = {
     'mgmt.filterMonthly': 'Bulanan', // Tombol filter bulanan
     'mgmt.filterYearly': 'Tahunan', // Tombol filter tahunan
     'mgmt.filterAll': 'Semua', // Tombol filter semua periode
-    'mgmt.revSubMonthly': 'Rekapitulasi transaksi lunas bulan kalender berjalan', // Subjudul periode bulanan
-    'mgmt.revSubYearly': 'Rekapitulasi riil 12 bulan kalender tahun', // Subjudul periode tahunan
-    'mgmt.revSubAll': 'Rekapitulasi seluruh riwayat transaksi lunas sejak sistem beroperasi', // Subjudul periode sepanjang waktu
+    'mgmt.revSubMonthly': 'Transaksi lunas bulan ini', // Subjudul periode bulanan
+    'mgmt.revSubYearly': 'Rekap 12 bulan tahun', // Subjudul periode tahunan
+    'mgmt.revSubAll': 'Semua transaksi lunas sejak sistem mulai beroperasi', // Subjudul periode sepanjang waktu
     'mgmt.revBadgeMonthly': 'Bulan Berjalan', // Lencana periode bulanan
     'mgmt.revBadgeYearly': 'Tahun', // Lencana periode tahunan
     'mgmt.revBadgeAll': 'Histori Database', // Lencana periode semua
@@ -148,7 +148,7 @@ export const translations = {
     'mgmt.currentPhysOcc': 'Okupansi Fisik Saat Ini', // Keterangan okupansi fisik
     'mgmt.co2SavingsTitle': 'Penghematan Emisi CO2', // Judul kartu penghematan CO2
     'mgmt.achieved': 'Tercapai', // Label persentase tercapai donat CO2
-    'mgmt.co2SavedDesc': 'Emisi dicegah total berdasarkan sensor IoT', // Deskripsi kartu CO2
+    'mgmt.co2SavedDesc': 'Total emisi yang dicegah menurut data sensor IoT', // Deskripsi kartu CO2
     'mgmt.systemHealth': 'Kesehatan Sistem', // Judul kartu kesehatan sistem
     'mgmt.viewNodeLogs': 'Lihat Denah Node', // Tombol buka modal denah node
     'mgmt.activeSensors': 'Sensor Aktif', // Judul sub-kartu sensor aktif
@@ -158,8 +158,8 @@ export const translations = {
     'mgmt.pingStable': 'Stabil', // Status jaringan stabil
     'mgmt.pingSlow': 'Lambat', // Status jaringan lambat
     'mgmt.anomalyActiveMsg': 'Anomali Aktif Membutuhkan Validasi', // Pesan banner anomali aktif
-    'mgmt.systemNormalMsg': 'Sistem Normal — Tidak Ada Anomali Aktif', // Pesan banner tidak ada anomali
-    'mgmt.anomalyBannerHint': 'Klik untuk melihat daftar 10 riwayat kronologis anomali & operasional sensor terbaru dari database.', // Petunjuk klik banner
+    'mgmt.systemNormalMsg': 'Sistem Normal, Tidak Ada Anomali Aktif', // Pesan banner tidak ada anomali
+    'mgmt.anomalyBannerHint': 'Klik untuk melihat 10 log anomali dan sensor terbaru.', // Petunjuk klik banner
     'mgmt.zoneDensityTitle': 'Tingkat Kepadatan per Zona', // Judul seksi tingkat kepadatan zona
     'mgmt.zoneNormal': 'Normal (<50%)', // Legenda zona normal
     'mgmt.zoneModerate': 'Sedang (50-80%)', // Legenda zona sedang
@@ -177,14 +177,14 @@ export const translations = {
     'mgmt.selectSlot': 'Pilih Slot', // Placeholder slot belum dipilih
     'mgmt.incidentDetected': 'Insiden Anomali Terdeteksi', // Lencana jumlah insiden pada node
     'mgmt.statusNormal': 'Status Normal', // Lencana node normal
-    'mgmt.noNodeIncidents': 'tidak memiliki catatan kesalahan atau anomali pada 10 log IoT terbaru.', // Pesan node normal
-    'mgmt.nodeMapFooterHint': '*Klik pada kotak slot mana saja di peta untuk melihat riwayat insiden node terkait.', // Petunjuk footer modal 2
+    'mgmt.noNodeIncidents': 'tidak memiliki catatan anomali pada 10 log IoT terbaru.', // Pesan node normal
+    'mgmt.nodeMapFooterHint': '*Klik kotak slot mana saja di peta untuk melihat riwayat insidennya.', // Petunjuk footer modal 2
     'mgmt.resolutionLabel': 'Resolusi', // Label resolusi di kartu insiden modal 2
     'mgmt.severityLabel': 'Keparahan', // Label keparahan di kartu insiden modal 2
 
     // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Operasional Gerbang (GateLivePage.jsx) ===
     'gate.title': 'Monitoring Gerbang Masuk & Keluar', // Judul pemantauan gerbang
-    'gate.subtitle': 'Pusat pantauan kamera pengenal plat nomor (ANPR) dan status barrier gate otomatis.', // Keterangan pemantauan gerbang
+    'gate.subtitle': 'Pantau kamera pembaca plat (ANPR) dan status palang gerbang.', // Keterangan pemantauan gerbang
     'gate.entry': 'Gerbang Masuk', // Label gerbang masuk
     'gate.exit': 'Gerbang Keluar', // Label gerbang keluar
     'gate.barrierStatus': 'Status Palang', // Label status barrier gate
@@ -199,13 +199,13 @@ export const translations = {
     'gate.confidence': 'Tingkat Keyakinan', // Label skor kepercayaan OCR
     'gate.statusReadable': 'TERBACA', // Status badge plat berhasil terbaca
     'gate.statusBalanceLow': 'SALDO KURANG', // Status badge gagal/anomali
-    'gate.cameraOfflineMsg': 'KAMERA OFFLINE — PERLU PERAWATAN', // Pesan HUD kamera offline
+    'gate.cameraOfflineMsg': 'KAMERA OFFLINE (PERLU PERAWATAN)', // Pesan HUD kamera offline
     'gate.waitingVehicle': 'MENUNGGU KENDARAAN...', // Pesan HUD kamera siaga
     'gate.lastUpdate': 'Pembaruan terakhir', // Label waktu pembaruan terakhir
     'gate.refreshFeed': 'SEGARKAN FEED', // Tombol refresh data feed kamera
-    'gate.activityStreamTitle': 'Aliran Aktivitas — Log Deteksi Plat', // Judul kartu log deteksi plat
+    'gate.activityStreamTitle': 'Log Deteksi Plat', // Judul kartu log deteksi plat
     'gate.recordsSuffix': 'REKAMAN', // Akhiran jumlah rekaman deteksi
-    'gate.noPlateLogs': 'Belum ada log deteksi plat. Simulasi ALPR akan mengisi tabel ini.', // Pesan kosong tabel log deteksi
+    'gate.noPlateLogs': 'Belum ada deteksi plat. Hasil pemindaian ALPR akan tampil di sini.', // Pesan kosong tabel log deteksi
     'gate.unreadable': 'TIDAK TERBACA', // Label jika plat tidak terbaca
     'gate.alprLive': 'KAMERA ALPR AKTIF', // Lencana status layanan kamera ALPR menyala
     'gate.alprOffline': 'KAMERA ALPR MATI', // Lencana status layanan kamera ALPR mati
@@ -215,14 +215,14 @@ export const translations = {
     'gate.feedModeAll': 'Semua Gerbang ON', // Mode mirror feed ke seluruh kamera gerbang ON
     'gate.alprConfigBtn': 'IP Kamera', // Tombol pengaturan alamat IP kamera ALPR
     'gate.alprConfigTitle': 'Konfigurasi Alamat Kamera ALPR', // Judul modal pengaturan IP kamera ALPR
-    'gate.alprConfigDesc': 'Kosongkan untuk memakai konfigurasi default backend (application.properties), atau masukkan URL Edge ALPR Laptop (misal http://192.168.1.50:5001).', // Deskripsi modal IP kamera
+    'gate.alprConfigDesc': 'Kosongkan untuk memakai alamat bawaan server (application.properties), atau isi URL ALPR laptop (contoh: http://192.168.1.50:5001).', // Deskripsi modal IP kamera
     'gate.alprConfigSave': 'Simpan & Hubungkan', // Tombol simpan konfigurasi IP kamera
     'gate.alprConfigCancel': 'Batal', // Tombol batal modal konfigurasi
     'gate.alprWaitingService': 'MENUNGGU KAMERA ALPR MENYALA...', // Pesan saat kamera DB ON tetapi microservice ALPR belum aktif
 
     // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Log Anomali (AnomalyLogsPage.jsx) ===
     'anomaly.title': 'Daftar Insiden & Log Anomali IoT', // Judul halaman penanganan anomali
-    'anomaly.subtitle': 'Investigasi telemetri sensor, penyerobotan slot parkir, dan verifikasi lapangan.', // Subjudul anomali
+    'anomaly.subtitle': 'Periksa laporan sensor, penyerobotan slot, dan hasil verifikasi lapangan.', // Subjudul anomali
     'anomaly.tabUnresolved': 'Belum Ditangani', // Tab anomali berstatus aktif
     'anomaly.tabResolved': 'Selesai Divalidasi', // Tab anomali yang telah diselesaikan
     'anomaly.resolveBtn': 'Validasi Selesai', // Tombol penyelesaian investigasi
@@ -253,7 +253,7 @@ export const translations = {
 
     // === [KHUSUS DASHBOARD MANAJER / ADMIN] Frasa halaman Laporan Analitik (ReportsPage.jsx) ===
     'reports.title': 'Laporan Operasional & Analitik', // Judul modul pelaporan
-    'reports.subtitle': 'Penyusunan laporan berkala, pratinjau data, serta ekspor PDF resmi dan Excel.', // Subjudul modul pelaporan
+    'reports.subtitle': 'Buat laporan berkala, lihat pratinjau data, lalu ekspor ke PDF atau Excel.', // Subjudul modul pelaporan
     'reports.type': 'Jenis Laporan', // Label seleksi kategori laporan
     'reports.typeFinancial': 'Laporan Finansial', // Tipe laporan keuangan dan transaksi
     'reports.typeOperational': 'Laporan Operasional & Okupansi', // Tipe laporan performa operasional
@@ -272,7 +272,7 @@ export const translations = {
     'reports.loading': 'Menarik Data dari Database...', // Pesan status pengambilan data
     'reports.simMode': 'MODE SIMULASI', // Lencana mode simulasi
     'reports.emptyTitle': 'Data Kosong Pada Periode Ini', // Judul kartu data kosong
-    'reports.emptyHint': 'Saran: Ubah rentang tanggal mulai/akhir ke periode yang memiliki riwayat aktivitas kendaraan.', // Saran rentang tanggal kosong
+    'reports.emptyHint': 'Ubah rentang tanggal ke periode yang memiliki aktivitas kendaraan.', // Saran rentang tanggal kosong
     'reports.historicalDetails': 'Rincian Data Historis', // Judul kartu tabel rincian data
     'reports.pillar1Title': 'Pilar 1: Finansial', // Judul pilar 1 komprehensif
     'reports.pillar1Desc': 'Rekap Transaksi & Omset Parkir', // Deskripsi pilar 1
@@ -284,7 +284,7 @@ export const translations = {
     'reports.tabOperational': 'Operasional', // Sub-tab tabel operasional
     'reports.tabEnvironmental': 'Lingkungan', // Sub-tab tabel lingkungan
     'reports.auditTitle': 'Riwayat Unduhan Dokumen (Audit Trail)', // Judul kartu audit trail
-    'reports.auditSubtitle': 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI', // Subjudul kartu audit trail
+    'reports.auditSubtitle': 'Catatan penarikan dokumen resmi', // Subjudul kartu audit trail
     'reports.refreshAudit': 'Segarkan Audit', // Tombol segarkan audit
     'reports.loadingAudit': 'Memuat log audit unduhan...', // Loading audit trail
     'reports.noAudit': 'Belum ada riwayat dokumen yang diunduh pada sistem ini.', // Kosong audit trail
@@ -293,7 +293,7 @@ export const translations = {
 
     // === [BERSAMA: PETUGAS & MANAJER] Frasa halaman Pengaturan Sistem (SettingsPage.jsx) ===
     'settings.title': 'Pengaturan Sistem & Preferensi', // Judul halaman konfigurasi sistem
-    'settings.subtitle': 'Konfigurasi akun, bahasa antarmuka, tema visual, serta preferensi operasional.', // Subjudul konfigurasi
+    'settings.subtitle': 'Atur akun, bahasa, tema tampilan, dan parameter operasional.', // Subjudul konfigurasi
     'settings.tabAccount': 'Akun & Keamanan', // Tab navigasi pengaturan akun
     'settings.tabLanguage': 'Bahasa / Language', // Tab navigasi preferensi bahasa
     'settings.tabTheme': 'Tema Tampilan', // Tab navigasi preferensi tema
@@ -307,7 +307,7 @@ export const translations = {
 
     // === [BERSAMA: PETUGAS & MANAJER] Frasa halaman Panduan Sistem & SOP (PanduanPage.jsx) ===
     'guide.title': 'Panduan Pengoperasian Sistem (SOP)', // Judul utama halaman panduan
-    'guide.subtitle': 'Dokumentasi resmi alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.', // Subjudul dokumentasi SOP
+    'guide.subtitle': 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.', // Subjudul dokumentasi SOP
     'guide.docStdLabel': 'Standar Dokumen', // Label standar dokumen
     'guide.docStdValue': 'SOP Resmi SPCT IoT', // Nilai versi standar dokumen
     'guide.catAll': 'Semua Prosedur (10)', // Tab filter seluruh prosedur
@@ -392,14 +392,14 @@ export const translations = {
 
     // === [FIELD OFFICER DASHBOARD ONLY] Field Dashboard (DashboardPage.jsx) labels ===
     'dash.pageTitle': 'Live Operations Dashboard', // Main page title for field operator dashboard
-    'dash.pageSubtitle': 'Real-time parking bay occupancy, gate ANPR cameras, and IoT ultrasonic sensor monitoring.', // Subtitle for field operator dashboard
+    'dash.pageSubtitle': 'Live view of parking bays, gate ANPR cameras, and ultrasonic sensors.', // Subtitle for field operator dashboard
     'dash.totalSlots': 'Total Slots', // Metric total parking slots
     'dash.occupied': 'Occupied', // Metric occupied parking slots
     'dash.vacant': 'Vacant', // Metric vacant parking slots
     'dash.cameraOnline': 'Cameras Online', // Metric online ANPR cameras
     'dash.sensorOnline': 'Sensors Online', // Metric online ultrasonic sensors
     'dash.activeAlerts': 'Active Alerts', // Metric active operational alerts
-    'dash.slotMapTitle': 'Parking Slot Map — Real-time', // Slot map title
+    'dash.slotMapTitle': 'Parking Slot Map (Live)', // Slot map title
     'dash.floor': 'Floor', // Floor label
     'dash.car': 'Car', // Car category label
     'dash.motorcycle': 'Motorcycle', // Motorcycle category label
@@ -431,12 +431,12 @@ export const translations = {
     'dash.liveGateMonitor': 'Live Gate Monitor', // Live Gate Monitor panel title
     'dash.sensorOfflineTitle': 'IOT SENSOR OFFLINE', // Tooltip title for offline sensor
     'dash.slotAnomalyTitle': 'SLOT ANOMALY', // Tooltip title for slot anomaly
-    'dash.sensorOfflineDesc': 'Sensor offline. System automatically excludes this slot from vehicle allocation.', // Tooltip description for offline sensor
+    'dash.sensorOfflineDesc': 'Sensor offline. This slot is skipped during vehicle assignment.', // Tooltip description for offline sensor
     'dash.plateLabel': 'Plate', // Plate label on slot tooltip
 
     // === [MANAGER / ADMIN DASHBOARD ONLY] Management Dashboard (DashboardManagementPage.jsx) labels ===
     'mgmt.title': 'Executive & Management Summary', // Management dashboard title
-    'mgmt.subtitle': 'Operational performance metrics, eco-efficiency stats, and real-time anomaly oversight.', // Management dashboard subtitle
+    'mgmt.subtitle': 'Revenue summary, emission savings, and parking anomaly status.', // Management dashboard subtitle
     'mgmt.totalRevenue': "Today's Revenue", // Today's revenue metric
     'mgmt.totalTransactions': 'Total Vehicles', // Total vehicle metric
     'mgmt.co2Reduction': 'CO2 Prevented', // CO2 emission reduction metric
@@ -448,9 +448,9 @@ export const translations = {
     'mgmt.btnAnomalyList': 'Last 10 Anomaly Logs', // Open anomaly modal button
     'mgmt.btnSpatialMap': 'Spatial Node Logs Map', // Open spatial map modal button
     'mgmt.modalAnomalyTitle': 'Last 10 Anomaly & IoT Operational Logs', // Anomaly modal title
-    'mgmt.modalAnomalySubtitle': 'Real chronological data queried directly from database log_operasional_iot.', // Anomaly modal subtitle
-    'mgmt.modalSpatialTitle': 'Spatial Map of Sensor Nodes & Misplacements', // Spatial modal title
-    'mgmt.modalSpatialSubtitle': 'Visual representation of slots flagged with anomalies or misplacements from the latest 10 IoT logs.', // Spatial modal subtitle
+    'mgmt.modalAnomalySubtitle': 'Chronological records from log_operasional_iot.', // Anomaly modal subtitle
+    'mgmt.modalSpatialTitle': 'Sensor Node & Misplacement Map', // Spatial modal title
+    'mgmt.modalSpatialSubtitle': 'Slots flagged for anomalies or misplacement in the latest 10 IoT logs.', // Spatial modal subtitle
     'mgmt.loadingAnalytics': 'Loading Analytics Data...', // Analytics loading state
     'mgmt.revMonthly': 'Monthly Revenue', // Monthly revenue card title
     'mgmt.revYearly': 'Yearly Revenue', // Yearly revenue card title
@@ -458,9 +458,9 @@ export const translations = {
     'mgmt.filterMonthly': 'Monthly', // Monthly period pill
     'mgmt.filterYearly': 'Yearly', // Yearly period pill
     'mgmt.filterAll': 'All', // All-time period pill
-    'mgmt.revSubMonthly': 'Recap of paid transactions in current calendar month', // Monthly period subtitle
-    'mgmt.revSubYearly': 'Real 12-month calendar recap for year', // Yearly period subtitle
-    'mgmt.revSubAll': 'Complete paid transaction history since system launch', // All-time period subtitle
+    'mgmt.revSubMonthly': 'Paid transactions this month', // Monthly period subtitle
+    'mgmt.revSubYearly': '12-month recap for', // Yearly period subtitle
+    'mgmt.revSubAll': 'All paid transactions since launch', // All-time period subtitle
     'mgmt.revBadgeMonthly': 'Current Month', // Monthly period badge
     'mgmt.revBadgeYearly': 'Year', // Yearly period badge
     'mgmt.revBadgeAll': 'Database History', // All-time period badge
@@ -486,8 +486,8 @@ export const translations = {
     'mgmt.pingStable': 'Stable', // Network status stable
     'mgmt.pingSlow': 'Slow', // Network status slow
     'mgmt.anomalyActiveMsg': 'Active Anomalies Requiring Validation', // Active anomaly banner heading
-    'mgmt.systemNormalMsg': 'System Normal — No Active Anomalies', // Normal anomaly banner heading
-    'mgmt.anomalyBannerHint': 'Click to inspect the latest 10 chronological anomaly & IoT sensor logs from database.', // Banner click hint
+    'mgmt.systemNormalMsg': 'System Normal, No Active Anomalies', // Normal anomaly banner heading
+    'mgmt.anomalyBannerHint': 'Click to view the latest 10 anomaly and sensor logs.', // Banner click hint
     'mgmt.zoneDensityTitle': 'Occupancy Density by Zone', // Zone occupancy section title
     'mgmt.zoneNormal': 'Normal (<50%)', // Zone normal legend
     'mgmt.zoneModerate': 'Moderate (50-80%)', // Zone moderate legend
@@ -505,14 +505,14 @@ export const translations = {
     'mgmt.selectSlot': 'Select Slot', // Select slot placeholder
     'mgmt.incidentDetected': 'Anomaly Incidents Detected', // Node incident badge suffix
     'mgmt.statusNormal': 'Normal Status', // Node normal badge
-    'mgmt.noNodeIncidents': 'has no error or anomaly records in the latest 10 IoT logs.', // Empty node incident description
-    'mgmt.nodeMapFooterHint': '*Click any slot box on the map to inspect its related node incident history.', // Modal 2 footer hint
+    'mgmt.noNodeIncidents': 'has no anomaly records in the latest 10 IoT logs.', // Empty node incident description
+    'mgmt.nodeMapFooterHint': '*Click any slot on the map to view its incident history.', // Modal 2 footer hint
     'mgmt.resolutionLabel': 'Resolution', // Resolution label in modal 2
     'mgmt.severityLabel': 'Severity', // Severity label in modal 2
 
     // === [FIELD OFFICER DASHBOARD ONLY] Gate Operations (GateLivePage.jsx) labels ===
     'gate.title': 'Inbound & Outbound Gate Monitoring', // Gate live monitoring title
-    'gate.subtitle': 'Live feed from license plate recognition cameras (ANPR) and automated barrier status.', // Gate live subtitle
+    'gate.subtitle': 'Monitor license plate cameras (ANPR) and barrier gate status.', // Gate live subtitle
     'gate.entry': 'Entry Gate', // Inbound gate label
     'gate.exit': 'Exit Gate', // Outbound gate label
     'gate.barrierStatus': 'Barrier Status', // Barrier gate state label
@@ -527,13 +527,13 @@ export const translations = {
     'gate.confidence': 'Confidence', // OCR confidence score label
     'gate.statusReadable': 'READABLE', // Plate successfully read badge
     'gate.statusBalanceLow': 'LOW BALANCE', // Insufficient balance / anomaly badge
-    'gate.cameraOfflineMsg': 'CAMERA OFFLINE — MAINTENANCE REQUIRED', // Offline camera HUD banner
+    'gate.cameraOfflineMsg': 'CAMERA OFFLINE (NEEDS SERVICE)', // Offline camera HUD banner
     'gate.waitingVehicle': 'WAITING FOR VEHICLE...', // Idle camera HUD banner
     'gate.lastUpdate': 'Last update', // Last update timestamp label
     'gate.refreshFeed': 'REFRESH FEED', // Refresh feed button
-    'gate.activityStreamTitle': 'Activity Stream — Plate Detection Log', // Plate log card title
+    'gate.activityStreamTitle': 'Plate Detection Log', // Plate log card title
     'gate.recordsSuffix': 'RECORDS', // Record count suffix
-    'gate.noPlateLogs': 'No plate detection logs yet. ALPR simulation will populate this table.', // Empty plate logs state
+    'gate.noPlateLogs': 'No plate detections yet. ALPR scans will appear here.', // Empty plate logs state
     'gate.unreadable': 'UNREADABLE', // Unreadable plate badge
     'gate.alprLive': 'ALPR CAMERA LIVE', // Live ALPR microservice badge
     'gate.alprOffline': 'ALPR CAMERA OFF', // Offline ALPR microservice badge
@@ -543,14 +543,14 @@ export const translations = {
     'gate.feedModeAll': 'All ON Gates', // Mirror live feed to all ON gate cards
     'gate.alprConfigBtn': 'Camera IP', // ALPR camera IP config button
     'gate.alprConfigTitle': 'ALPR Camera Endpoint Configuration', // Modal title for ALPR camera IP
-    'gate.alprConfigDesc': 'Leave empty to use backend default (application.properties), or enter the Laptop Edge ALPR URL (e.g. http://192.168.1.50:5001).', // Modal description
+    'gate.alprConfigDesc': 'Leave blank to use the server default (application.properties), or enter the laptop ALPR URL (e.g., http://192.168.1.50:5001).', // Modal description
     'gate.alprConfigSave': 'Save & Connect', // Save camera IP button
     'gate.alprConfigCancel': 'Cancel', // Cancel config modal button
     'gate.alprWaitingService': 'WAITING FOR ALPR CAMERA STREAM...', // Waiting for ALPR service message
 
     // === [FIELD OFFICER DASHBOARD ONLY] Anomaly Logs (AnomalyLogsPage.jsx) labels ===
     'anomaly.title': 'Incident List & IoT Anomaly Logs', // Incident log title
-    'anomaly.subtitle': 'Sensor telemetry investigation, parking spot poaching, and field verification.', // Incident log subtitle
+    'anomaly.subtitle': 'Check sensor reports, slot poaching, and field verification.', // Incident log subtitle
     'anomaly.tabUnresolved': 'Unresolved', // Unresolved anomalies tab
     'anomaly.tabResolved': 'Resolved & Validated', // Resolved anomalies tab
     'anomaly.resolveBtn': 'Complete Validation', // Complete validation button
@@ -581,7 +581,7 @@ export const translations = {
 
     // === [MANAGER / ADMIN DASHBOARD ONLY] Analytics Reports (ReportsPage.jsx) labels ===
     'reports.title': 'Operational & Analytics Reports', // Reports page title
-    'reports.subtitle': 'Periodic report generation, data preview, official PDF printouts, and Excel exports.', // Reports page subtitle
+    'reports.subtitle': 'Create periodic reports, preview data, and export to PDF or Excel.', // Reports page subtitle
     'reports.type': 'Report Type', // Report type label
     'reports.typeFinancial': 'Financial Report', // Financial report option
     'reports.typeOperational': 'Operational & Occupancy Report', // Operational report option
@@ -600,7 +600,7 @@ export const translations = {
     'reports.loading': 'Fetching Data from Database...', // Database fetching message
     'reports.simMode': 'SIMULATION MODE', // Simulation mode badge
     'reports.emptyTitle': 'No Data in Selected Period', // Empty period title
-    'reports.emptyHint': 'Tip: Adjust the start/end date range to a period with recorded vehicle activity.', // Empty period hint
+    'reports.emptyHint': 'Change the date range to a period with vehicle activity.', // Empty period hint
     'reports.historicalDetails': 'Historical Data Details', // Historical table card title
     'reports.pillar1Title': 'Pillar 1: Financial', // Comprehensive pillar 1 title
     'reports.pillar1Desc': 'Transaction Recap & Parking Revenue', // Comprehensive pillar 1 desc
@@ -612,7 +612,7 @@ export const translations = {
     'reports.tabOperational': 'Operational', // Sub-tab operational
     'reports.tabEnvironmental': 'Environmental', // Sub-tab environmental
     'reports.auditTitle': 'Document Download History (Audit Trail)', // Audit trail card title
-    'reports.auditSubtitle': 'SECURITY LOG // OFFICIAL DOCUMENT EXPORT AUDIT TRAIL', // Audit trail subtitle
+    'reports.auditSubtitle': 'Official document export log', // Audit trail subtitle
     'reports.refreshAudit': 'Refresh Audit', // Refresh audit button
     'reports.loadingAudit': 'Loading download audit logs...', // Audit loading state
     'reports.noAudit': 'No document download history recorded yet.', // Empty audit state
@@ -621,7 +621,7 @@ export const translations = {
 
     // === [SHARED: FIELD OFFICER & MANAGER] System Settings (SettingsPage.jsx) labels ===
     'settings.title': 'System Settings & Preferences', // Settings page title
-    'settings.subtitle': 'Account security, interface language, visual theme, and operational preferences.', // Settings page subtitle
+    'settings.subtitle': 'Manage account, language, theme, and operational settings.', // Settings page subtitle
     'settings.tabAccount': 'Account & Security', // Account settings tab
     'settings.tabLanguage': 'Language / Bahasa', // Language preferences tab
     'settings.tabTheme': 'Appearance Theme', // Theme preferences tab
@@ -635,7 +635,7 @@ export const translations = {
 
     // === [SHARED: FIELD OFFICER & MANAGER] System Guide & SOP (PanduanPage.jsx) labels ===
     'guide.title': 'System Operating Guide (SOP)', // Main guide page title
-    'guide.subtitle': 'Official operational workflow and standard operating procedures for the IoT Integrated Smart Parking System.', // Guide subtitle
+    'guide.subtitle': 'Operating procedures for the IoT Smart Parking System.', // Guide subtitle
     'guide.docStdLabel': 'Document Standard', // Document standard badge label
     'guide.docStdValue': 'SPCT Official SOP', // Document standard badge value
     'guide.catAll': 'All Procedures (10)', // All procedures filter tab

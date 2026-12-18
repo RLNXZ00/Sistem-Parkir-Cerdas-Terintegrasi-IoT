@@ -233,7 +233,7 @@ export default function NavigationPage() {
           <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold text-white tracking-tight">Denah Navigasi Alokasi Slot</span>
-            <span className="text-[11px] text-emerald-400 font-medium">Panduan Slot Parkir Real-Time</span>
+            <span className="text-[11px] text-emerald-400 font-medium">Panduan Menuju Slot Parkir</span>
           </div>
         </div>
 
@@ -307,11 +307,11 @@ export default function NavigationPage() {
               <div>
                 <div className="text-sm sm:text-base font-semibold text-white">
                   {isIotDiorama
-                    ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Sensor IoT Terkonfirmasi)!`
-                    : `Kendaraan Telah Tiba di Slot ${formatSlotDisplay(targetSlot)}!`}
+                    ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Terkonfirmasi Sensor IoT)`
+                    : `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)}`}
                 </div>
                 <div className="text-xs text-emerald-200/85">
-                  Waktu tempuh aktual: <strong className="font-mono tabular-nums">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}) tercatat & diakumulasikan ke metrik reduksi CO₂.
+                  Waktu tempuh: <strong className="font-mono tabular-nums">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}), tercatat pada perhitungan penghematan CO₂.
                   {isIotDiorama && (
                     <span className="ml-1.5 text-emerald-300 font-semibold">
                       • Kembali otomatis ke gerbang masuk dalam {autoReturnSeconds} dtk...
@@ -337,7 +337,7 @@ export default function NavigationPage() {
                   <NavigationRouteIcon className="w-4 h-4 text-emerald-400" />
                 </div>
                 <span className="text-sm font-medium text-white tracking-wide">
-                  Masuk dari Gerbang Kanan & ikuti panah hijau menuju{' '}
+                  Masuk dari gerbang kanan dan ikuti panah hijau menuju{' '}
                   <span className="font-mono font-semibold text-emerald-300">{formatSlotDisplay(targetSlot)}</span>{' '}
                   <span className="text-xs font-mono text-slate-400">
                     (Lantai {targetLantai} · {bayRowHint})
@@ -357,7 +357,7 @@ export default function NavigationPage() {
                 <div className="flex items-center gap-2.5 text-sky-200">
                   <RadioSensorIcon className="w-4 h-4 text-sky-400 animate-pulse shrink-0" />
                   <span className="font-medium">
-                    Menunggu sensor ultrasonik fisik mendeteksi kendaraan di slot tujuan{' '}
+                    Menunggu sensor ultrasonik mendeteksi kendaraan di slot{' '}
                     <strong className="font-mono text-emerald-300">{formatSlotDisplay(targetSlot)}</strong>...
                   </span>
                 </div>

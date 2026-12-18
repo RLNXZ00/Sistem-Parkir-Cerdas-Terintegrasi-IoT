@@ -231,14 +231,14 @@ export default function DashboardPage() {
     setWebcamError('');
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setWebcamError(lang === 'en' ? 'Camera API is not supported by this browser.' : 'Peramban ini tidak mendukung akses kamera webcam.');
+        setWebcamError(lang === 'en' ? 'This browser does not support webcam access.' : 'Browser ini tidak mendukung akses webcam.');
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       webcamStreamRef.current = stream;
       setUseLocalWebcam(true);
     } catch {
-      setWebcamError(lang === 'en' ? 'Unable to access webcam. Check camera permission.' : 'Gagal mengakses webcam. Pastikan izin kamera diaktifkan dan tidak dipakai aplikasi lain.');
+      setWebcamError(lang === 'en' ? 'Could not open webcam. Check camera permissions and close other apps using it.' : 'Gagal membuka webcam. Pastikan izin kamera aktif dan tidak sedang dipakai aplikasi lain.');
     }
   };
 
@@ -613,7 +613,7 @@ export default function DashboardPage() {
               {t('dash.pageTitle', 'Live Dashboard Operasional')}
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
-              {t('dash.pageSubtitle', 'Pemantauan okupansi slot parkir, kamera gerbang ANPR, dan status sensor ultrasonik IoT real-time.')}
+              {t('dash.pageSubtitle', 'Pantau slot parkir, kamera gerbang ANPR, dan sensor ultrasonik secara langsung.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -715,7 +715,7 @@ export default function DashboardPage() {
               <div className="flex justify-between items-center gap-4 flex-wrap mb-3">
                 <h2 className="font-semibold text-lg text-on-surface flex items-center gap-2">
                   <MapIcon className="w-[18px] h-[18px] text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
-                  {t('dash.slotMapTitle', 'Peta Slot Parkir — Real-time')}
+                  {t('dash.slotMapTitle', 'Peta Slot Parkir')}
                 </h2>
                 {/* Legenda warna status slot */}
                 <div className="flex flex-wrap gap-3.5 text-xs font-mono">
@@ -893,7 +893,7 @@ export default function DashboardPage() {
                     <span className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 spct-tone-amber flex items-center justify-center shrink-0">
                       <Radio className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
                     </span>
-                    <span>{t('dash.sensorIotStatus', 'Status Sensor IoT')} — {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}</span>
+                    <span>{t('dash.sensorIotStatus', 'Status Sensor IoT')} · {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}</span>
                   </h3>
                   <span className="inline-flex items-center text-[11px] text-text-muted bg-surface-container border border-outline-variant/50 px-2.5 py-0.5 rounded-full shrink-0">
                     {t('dash.clickNodeSim', 'Klik node untuk uji simulasi')}
@@ -1058,7 +1058,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-semibold text-base text-on-surface truncate">
-                    {lang === 'en' ? `Monitoring Camera — Slot ${selectedSlotDisplayCode}` : `Kamera Pemantau — Slot ${selectedSlotDisplayCode}`}
+                    {lang === 'en' ? `Monitoring Camera: Slot ${selectedSlotDisplayCode}` : `Kamera Pemantau: Slot ${selectedSlotDisplayCode}`}
                   </h3>
                   <p className="text-xs font-mono text-text-muted truncate">
                     CCTV-{selectedSlotDisplayCode} · {t('dash.floor', 'Lantai')} {selectedSlot.lantai || lantaiTerpilih} · {translateVehicleType(getJenisSlot(selectedSlot), lang)}
@@ -1147,13 +1147,13 @@ export default function DashboardPage() {
                           : selectedSlot.statusSlot === 'TERISI'
                             ? (selectedSlot.kendaraanAktif?.platNomor || (lang === 'en' ? 'VEHICLE DETECTED IN SLOT' : 'KENDARAAN TERDETEKSI DI SLOT'))
                             : selectedSlot.statusSlot === 'DIPESAN'
-                              ? (lang === 'en' ? 'SLOT RESERVED — AWAITING ARRIVAL' : 'SLOT DIPESAN — MENUNGGU KENDARAAN')
-                              : (lang === 'en' ? 'SLOT VACANT — AREA MONITORED' : 'SLOT KOSONG — AREA TERPANTAU')}
+                              ? (lang === 'en' ? 'SLOT RESERVED · AWAITING ARRIVAL' : 'SLOT DIPESAN · MENUNGGU KENDARAAN')
+                              : (lang === 'en' ? 'SLOT VACANT · AREA MONITORED' : 'SLOT KOSONG · AREA TERPANTAU')}
                       </p>
                       <p className="text-xs text-slate-400 max-w-md">
                         {lang === 'en'
-                          ? 'Click "Connect Phone Camera" below to stream directly from a phone browser, or click "Enable Webcam".'
-                          : 'Klik "Hubungkan Kamera HP" di bawah untuk streaming langsung dari browser HP, atau klik "Aktifkan Webcam".'}
+                          ? 'Use "Connect Phone Camera" below to stream from a phone browser, or turn on your webcam.'
+                          : 'Klik "Hubungkan Kamera HP" di bawah untuk streaming dari browser HP, atau klik "Webcam".'}
                       </p>
                     </div>
                   </div>
@@ -1182,13 +1182,13 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Smartphone className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                       <span className="font-semibold text-xs text-on-surface">
-                        {lang === 'en' ? `Connect Phone Browser — Slot ${selectedSlotDisplayCode}` : `Hubungkan Browser HP — Slot ${selectedSlotDisplayCode}`}
+                        {lang === 'en' ? `Connect Phone Browser: Slot ${selectedSlotDisplayCode}` : `Hubungkan Browser HP: Slot ${selectedSlotDisplayCode}`}
                       </span>
                     </div>
                     <p className="text-[11px] text-text-muted leading-relaxed">
                       {lang === 'en'
-                        ? 'Scan this QR code (or open the HTTPS link below) on your phone browser on the same Wi-Fi. All teammates on the shared database will see this live feed.'
-                        : 'Scan QR Code ini (atau buka tautan HTTPS di bawah) lewat browser HP di Wi-Fi yang sama. Semua laptop tim di database bersama otomatis dapat melihat rekaman live ini.'}
+                        ? 'Scan this QR code or open the HTTPS link on a phone connected to the same Wi-Fi. Everyone sharing this database will see the live feed.'
+                        : 'Scan QR ini atau buka tautan HTTPS di bawah lewat browser HP di Wi-Fi yang sama. Semua laptop tim di database bersama bisa langsung melihat siarannya.'}
                     </p>
                     {/* Pilih/ubah IP Wi-Fi laptop jika terdeteksi lebih dari 1 adapter jaringan */}
                     <div className="flex flex-wrap items-center gap-1.5">

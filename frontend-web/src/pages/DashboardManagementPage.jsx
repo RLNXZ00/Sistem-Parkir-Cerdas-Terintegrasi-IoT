@@ -335,7 +335,7 @@ export default function DashboardManagementPage() {
             tingkatKeparahan: 'CRITICAL',
             statusResolusi: 'BELUM_DITANGANI',
             jenisAnomali: 'SENSOR_OFFLINE',
-            catatanDetail: `Sensor ${s.idSensor} terpantau OFFLINE/Mati. Sistem melewati slot ini dari proses alokasi parkir.`
+            catatanDetail: `Sensor ${s.idSensor} offline. Slot ini dilewati dari alokasi parkir.`
           });
         }
       });
@@ -859,7 +859,7 @@ export default function DashboardManagementPage() {
             </h1>
             {/* Subjudul penjelasan ringkas halaman eksekutif */}
             <p className="text-[13px] text-on-surface-variant mt-1">
-              {t('mgmt.subtitle', 'Ringkasan eksekutif metrik keuangan, operasional, dan reduksi emisi CO2.')}
+              {t('mgmt.subtitle', 'Ringkasan pendapatan, operasional parkir, dan pengurangan emisi CO2.')}
             </p>
           </div>
           {/* Lencana status stempel waktu pembaruan data */}
@@ -1189,10 +1189,10 @@ export default function DashboardManagementPage() {
                     <h3 className={`font-mono text-sm md:text-[15px] text-on-surface font-semibold transition-colors ${safeData.totalAnomali > 0 ? 'group-hover:text-rose-500' : 'group-hover:text-primary'}`}>
                       {safeData.totalAnomali > 0 
                         ? `${safeData.totalAnomali} ${t('mgmt.anomalyActiveMsg', 'Anomali Aktif Membutuhkan Validasi')}` 
-                        : t('mgmt.systemNormalMsg', 'Sistem Normal — Tidak Ada Anomali Aktif')}
+                        : t('mgmt.systemNormalMsg', 'Sistem Normal, Tidak Ada Anomali Aktif')}
                     </h3>
                     <p className="text-xs text-on-surface-variant mt-0.5">
-                      {t('mgmt.anomalyBannerHint', 'Klik untuk melihat daftar 10 riwayat kronologis anomali & operasional sensor terbaru dari database.')}
+                      {t('mgmt.anomalyBannerHint', 'Klik untuk melihat 10 riwayat anomali dan aktivitas sensor terbaru.')}
                     </p>
                   </div>
                 </div>
@@ -1259,8 +1259,8 @@ export default function DashboardManagementPage() {
                     <h2 className="text-lg md:text-xl font-semibold text-on-surface font-sans tracking-tight">{t('mgmt.modalAnomalyTitle', '10 Log Anomali & Operasional IoT Terakhir')}</h2>
                     <p className="text-xs text-on-surface-variant mt-0.5">
                       {lang === 'en'
-                        ? <>Real chronological data queried directly from <code className="text-sky-500 font-semibold">log_operasional_iot</code> database table.</>
-                        : <>Data riil kronologis langsung dari tabel <code className="text-sky-500 font-semibold">log_operasional_iot</code> database.</>}
+                        ? <>Chronological records from the <code className="text-sky-500 font-semibold">log_operasional_iot</code> table.</>
+                        : <>Catatan kronologis langsung dari tabel <code className="text-sky-500 font-semibold">log_operasional_iot</code>.</>}
                     </p>
                   </div>
                 </div>
@@ -1629,7 +1629,7 @@ export default function DashboardManagementPage() {
               {/* Footer Modal 2 dengan petunjuk klik dan tombol tutup */}
               <div className="px-6 py-4 border-t border-outline-variant/50 bg-surface-container/80 flex flex-wrap justify-between items-center gap-3">
                 <span className="text-xs font-mono text-text-muted">
-                  {t('mgmt.nodeMapFooterHint', '*Klik pada kotak slot mana saja di peta untuk melihat riwayat insiden node terkait.')}
+                  {t('mgmt.nodeMapFooterHint', '*Klik kotak slot mana saja di peta untuk melihat riwayat insidennya.')}
                 </span>
                 <button
                   onClick={() => setIsNodeMapModalOpen(false)}

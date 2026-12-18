@@ -118,7 +118,7 @@ export default function PhoneCameraPage() {
               framesThisSecond++;
               setSentCount((c) => c + 1);
               setErrorMsg(null);
-              setStatusText(`LIVE — Terhubung ke Slot ${slotIdRef.current.replace(/^M(\d+)/, 'B$1')}`);
+              setStatusText(`LIVE: Terhubung ke Slot ${slotIdRef.current.replace(/^M(\d+)/, 'B$1')}`);
             } else {
               setErrorMsg(`Server menolak frame (HTTP ${res.status}). Pastikan Spring Boot aktif.`);
             }

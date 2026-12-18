@@ -51,25 +51,25 @@ export function translateLogDetail(detail, lang = 'id') {
   // Terjemahkan pola log: kendaraan yang dialokasikan telah tiba
   translated = translated.replace(
     /Slot ([^:]+): kendaraan yang dialokasikan telah tiba\. Status diubah menjadi TERISI\./gi,
-    'Slot $1: allocated vehicle has arrived. Status updated to OCCUPIED.'
+    'Slot $1: assigned vehicle arrived. Status is now OCCUPIED.'
   );
 
   // Terjemahkan pola log: kendaraan telah keluar dan slot kembali kosong
   translated = translated.replace(
     /Slot ([^:]+): kendaraan telah keluar\. Status diubah menjadi KOSONG\./gi,
-    'Slot $1: vehicle has departed. Status updated to VACANT.'
+    'Slot $1: vehicle left. Status is now VACANT.'
   );
 
   // Terjemahkan pola log: anomali penyerobotan slot saat status DB masih KOSONG
   translated = translated.replace(
     /ANOMALI! Slot ([^:]+): status DB=KOSONG tetapi sensor mendeteksi kendaraan\. Kemungkinan penyerobotan atau salah parkir\./gi,
-    'ANOMALY! Slot $1: DB status is VACANT but sensor detected a vehicle. Possible poaching or misplacement.'
+    'Anomaly on slot $1: marked VACANT in the database, but the sensor detects a vehicle.'
   );
 
   // Terjemahkan pola log: sensor ultrasonik terputus / OFFLINE
   translated = translated.replace(
     /Sensor ultrasonik ([^\s]+) pada slot ([^\s]+) terputus\/OFFLINE\. Slot dilewati dari alokasi kendaraan\./gi,
-    'Ultrasonic sensor $1 on slot $2 disconnected/OFFLINE. Slot excluded from vehicle allocation.'
+    'Ultrasonic sensor $1 on slot $2 is offline. Skipped during slot assignment.'
   );
 
   // Terjemahkan akhiran saat sensor kembali menyala online

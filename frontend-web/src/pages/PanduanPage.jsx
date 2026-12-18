@@ -42,229 +42,229 @@ export default function PanduanPage() {
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Pengendara, Kamera ANPR Gerbang, AI Vision Engine' : 'Driver, Gate ANPR Camera, AI Vision Engine',
       summary: lang === 'id'
-        ? 'Proses identifikasi otomatis nomor polisi dan jenis kendaraan di gerbang masuk via YOLOv11 + OCR.'
-        : 'Automated identification of license plates and vehicle types at the entry gate via YOLOv11 + OCR.',
+        ? 'Membaca nomor polisi dan jenis kendaraan di gerbang masuk dengan YOLOv11 dan OCR.'
+        : 'Reads license plates and vehicle types at the entry gate using YOLOv11 and OCR.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menghentikan kendaraan tepat di depan garis henti terminal gerbang masuk.' : 'Stops the vehicle right at the entry gate terminal stop line.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menekan tombol hijau pada terminal kios masuk.' : 'Presses the green button on the entry kiosk terminal.' },
-        { no: '3', actor: lang === 'id' ? 'Kamera ANPR' : 'ANPR Camera', text: lang === 'id' ? 'Menangkap citra plat nomor resolusi tinggi secara otomatis.' : 'Automatically captures high-resolution license plate imagery.' },
-        { no: '4', actor: lang === 'id' ? 'AI YOLOv11' : 'YOLOv11 AI', text: lang === 'id' ? 'Mengekstrak karakter string plat dan memvalidasi kejelasan nomor (< 3 detik).' : 'Extracts plate characters and validates legibility (< 3 seconds).' },
-        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat timestamp masuk dan memanggil modul alokasi slot kosong.' : 'Logs entry timestamp and triggers smart slot allocation.' }
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Berhenti tepat di garis henti gerbang masuk.' : 'Stops at the entry gate stop line.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menekan tombol hijau di terminal masuk.' : 'Presses the green button on the entry kiosk.' },
+        { no: '3', actor: lang === 'id' ? 'Kamera ANPR' : 'ANPR Camera', text: lang === 'id' ? 'Memotret plat nomor kendaraan.' : 'Captures an image of the license plate.' },
+        { no: '4', actor: lang === 'id' ? 'AI YOLOv11' : 'YOLOv11 AI', text: lang === 'id' ? 'Membaca karakter plat dan memeriksa kejelasannya (< 3 detik).' : 'Reads the plate characters and checks clarity (< 3 seconds).' },
+        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat waktu masuk lalu mencari slot kosong.' : 'Logs entry time and requests an available slot.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika plat kotor atau tidak terbaca, layar terminal meminta pengendara memajukan kendaraan sedikit atau menekan tombol panggil bantuan ke petugas pos.'
-        : 'If the plate is dirty or unreadable, the screen prompts the driver to move slightly forward or call operator assistance.',
+        ? 'Jika plat kotor atau tidak terbaca, layar meminta pengendara memajukan kendaraan sedikit atau memanggil petugas.'
+        : 'If the plate is dirty or unreadable, the screen asks the driver to pull forward slightly or call an attendant.',
       businessRules: lang === 'id'
-        ? 'Pengendara wajib memilih gerbang sesuai jenis kendaraan (Jalur Mobil vs Jalur Motor) untuk memastikan alokasi slot yang tepat.'
-        : 'Drivers must choose the appropriate lane (Car vs Motorcycle) to ensure accurate slot allocation.'
+        ? 'Pengendara harus memilih jalur sesuai jenis kendaraan (Mobil atau Motor) agar alokasi slot cocok.'
+        : 'Drivers must enter the matching lane (Car or Motorcycle) so slot assignment stays accurate.'
     },
     {
       id: 'SOP-02',
-      title: lang === 'id' ? 'Mencari & Mengalokasikan Slot Parkir Cerdas' : 'Intelligent Parking Slot Search & Allocation',
+      title: lang === 'id' ? 'Mencari & Menentukan Slot Parkir' : 'Parking Slot Search & Assignment',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Alokasi Algoritma' : 'Allocation Algorithm',
       badgeColor: 'bg-system-info/20 text-system-info border-system-info/40',
       actors: lang === 'id' ? 'Sistem Backend, Terminal Kios Gerbang, Layar Panduan' : 'Backend System, Gate Kiosk Terminal, Route Screen',
       summary: lang === 'id'
-        ? 'Sistem mencari slot parkir basement yang masih KOSONG terdekat dan mengubah statusnya menjadi DIPESAN.'
-        : 'System locates the closest EMPTY basement slot and updates its status to RESERVED.',
+        ? 'Mencari slot basement terdekat yang masih KOSONG, lalu mengubah statusnya menjadi DIPESAN.'
+        : 'Finds the nearest EMPTY basement slot and marks it RESERVED.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Memeriksa ketersediaan slot parkir multi-lantai secara real-time.' : 'Checks real-time multi-floor parking slot availability.' },
-        { no: '2', actor: lang === 'id' ? 'Algoritma Graf A*' : 'A* Graph Algorithm', text: lang === 'id' ? 'Memilih slot kosong terdekat dengan pintu akses basement.' : 'Selects the closest available slot to the basement entrance.' },
-        { no: '3', actor: 'Database', text: lang === 'id' ? 'Mengubah status slot terpilih menjadi DIPESAN agar tidak diserobot pengendara lain.' : 'Marks the selected slot as RESERVED to prevent double allocation.' },
-        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Mengarahkan pengendara ke halaman denah navigasi visual.' : 'Directs the driver to the visual route guidance map.' },
-        { no: '5', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Membuka palang pintu gerbang masuk secara otomatis.' : 'Automatically opens the entry barrier gate.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Memeriksa slot kosong di seluruh lantai.' : 'Checks open slots across all floors.' },
+        { no: '2', actor: lang === 'id' ? 'Algoritma Graf A*' : 'A* Graph Algorithm', text: lang === 'id' ? 'Memilih slot kosong terdekat dari pintu masuk basement.' : 'Picks the open slot closest to the basement entrance.' },
+        { no: '3', actor: 'Database', text: lang === 'id' ? 'Mengubah status slot terpilih menjadi DIPESAN agar tidak dipakai kendaraan lain.' : 'Sets the slot to RESERVED so no other car gets it.' },
+        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan peta rute ke slot tujuan.' : 'Shows the route map to the assigned slot.' },
+        { no: '5', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Membuka palang gerbang masuk.' : 'Opens the entry barrier.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika seluruh slot berstatus TERISI/DIPESAN (penuh), palang gerbang tidak terbuka dan menampilkan status "Parkir Penuh".'
-        : 'If all slots are OCCUPIED/RESERVED, the barrier remains closed and displays "Parking Full".',
+        ? 'Jika semua slot sudah TERISI atau DIPESAN, palang tetap tertutup dan layar menampilkan "Parkir Penuh".'
+        : 'When every slot is OCCUPIED or RESERVED, the barrier stays closed and shows "Parking Full".',
       businessRules: lang === 'id'
-        ? 'Slot yang berstatus DIPESAN memiliki batas waktu toleransi perjalanan (Grace Period Reservasi) sebelum dianggap kedaluwarsa.'
-        : 'RESERVED slots have a travel grace period before expiring.'
+        ? 'Slot berstatus DIPESAN memiliki batas waktu perjalanan (Grace Period Reservasi) sebelum otomatis dibatalkan.'
+        : 'RESERVED slots expire if the vehicle does not arrive within the travel grace period.'
     },
     {
       id: 'SOP-03',
-      title: lang === 'id' ? 'Menampilkan Panduan Rute Denah Visual' : 'Visual Route Map Guidance Display',
+      title: lang === 'id' ? 'Menampilkan Panduan Rute Denah Visual' : 'Visual Route Map Guidance',
       category: 'NAVIGATION',
       badge: lang === 'id' ? 'Navigasi Kiosk' : 'Kiosk Navigation',
       badgeColor: 'bg-primary/20 text-primary border-primary/40',
       actors: lang === 'id' ? 'Pengendara, Terminal Kios Pengendara' : 'Driver, Driver Kiosk Terminal',
       summary: lang === 'id'
-        ? 'Memberikan panduan arah belokan dan kode slot target (misal B1-05) pada layar sentuh kios sebagai pengganti karcis kertas.'
-        : 'Provides turn-by-turn guidance and assigned slot code (e.g., B1-05) on the touchscreen kiosk instead of paper tickets.',
+        ? 'Menampilkan arah belokan dan kode slot (misal B1-05) di layar kios tanpa karcis kertas.'
+        : 'Shows turn directions and the assigned slot code (e.g., B1-05) on screen without paper tickets.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan denah interaktif Basement lengkap dengan nomor slot dan rute garis hijau.' : 'Displays an interactive basement map with slot IDs and a highlighted green route.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Mengingat atau memindai kode slot yang dialokasikan di layar kiosk.' : 'Notes or scans the assigned slot ID displayed on the kiosk screen.' },
-        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melajukan kendaraan menuju area basement mengikuti tanda panah arah rute.' : 'Drives into the basement following directional route arrows.' }
+        { no: '1', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan denah basement lengkap dengan nomor slot dan garis rute hijau.' : 'Displays the basement map with slot numbers and a green route line.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Mencatat atau mengingat kode slot di layar kios.' : 'Notes the assigned slot code on screen.' },
+        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Mengemudi menuju basement mengikuti panah rute.' : 'Drives into the basement following the route arrows.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Pengendara dapat melihat papan petunjuk fisik di dalam basement jika lupa nomor slot yang dialokasikan di kios gerbang.'
-        : 'Drivers may check physical overhead signs inside the basement if they forget their assigned slot number.',
+        ? 'Pengendara dapat melihat papan petunjuk di dalam basement jika lupa nomor slotnya.'
+        : 'Drivers can follow overhead signs inside the basement if they forget their slot number.',
       businessRules: lang === 'id'
-        ? 'Sistem SPCT mengusung konsep paperless 100%, menghilangkan penggunaan tiket kertas konvensional.'
-        : 'SPCT operates 100% paperless, eliminating conventional thermal paper tickets.'
+        ? 'SPCT berjalan tanpa tiket kertas (100% paperless).'
+        : 'SPCT runs 100% paperless, with no thermal tickets.'
     },
     {
       id: 'SOP-04',
-      title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
+      title: lang === 'id' ? 'Pemantauan Okupansi Slot via Sensor IoT' : 'Slot Occupancy Monitoring via IoT Sensors',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
       badgeColor: 'spct-badge-amber',
       actors: lang === 'id' ? 'Sensor Ultrasonik, Broker Telemetri, Web Dashboard' : 'Ultrasonic Sensors, Telemetry Broker, Web Dashboard',
       summary: lang === 'id'
-        ? 'Sensor mendeteksi keberadaan kendaraan fisik pada slot dan mencatat waktu tiba untuk kalkulasi reduksi emisi CO₂.'
-        : 'Sensors detect physical vehicle presence in slots and record arrival timestamps for CO₂ emission reduction metrics.',
+        ? 'Sensor mendeteksi kendaraan di slot dan mencatat waktu tiba untuk menghitung penghematan CO₂.'
+        : 'Sensors detect parked vehicles and record arrival time to calculate CO₂ savings.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Kendaraan' : 'Vehicle', text: lang === 'id' ? 'Masuk dan berhenti tepat di dalam area slot yang dialokasikan.' : 'Enters and stops squarely inside the assigned parking slot.' },
-        { no: '2', actor: lang === 'id' ? 'Sensor IoT' : 'IoT Sensor', text: lang === 'id' ? 'Mendeteksi jarak pantulan ultrasonik stabil (< 50 cm) selama minimal 4 detik.' : 'Detects stable ultrasonic reflection (< 50 cm) for at least 4 seconds.' },
-        { no: '3', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Menerima sinyal telemetri dan mengubah status slot dari DIPESAN menjadi TERISI.' : 'Receives telemetry and updates slot status from RESERVED to OCCUPIED.' },
-        { no: '4', actor: lang === 'id' ? 'Kalkulator Eco' : 'Eco Calculator', text: lang === 'id' ? 'Mencatat waktuTibaSlot dan menghitung menitDihemat untuk kalkulasi reduksi polusi CO₂.' : 'Records arrival time and computes minutes saved for CO₂ pollution reduction.' }
+        { no: '1', actor: lang === 'id' ? 'Kendaraan' : 'Vehicle', text: lang === 'id' ? 'Masuk dan berhenti di dalam kotak slot tujuan.' : 'Pulls into and stops inside the assigned bay.' },
+        { no: '2', actor: lang === 'id' ? 'Sensor IoT' : 'IoT Sensor', text: lang === 'id' ? 'Membaca jarak pantulan stabil (< 50 cm) minimal 4 detik.' : 'Reads a steady reflection (< 50 cm) for at least 4 seconds.' },
+        { no: '3', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mengubah status slot dari DIPESAN menjadi TERISI.' : 'Changes the slot status from RESERVED to OCCUPIED.' },
+        { no: '4', actor: lang === 'id' ? 'Kalkulator Eco' : 'Eco Calculator', text: lang === 'id' ? 'Mencatat waktuTibaSlot dan menghitung menitDihemat untuk estimasi reduksi CO₂.' : 'Logs arrival time and calculates minutes saved for CO₂ reduction.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika sensor mendeteksi objek namun tidak ada kendaraan yang terdaftar (penyerobotan), sistem otomatis mencatat peringatan anomali.'
-        : 'If an unallocated vehicle occupies a slot, the system automatically logs an anomaly alert.',
+        ? 'Jika sensor mendeteksi kendaraan pada slot yang belum dipesan, sistem langsung mencatat peringatan anomali.'
+        : 'If a vehicle parks in an unreserved slot, the system logs an anomaly alert.',
       businessRules: lang === 'id'
-        ? 'Filter debounce 4 detik diterapkan agar orang yang lewat atau berdiri sesaat tidak menyebabkan perubahan status slot.'
-        : 'A 4-second debounce filter prevents passing pedestrians from triggering false slot occupancy.'
+        ? 'Filter jeda 4 detik mencegah pejalan kaki yang lewat memicu status terisi palsu.'
+        : 'A 4-second debounce filter stops passersby from triggering false occupancy.'
     },
     {
       id: 'SOP-05',
-      title: lang === 'id' ? 'Deteksi Anomali & Peringatan Salah Parkir' : 'Anomaly Detection & Misplacement Alert',
+      title: lang === 'id' ? 'Deteksi Anomali & Peringatan Salah Parkir' : 'Anomaly Detection & Misplacement Alerts',
       category: 'OPS',
       badge: lang === 'id' ? 'Operasional Lapangan' : 'Field Operations',
       badgeColor: 'bg-alert-anomaly/20 text-alert-anomaly border-alert-anomaly/40',
       actors: lang === 'id' ? 'Sistem Backend, Petugas Lapangan' : 'Backend System, Field Officer',
       summary: lang === 'id'
-        ? 'Penanganan insiden salah tempat parkir, sensor offline, atau ketidaksesuaian status di basement.'
-        : 'Handling misplaced vehicles, offline sensors, or slot status discrepancies in the basement.',
+        ? 'Penanganan salah slot parkir, sensor mati, atau status slot yang tidak cocok di basement.'
+        : 'Handles misplaced vehicles, offline sensors, and slot status mismatches in the basement.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Deteksi' : 'Detection Engine', text: lang === 'id' ? 'Mendeteksi status slot anomali (misal sensor terisi di luar slot alokasi).' : 'Detects anomalous slot states (e.g., unauthorized occupancy outside allocation).' },
-        { no: '2', actor: 'Dashboard', text: lang === 'id' ? 'Memunculkan kartu berkedip merah (pulse alert) pada panel Active Alerts.' : 'Triggers a pulsing red alert card in the Active Alerts panel.' },
-        { no: '3', actor: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer', text: lang === 'id' ? 'Membuka menu Anomaly Logs, memeriksa slot fisik di basement atau via Gate Live Feed.' : 'Opens Anomaly Logs and verifies the slot physically or via Gate Live Feed.' },
-        { no: '4', actor: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer', text: lang === 'id' ? 'Melakukan validasi lapangan dan memperbarui status tiket menjadi SELESAI_DIVALIDASI.' : 'Completes field validation and marks the incident as VALIDATED.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Deteksi' : 'Detection Engine', text: lang === 'id' ? 'Menandai anomali saat slot terisi di luar alokasi.' : 'Flags an anomaly when an unallocated slot becomes occupied.' },
+        { no: '2', actor: 'Dashboard', text: lang === 'id' ? 'Menampilkan kartu peringatan merah berkedip di panel Active Alerts.' : 'Shows a flashing red alert card under Active Alerts.' },
+        { no: '3', actor: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer', text: lang === 'id' ? 'Membuka Log Anomali lalu memeriksa slot langsung di basement atau lewat Gate Live Feed.' : 'Opens Anomaly Logs and checks the bay in person or via Gate Live Feed.' },
+        { no: '4', actor: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer', text: lang === 'id' ? 'Memvalidasi temuan dan mengubah status tiket menjadi SELESAI_DIVALIDASI.' : 'Completes verification and marks the ticket VALIDATED.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Petugas dapat memindahkan kendaraan yang salah slot secara persuasif untuk mencegah efek domino saat gerbang keluar.'
-        : 'Officers may persuasively relocate misplaced vehicles to prevent exit gate conflicts.',
+        ? 'Petugas meminta pengemudi memindahkan kendaraan yang salah slot agar tidak mengganggu alur keluar.'
+        : 'Officers ask drivers to move misplaced vehicles before they cause exit conflicts.',
       businessRules: lang === 'id'
-        ? 'Setiap anomali tingkat CRITICAL wajib ditangani sebelum laporan operasional harian ditutup.'
-        : 'All CRITICAL anomalies must be resolved before daily operational shift closure.'
+        ? 'Semua anomali tingkat CRITICAL harus selesai ditangani sebelum shift harian ditutup.'
+        : 'All CRITICAL anomalies must be closed before the end of the daily shift.'
     },
     {
       id: 'SOP-06',
-      title: lang === 'id' ? 'Menghitung Durasi & Tarif Parkir Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
+      title: lang === 'id' ? 'Menghitung Durasi & Tarif di Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
       category: 'EXIT',
       badge: lang === 'id' ? 'Alur Gerbang Keluar' : 'Exit Gate Flow',
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Pengendara, Kamera ANPR Keluar, Sistem Transaksi' : 'Driver, Exit ANPR Camera, Transaction Engine',
       summary: lang === 'id'
-        ? 'Kamera keluar membaca plat nomor kendaraan dan backend menghitung total durasi serta nominal tagihan.'
-        : 'Exit camera scans the license plate and the backend calculates total parking duration and fee.',
+        ? 'Kamera keluar membaca plat nomor, lalu server menghitung durasi parkir dan total tagihan.'
+        : 'The exit camera reads the plate and the server calculates parking duration and fee.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menghentikan kendaraan di terminal gerbang keluar.' : 'Stops the vehicle at the exit gate terminal.' },
-        { no: '2', actor: lang === 'id' ? 'Kamera Keluar' : 'Exit Camera', text: lang === 'id' ? 'Memindai plat nomor dan mencocokkan dengan transaksi parkir aktif di database.' : 'Scans plate and matches the active parking transaction in the database.' },
-        { no: '3', actor: lang === 'id' ? 'Sistem Tagihan' : 'Billing Engine', text: lang === 'id' ? 'Menghitung durasiTotalMenit = waktuKeluar - waktuMasuk.' : 'Computes total duration minutes = exitTime - entryTime.' },
-        { no: '4', actor: lang === 'id' ? 'Aturan Bisnis' : 'Business Rules', text: lang === 'id' ? 'Jika durasi ≤ 10 menit (Grace Period Drop-Off), tagihan otomatis Rp 0 (LUNAS).' : 'If duration ≤ 10 minutes (Grace Period), fee is Rp 0 (FREE).' },
-        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian waktu parkir dan QRIS pembayaran digital.' : 'Displays duration breakdown and dynamic QRIS checkout.' }
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Berhenti di depan terminal gerbang keluar.' : 'Stops at the exit gate terminal.' },
+        { no: '2', actor: lang === 'id' ? 'Kamera Keluar' : 'Exit Camera', text: lang === 'id' ? 'Memindai plat dan mencocokkannya dengan transaksi aktif di database.' : 'Scans the plate and looks up the active transaction.' },
+        { no: '3', actor: lang === 'id' ? 'Sistem Tagihan' : 'Billing Engine', text: lang === 'id' ? 'Menghitung durasiTotalMenit = waktuKeluar - waktuMasuk.' : 'Computes total minutes = exitTime - entryTime.' },
+        { no: '4', actor: lang === 'id' ? 'Aturan Bisnis' : 'Business Rules', text: lang === 'id' ? 'Jika durasi ≤ 10 menit (Grace Period Drop-Off), biaya Rp 0 (GRATIS).' : 'If duration ≤ 10 minutes (Grace Period), the fee is Rp 0 (FREE).' },
+        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian durasi dan pembayaran digital QRIS.' : 'Shows the time breakdown and QRIS checkout.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika data transaksi masuk tidak ditemukan karena OCR gerbang masuk sebelumnya bermasalah, sistem memanggil petugas pos keluar.'
-        : 'If no entry record matches, the terminal alerts the exit booth operator for manual verification.',
+        ? 'Jika transaksi masuk tidak ditemukan karena plat sebelumnya gagal terbaca, sistem memanggil petugas pos keluar.'
+        : 'If no entry record is found, the terminal alerts the exit booth attendant for manual check.',
       businessRules: lang === 'id'
-        ? 'Tarif mengikuti aturan resmi: ≤ 10 mnt Rp 0, ≤ 8 jam flat Rp 5.000, jam ke 9–12 +Rp 2.000/jam, > 12 jam maksimal Rp 10.000.'
-        : 'Official tariff applies: ≤ 10m Rp 0, ≤ 8h flat Rp 5,000, hours 9–12 +Rp 2,000/hr, > 12h capped at Rp 10,000.'
+        ? 'Tarif resmi: ≤ 10 mnt Rp 0, ≤ 8 jam flat Rp 5.000, jam ke 9–12 +Rp 2.000/jam, > 12 jam maksimal Rp 10.000.'
+        : 'Tariff rates: ≤ 10m Rp 0, ≤ 8h flat Rp 5,000, hours 9–12 +Rp 2,000/hr, > 12h capped at Rp 10,000.'
     },
     {
       id: 'SOP-07',
-      title: lang === 'id' ? 'Proses Pembayaran Nirkontak (Cashless Gateway)' : 'Contactless Cashless Payment Processing',
+      title: lang === 'id' ? 'Pembayaran Nirkontak (Cashless)' : 'Contactless Cashless Payment',
       category: 'EXIT',
       badge: lang === 'id' ? 'Pembayaran Digital' : 'Digital Payment',
       badgeColor: 'bg-system-info/20 text-system-info border-system-info/40',
       actors: lang === 'id' ? 'Pengendara, Kios Gerbang Keluar, Payment Gateway' : 'Driver, Exit Kiosk, Payment Gateway',
       summary: lang === 'id'
-        ? 'Pembayaran non-tunai via scan QRIS dinamis atau kartu E-Toll pada terminal keluar.'
-        : 'Cashless payment via dynamic QRIS scan or E-Toll card tap at the exit kiosk.',
+        ? 'Pembayaran non-tunai lewat scan QRIS atau tap kartu E-Toll di gerbang keluar.'
+        : 'Cashless checkout via QRIS scan or E-Toll card tap at the exit kiosk.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memilih metode pembayaran (QRIS atau E-Toll) pada layar terminal.' : 'Selects payment method (QRIS or E-Toll) on the kiosk screen.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melakukan scan barcode QRIS menggunakan mobile banking / e-wallet.' : 'Scans the QRIS barcode using a mobile banking or e-wallet app.' },
-        { no: '3', actor: 'Payment Gateway', text: lang === 'id' ? 'Mengirimkan sinyal callback bahwa transaksi berhasil lunas.' : 'Sends webhook callback confirming payment settlement.' },
-        { no: '4', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Memperbarui status pembayaran menjadi LUNAS dan slot asal menjadi KOSONG.' : 'Marks payment as PAID and releases the occupied slot back to EMPTY.' }
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memilih metode bayar (QRIS atau E-Toll) di layar kios.' : 'Picks a payment method (QRIS or E-Toll) on screen.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memindai kode QRIS dari aplikasi mobile banking atau e-wallet.' : 'Scans the QRIS code with a mobile banking or e-wallet app.' },
+        { no: '3', actor: 'Payment Gateway', text: lang === 'id' ? 'Mengirim konfirmasi pelunasan ke server.' : 'Sends payment confirmation to the server.' },
+        { no: '4', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mengubah status pembayaran menjadi LUNAS dan mengosongkan slot asal.' : 'Marks the bill PAID and frees the parking slot.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika terjadi kendala koneksi internet pada terminal, sistem dapat beralih ke pembayaran darurat melalui pos petugas.'
-        : 'If terminal connectivity drops, the system switches to backup payment at the attendant booth.',
+        ? 'Jika koneksi internet terminal terputus, pembayaran dialihkan ke pos petugas.'
+        : 'If the kiosk loses internet, payment moves to the attendant booth.',
       businessRules: lang === 'id'
-        ? 'Sistem tidak menerima uang tunai di gerbang otomatis guna mencegah antrean kemacetan.'
-        : 'Automated gates are strictly cashless to prevent exit lane bottlenecks.'
+        ? 'Gerbang otomatis hanya menerima pembayaran non-tunai agar antrean keluar tetap lancar.'
+        : 'Automated gates take cashless payments only to keep exit lanes moving.'
     },
     {
       id: 'SOP-08',
-      title: lang === 'id' ? 'Pembukaan Palang Gerbang Keluar Otomatis' : 'Automated Exit Barrier Gate Opening',
+      title: lang === 'id' ? 'Pembukaan Palang Gerbang Keluar' : 'Exit Barrier Gate Opening',
       category: 'EXIT',
       badge: lang === 'id' ? 'Otomasi Palang' : 'Barrier Automation',
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Sistem Gerbang Keluar, Pengendara' : 'Exit Gate System, Driver',
       summary: lang === 'id'
-        ? 'Palang pintu gerbang terbuka segera setelah status pembayaran diverifikasi LUNAS.'
-        : 'Exit barrier gate opens automatically once payment status is verified as PAID.',
+        ? 'Palang terbuka begitu status pembayaran tercatat LUNAS.'
+        : 'The barrier opens as soon as payment is marked PAID.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Memvalidasi status transaksi parkir telah LUNAS atau GRACE_PERIOD.' : 'Validates that transaction status is PAID or GRACE_PERIOD_FREE.' },
-        { no: '2', actor: lang === 'id' ? 'Motor Servo Palang' : 'Gate Servo Motor', text: lang === 'id' ? 'Mengangkat palang pintu gerbang keluar secara otomatis.' : 'Lifts the exit barrier arm automatically.' },
-        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melajukan kendaraan meninggalkan area parkir fasilitas.' : 'Drives the vehicle out of the parking premises.' },
-        { no: '4', actor: lang === 'id' ? 'Sensor Loop Keluar' : 'Exit Loop Sensor', text: lang === 'id' ? 'Mendeteksi kendaraan telah lewat dan menurunkan kembali palang gerbang.' : 'Detects vehicle clearance and lowers the barrier gate.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Memastikan transaksi berstatus LUNAS atau GRACE_PERIOD.' : 'Checks that the ticket is PAID or GRACE_PERIOD_FREE.' },
+        { no: '2', actor: lang === 'id' ? 'Motor Servo Palang' : 'Gate Servo Motor', text: lang === 'id' ? 'Mengangkat palang pintu gerbang keluar.' : 'Raises the exit barrier arm.' },
+        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Keluar dari area parkir.' : 'Drives out of the parking area.' },
+        { no: '4', actor: lang === 'id' ? 'Sensor Loop Keluar' : 'Exit Loop Sensor', text: lang === 'id' ? 'Mendeteksi kendaraan sudah lewat lalu menurunkan palang kembali.' : 'Detects the vehicle has cleared and lowers the arm.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Tersedia tombol manual bypass palang gerbang untuk kondisi darurat kebakaran atau evakuasi bencana.'
-        : 'A manual barrier bypass switch is available for emergency evacuation situations.',
+        ? 'Tersedia tombol buka manual (bypass) untuk keadaan darurat atau evakuasi.'
+        : 'A manual bypass switch is available for emergencies or evacuations.',
       businessRules: lang === 'id'
-        ? 'Palang tidak akan terbuka jika status transaksi belum tercatat lunas.'
-        : 'The exit barrier will remain closed until transaction settlement is recorded.'
+        ? 'Palang tetap tertutup selama tagihan belum lunas.'
+        : 'The barrier stays closed until the bill is settled.'
     },
     {
       id: 'SOP-09',
-      title: lang === 'id' ? 'Pemantauan Kondisi Real-Time (Command Center)' : 'Real-Time Operations Monitoring (Command Center)',
+      title: lang === 'id' ? 'Pemantauan Operasional (Command Center)' : 'Live Operations Monitoring (Command Center)',
       category: 'OPS',
       badge: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer',
       badgeColor: 'bg-primary/20 text-primary border-primary/40',
       actors: lang === 'id' ? 'Petugas Lapangan, Web Dashboard' : 'Field Officer, Web Dashboard',
       summary: lang === 'id'
-        ? 'Dashboard terpusat untuk memantau denah slot, 4 kamera ANPR, dan log telemetri sensor.'
-        : 'Centralized dashboard for monitoring slot maps, 4 ANPR cameras, and IoT sensor telemetry logs.',
+        ? 'Dashboard untuk memantau peta slot, 4 kamera ANPR, dan status sensor ultrasonik.'
+        : 'Dashboard for tracking the slot map, 4 ANPR cameras, and ultrasonic sensors.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Petugas' : 'Officer', text: lang === 'id' ? 'Login menggunakan akun peran PETUGAS_LAPANGAN.' : 'Logs in with PETUGAS_LAPANGAN role credentials.' },
-        { no: '2', actor: 'Dashboard', text: lang === 'id' ? 'Menampilkan Peta Slot Real-Time dengan indikator warna (Hijau, Kuning, Merah).' : 'Displays Real-Time Slot Map with semantic color indicators.' },
-        { no: '3', actor: 'Live Gate Monitor', text: lang === 'id' ? 'Memantau tangkapan video 4 kamera gerbang (Entry/Exit Mobil dan Motor).' : 'Monitors 4 gate camera feeds (Car & Motorcycle Entry/Exit).' },
-        { no: '4', actor: 'Hardware Strip', text: lang === 'id' ? 'Menampilkan status konektivitas unit sensor ultrasonik.' : 'Displays live online/offline connectivity for ultrasonic sensor units.' }
+        { no: '1', actor: lang === 'id' ? 'Petugas' : 'Officer', text: lang === 'id' ? 'Masuk menggunakan akun PETUGAS_LAPANGAN.' : 'Signs in with a PETUGAS_LAPANGAN account.' },
+        { no: '2', actor: 'Dashboard', text: lang === 'id' ? 'Menampilkan peta slot dengan indikator warna (Hijau, Kuning, Merah).' : 'Shows the live slot map with color indicators.' },
+        { no: '3', actor: 'Live Gate Monitor', text: lang === 'id' ? 'Menampilkan 4 kamera gerbang (Masuk/Keluar Mobil dan Motor).' : 'Shows 4 gate camera feeds (Car and Motorcycle Entry/Exit).' },
+        { no: '4', actor: 'Hardware Strip', text: lang === 'id' ? 'Menampilkan status aktif/mati tiap sensor ultrasonik.' : 'Shows online/offline status for each ultrasonic sensor.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Data dashboard secara otomatis melakukan sinkronisasi real-time berkala tanpa perlu me-refresh browser (F5).'
-        : 'Dashboard data synchronizes periodically without needing manual browser refreshes.',
+        ? 'Data dashboard diperbarui berkala tanpa perlu refresh browser (F5).'
+        : 'Dashboard data refreshes on its own without reloading the page.',
       businessRules: lang === 'id'
-        ? 'Petugas lapangan hanya memiliki akses pemantauan operasional taktis, bukan laporan analitik finansial.'
-        : 'Field officers only access tactical operational views; financial analytics are restricted to management.'
+        ? 'Petugas lapangan hanya mengakses pantauan operasional; laporan finansial khusus untuk manajemen.'
+        : 'Field officers access operational views only; financial reports are restricted to management.'
     },
     {
       id: 'SOP-10',
-      title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Business Analytics & Official Report Export (PDF/Excel)',
+      title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan (PDF/Excel)' : 'Business Analytics & Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'Hospital Management',
       badgeColor: 'spct-badge-cyan',
       actors: lang === 'id' ? 'Manajemen RS / Direksi, Web Dashboard' : 'Hospital Management / Executives, Web Dashboard',
       summary: lang === 'id'
-        ? 'Rekapitulasi total pendapatan, tren okupansi kendaraan, penghematan emisi CO₂, dan ekspor berkas.'
-        : 'Summary of total revenue, vehicle occupancy trends, CO₂ savings, and official document exports.',
+        ? 'Rekap pendapatan, tren okupansi, penghematan CO₂, dan ekspor dokumen.'
+        : 'Revenue totals, occupancy trends, CO₂ savings, and document exports.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Manajemen' : 'Manager', text: lang === 'id' ? 'Login menggunakan akun peran Manajemen RS atau Admin.' : 'Logs in with Hospital Management or Admin role credentials.' },
-        { no: '2', actor: lang === 'id' ? 'Dashboard Manajemen' : 'Management Dashboard', text: lang === 'id' ? 'Melihat Revenue Tracker, Total Transaksi, dan Metrik Reduksi CO₂.' : 'Reviews Revenue Tracker, Vehicle Volume, and CO₂ Reduction metrics.' },
-        { no: '3', actor: lang === 'id' ? 'Menu Laporan' : 'Reports Menu', text: lang === 'id' ? 'Memilih rentang tanggal dan jenis laporan (Finansial, Operasional, Lingkungan, Komprehensif).' : 'Selects date range and report type (Financial, Operational, Environmental, Comprehensive).' },
-        { no: '4', actor: lang === 'id' ? 'Tombol Unduh' : 'Export Buttons', text: lang === 'id' ? 'Klik "Unduh PDF" untuk dokumen resmi bergrafik atau "Unduh Excel" untuk file spreadsheet.' : 'Clicks "Export PDF" for formatted documents or "Export XLSX" for Excel spreadsheets.' }
+        { no: '1', actor: lang === 'id' ? 'Manajemen' : 'Manager', text: lang === 'id' ? 'Masuk menggunakan akun Manajemen RS atau Admin.' : 'Signs in with a Hospital Management or Admin account.' },
+        { no: '2', actor: lang === 'id' ? 'Dashboard Manajemen' : 'Management Dashboard', text: lang === 'id' ? 'Melihat pendapatan, jumlah kendaraan, dan penghematan CO₂.' : 'Checks revenue, vehicle count, and CO₂ savings.' },
+        { no: '3', actor: lang === 'id' ? 'Menu Laporan' : 'Reports Menu', text: lang === 'id' ? 'Memilih tanggal dan jenis laporan (Finansial, Operasional, Lingkungan, Komprehensif).' : 'Picks the date range and report type (Financial, Operational, Environmental, Comprehensive).' },
+        { no: '4', actor: lang === 'id' ? 'Tombol Unduh' : 'Export Buttons', text: lang === 'id' ? 'Klik "Ekspor PDF" untuk laporan bergrafik atau "Ekspor XLSX" untuk file Excel.' : 'Clicks "Export PDF" for a formatted report or "Export XLSX" for Excel.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika unduhan laporan gagal, pastikan backend Spring Boot port 8081 aktif dan koneksi database PostgreSQL stabil.'
-        : 'If report export fails, verify that the Spring Boot backend on port 8081 and PostgreSQL are running.',
+        ? 'Jika unduhan gagal, periksa apakah server Spring Boot (port 8081) dan PostgreSQL sedang aktif.'
+        : 'If export fails, check that the Spring Boot server (port 8081) and PostgreSQL are running.',
       businessRules: lang === 'id'
-        ? 'Setiap aksi pengunduhan laporan dicatat ke dalam tabel log_audit_laporan untuk keperluan audit kepatuhan.'
-        : 'Every report download action is recorded into log_audit_laporan for compliance auditing.'
+        ? 'Setiap unduhan laporan dicatat di tabel log_audit_laporan.'
+        : 'Every report download is logged in log_audit_laporan.'
     }
   ];
 
@@ -303,7 +303,7 @@ export default function PanduanPage() {
               {t('guide.title', 'Panduan Pengoperasian Sistem (SOP)')}
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
-              {t('guide.subtitle', 'Dokumentasi resmi alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.')}
+              {t('guide.subtitle', 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.')}
             </p>
           </div>
 

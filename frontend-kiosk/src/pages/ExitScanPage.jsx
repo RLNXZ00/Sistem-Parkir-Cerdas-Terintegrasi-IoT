@@ -423,7 +423,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           isInsufficientBalance: true,
           message:
             resData?.pesan ||
-            `Saldo kartu E-Toll (Rp ${saldoEtollNumerik.toLocaleString('id-ID')}) tidak mencukupi untuk tagihan Rp ${nominalTagihan.toLocaleString('id-ID')}. Palang servo tetap tertutup.`,
+            `Saldo E-Toll (Rp ${saldoEtollNumerik.toLocaleString('id-ID')}) kurang untuk tagihan Rp ${nominalTagihan.toLocaleString('id-ID')}. Palang tetap tertutup.`,
           raw: resData,
         });
         setIsProcessingIotPayment(false);
@@ -443,7 +443,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
       // Pembayaran LUNAS dan palang servo gerbang keluar fisik telah diperintahkan terbuka
       completedSessionIdRef.current = pendingExit.sessionId;
-      const pesanSukses = resData?.pesan || 'Pembayaran Lunas — Palang Servo Gerbang Keluar Terbuka!';
+      const pesanSukses = resData?.pesan || 'Pembayaran lunas. Palang gerbang keluar terbuka.';
       setIotPaymentSuccess(pesanSukses);
 
       // Beri jeda singkat 900 ms agar pesan pembukaan palang servo terbaca sebelum berpindah ke layar /exit/success
@@ -466,7 +466,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       console.error('Gagal mengirim konfirmasi pembayaran keluar IoT:', err);
       setIotPaymentError({
         isInsufficientBalance: false,
-        message: 'Koneksi ke Server SPCT Gagal saat mengonfirmasi pembayaran.',
+        message: 'Gagal terhubung ke server SPCT saat memproses pembayaran.',
         raw: null,
       });
       setIsProcessingIotPayment(false);
@@ -548,7 +548,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       return {
         ditemukan: false,
         status: 'ERROR',
-        pesan: 'Koneksi ke Server SPCT Gagal saat memeriksa database kendaraan.',
+        pesan: 'Gagal terhubung ke server SPCT saat memeriksa database kendaraan.',
       };
     }
 
@@ -581,7 +581,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           ditemukan: false,
           status: 'JENIS_KENDARAAN_MISMATCH',
           platNomor: cocok.platNomor,
-          pesan: `Ketidaksesuaian gerbang: Kendaraan ${cocok.platNomor} bertipe ${cocok.jenisKendaraan}, bukan gerbang keluar ${jenis}.`,
+          pesan: `Gerbang tidak sesuai: kendaraan ${cocok.platNomor} bertipe ${cocok.jenisKendaraan}, bukan gerbang keluar ${jenis}.`,
         };
       }
 
@@ -595,7 +595,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       return {
         ditemukan: false,
         status: 'ERROR',
-        pesan: 'Koneksi ke Server SPCT Gagal saat memeriksa database kendaraan.',
+        pesan: 'Gagal terhubung ke server SPCT saat memeriksa database kendaraan.',
       };
     }
   };
@@ -684,7 +684,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       });
     } catch (err) {
       console.error('Gagal memproses pembayaran keluar:', err);
-      setErrorMsg('Koneksi ke Server SPCT Gagal.');
+      setErrorMsg('Gagal terhubung ke server SPCT.');
       setIsSubmittingExit(false);
     }
   };
@@ -700,7 +700,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     // ─────────────────────────────────────────────────────────────────
     if (scanMode === 'ALPR') {
       if (alprStatusRef.current.checked && !alprStatusRef.current.online) {
-        setErrorMsg("alpr_microservice.py belum dibuka atau belum aktif. Silakan jalankan 'jalankan_microservice_alpr.bat' terlebih dahulu.");
+        setErrorMsg("alpr_microservice.py belum aktif. Jalankan 'jalankan_microservice_alpr.bat' lebih dulu.");
         setIsScanning(false);
         return;
       }
@@ -744,7 +744,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         }
 
         if (response.status === 408 || alprRes.status === 'TIMEOUT') {
-          setErrorMsg('Waktu pemindaian kamera habis (15 detik). Plat keluar tidak terdeteksi oleh kamera.');
+          setErrorMsg('Waktu pemindaian habis (15 detik). Plat keluar tidak terbaca kamera.');
           setIsScanning(false);
           return;
         }
@@ -753,7 +753,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         setIsScanning(false);
       } catch (err) {
         console.error('Gagal terhubung ke microservice ALPR:', err);
-        setErrorMsg("alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sudah dijalankan.");
+        setErrorMsg("alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sedang berjalan.");
         setIsScanning(false);
       }
       return;
@@ -763,7 +763,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     // SKENARIO 2: MODE SIMULASI VIRTUAL (ANTREAN FIFO DARI PARKIRAN)
     // ─────────────────────────────────────────────────────────────────
     if (!kendaraanTerdepan && antrean.length === 0) {
-      setErrorMsg('Tidak ada kendaraan yang sedang parkir di dalam area parkir.');
+      setErrorMsg('Tidak ada kendaraan di dalam area parkir.');
       setIsScanning(false);
       return;
     }
@@ -811,7 +811,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       navigate('/exit/success', { state: { data, jenisKendaraan: jenis } });
     } catch (error) {
       console.error('Gagal terhubung ke server:', error);
-      setErrorMsg('Koneksi ke Server SPCT Gagal.');
+      setErrorMsg('Gagal terhubung ke server SPCT.');
       setIsScanning(false);
     }
   };
@@ -1120,7 +1120,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   {isScanning
                     ? 'Memindai plat nomor kendaraan di depan kamera'
                     : isIotDiorama
-                      ? 'Tekan Push Button keluar pada Diorama ESP32 untuk memindai plat dan menampilkan Simulasi Exit'
+                      ? 'Tekan tombol keluar pada Diorama ESP32 untuk memindai plat dan menampilkan Simulasi Exit'
                       : 'Posisikan kendaraan di gerbang keluar untuk validasi pembayaran'}
                 </p>
               </div>
@@ -1406,7 +1406,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     </div>
 
                     <p className="text-[11px] text-slate-300 max-w-xs leading-relaxed">
-                      Pindai kode QRIS di atas melalui aplikasi e-Wallet atau Mobile Banking, lalu tekan tombol konfirmasi untuk membuka palang servo keluar.
+                      Pindai kode QRIS dengan e-Wallet atau Mobile Banking, lalu tekan tombol konfirmasi untuk membuka palang.
                     </p>
                   </div>
                 )}
@@ -1423,7 +1423,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                       <div className="flex flex-col gap-0.5">
                         {iotPaymentError.isInsufficientBalance && (
                           <span className="text-xs font-semibold uppercase tracking-wider text-rose-200">
-                            SALDO KURANG — Palang Servo Tetap Tertutup
+                            SALDO KURANG · Palang Servo Tetap Tertutup
                           </span>
                         )}
                         <span className="text-xs text-rose-100 leading-relaxed">{iotPaymentError.message}</span>
@@ -1521,7 +1521,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             </div>
 
             <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Jika kamera dijalankan di laptop lain dalam satu Wi-Fi, masukkan alamat IP laptop tersebut (port 5001). Contoh:{' '}
+              Jika kamera berjalan di laptop lain pada Wi-Fi yang sama, masukkan IP laptop tersebut (port 5001). Contoh:{' '}
               <code className="text-rose-300 font-mono bg-white/[0.06] px-1.5 py-0.5 rounded">http://192.168.1.15:5001</code>.
             </p>
 

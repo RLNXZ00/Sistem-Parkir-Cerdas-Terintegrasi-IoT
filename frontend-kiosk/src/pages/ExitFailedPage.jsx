@@ -92,7 +92,7 @@ export default function ExitFailedPage() {
           SALDO TIDAK MENCUKUPI
         </span>
         <p className="text-xs sm:text-[13px] text-slate-300 mt-2.5 mb-5 max-w-sm leading-relaxed">
-          {data.pesan || 'Saldo e-wallet Anda lebih kecil daripada total biaya parkir. Mohon isi ulang saldo atau gunakan metode pembayaran lainnya.'}
+          {data.pesan || 'Saldo e-wallet kurang dari total biaya parkir. Isi ulang saldo atau pakai metode pembayaran lain.'}
         </p>
 
         {/* Rincian plat nomor, saldo Anda, total biaya, kekurangan saldo, dan durasi */}
@@ -144,7 +144,7 @@ export default function ExitFailedPage() {
         {petugasDipanggil && (
           <div className="w-full mt-3.5 rounded-lg bg-amber-500/12 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center gap-2">
             <BellRingIcon className="w-4 h-4 text-amber-300 animate-pulse shrink-0" />
-            <span>Notifikasi bantuan telah dikirim — petugas segera menuju gerbang keluar.</span>
+            <span>Permintaan bantuan terkirim. Petugas sedang menuju gerbang keluar.</span>
           </div>
         )}
 

@@ -55,7 +55,7 @@ export default function ExitSuccessPage() {
           LUNAS
         </h1>
         <p className="text-sm font-medium text-slate-300 mt-1.5 mb-6">
-          Terima kasih — silakan lanjutkan perjalanan Anda
+          Terima kasih, silakan lanjutkan perjalanan Anda
         </p>
 
         {/* Rincian plat nomor & biaya */}

@@ -179,8 +179,8 @@ export default function SettingsPage() {
     // Tampilkan toast konfirmasi keberhasilan penyimpanan
     showToast(
       lang === 'id'
-        ? 'Konfigurasi pengaturan berhasil disimpan ke sistem!'
-        : 'System configuration settings saved successfully!'
+        ? 'Pengaturan tersimpan.'
+        : 'Settings saved.'
     );
   };
 
@@ -188,8 +188,8 @@ export default function SettingsPage() {
   const handleResetDefault = () => {
     // Siapkan teks dialog konfirmasi bilingual
     const confirmMsg = lang === 'id'
-      ? 'Kembalikan seluruh parameter teknis ke setelan standar pabrik (default)?'
-      : 'Reset all technical parameters to factory defaults?';
+      ? 'Kembalikan semua parameter teknis ke setelan bawaan?'
+      : 'Reset all technical parameters to default values?';
 
     // Tampilkan jendela konfirmasi peramban
     if (window.confirm(confirmMsg)) {
@@ -209,7 +209,7 @@ export default function SettingsPage() {
         audioAlarmAnomali: true
       }));
       // Tampilkan toast informasi bahwa pengaturan telah di-reset
-      showToast(lang === 'id' ? 'Pengaturan telah di-reset ke nilai default.' : 'Settings restored to default.', 'info');
+      showToast(lang === 'id' ? 'Pengaturan dikembalikan ke bawaan.' : 'Settings reset to defaults.', 'info');
     }
   };
 
@@ -219,27 +219,27 @@ export default function SettingsPage() {
     e.preventDefault();
     // Validasi apakah kata sandi baru dan konfirmasinya telah diisi
     if (!settings.passwordBaru || !settings.konfirmasiPassword) {
-      showToast(lang === 'id' ? 'Password baru dan konfirmasi wajib diisi!' : 'New password and confirmation are required!', 'error');
+      showToast(lang === 'id' ? 'Password baru dan konfirmasi wajib diisi.' : 'Enter both the new password and confirmation.', 'error');
       return;
     }
     // Validasi panjang minimum kata sandi minimal 8 karakter
     if (settings.passwordBaru.length < 8) {
-      showToast(lang === 'id' ? 'Kata sandi minimal 8 karakter!' : 'Password must be at least 8 characters!', 'error');
+      showToast(lang === 'id' ? 'Kata sandi minimal 8 karakter.' : 'Password must be at least 8 characters.', 'error');
       return;
     }
     // Validasi keberadaan kombinasi angka pada kata sandi baru menggunakan regex
     if (!/\d/.test(settings.passwordBaru)) {
-      showToast(lang === 'id' ? 'Kata sandi harus mengandung kombinasi angka!' : 'Password must contain a number combination!', 'error');
+      showToast(lang === 'id' ? 'Kata sandi harus mengandung angka.' : 'Password must include a number.', 'error');
       return;
     }
     // Validasi keberadaan simbol atau karakter khusus pada kata sandi baru menggunakan regex
     if (!/[^A-Za-z0-9]/.test(settings.passwordBaru)) {
-      showToast(lang === 'id' ? 'Kata sandi harus mengandung kombinasi karakter khusus!' : 'Password must contain special characters!', 'error');
+      showToast(lang === 'id' ? 'Kata sandi harus mengandung karakter khusus.' : 'Password must include a special character.', 'error');
       return;
     }
     // Validasi kecocokan antara kata sandi baru dan konfirmasinya
     if (settings.passwordBaru !== settings.konfirmasiPassword) {
-      showToast(lang === 'id' ? 'Konfirmasi password tidak cocok!' : 'Password confirmation does not match!', 'error');
+      showToast(lang === 'id' ? 'Konfirmasi password tidak cocok.' : 'Password confirmation does not match.', 'error');
       return;
     }
 
@@ -259,7 +259,7 @@ export default function SettingsPage() {
 
       // Jika server mengembalikan status sukses (200 OK)
       if (res.ok) {
-        showToast(data?.pesan || (lang === 'id' ? 'Kata sandi berhasil diperbarui!' : 'Password updated successfully!'), 'success');
+        showToast(data?.pesan || (lang === 'id' ? 'Kata sandi diperbarui.' : 'Password updated.'), 'success');
         // Kosongkan kembali kolom isian kata sandi pada state
         setSettings(prev => ({ ...prev, passwordLama: '', passwordBaru: '', konfirmasiPassword: '' }));
       } else {
@@ -268,7 +268,7 @@ export default function SettingsPage() {
       }
     } catch {
       // Tangani kondisi server backend tidak dapat dihubungi
-      showToast(lang === 'id' ? 'Server backend offline, perubahan belum tersinkronisasi.' : 'Backend offline, changes pending.', 'error');
+      showToast(lang === 'id' ? 'Backend tidak terhubung. Perubahan belum tersimpan.' : 'Backend offline. Changes were not saved.', 'error');
     }
   };
 
@@ -276,235 +276,235 @@ export default function SettingsPage() {
   const panduanList = [
     {
       id: 'SOP-01',
-      title: lang === 'id' ? 'Mendeteksi Plat & Klasifikasi Kendaraan' : 'License Plate Recognition & Vehicle Classification',
+      title: lang === 'id' ? 'Deteksi Plat & Klasifikasi Kendaraan' : 'License Plate Detection & Vehicle Classification',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Gerbang Masuk' : 'Entry Gate',
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Pengendara, Kamera ANPR Gerbang, AI Vision' : 'Driver, Gate ANPR Camera, AI Vision Engine',
       summary: lang === 'id'
-        ? 'Pengenalan otomatis nomor polisi dan jenis kendaraan di gerbang masuk via YOLOv11 + OCR.'
-        : 'Automated identification of license plates and vehicle class at the entry gate using YOLOv11 + OCR.',
+        ? 'Kamera membaca nomor polisi dan jenis kendaraan di gerbang masuk dengan YOLOv11 dan OCR.'
+        : 'Reads license plates and vehicle types at the entry gate with YOLOv11 and OCR.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menghentikan kendaraan tepat di depan garis henti terminal gerbang masuk.' : 'Stops vehicle right at the entry gate stop line.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menekan tombol hijau pada terminal kios masuk.' : 'Presses the green button on the kiosk terminal.' },
-        { no: '3', actor: lang === 'id' ? 'Kamera ANPR' : 'ANPR Camera', text: lang === 'id' ? 'Menangkap citra plat nomor resolusi tinggi secara otomatis.' : 'Automatically captures high-res plate image.' },
-        { no: '4', actor: lang === 'id' ? 'AI YOLOv11' : 'YOLOv11 AI', text: lang === 'id' ? 'Mengekstrak karakter string plat dan memvalidasi kejelasan nomor (< 3 detik).' : 'Extracts plate string and validates legibility in < 3s.' },
-        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat timestamp masuk dan memanggil alokasi slot kosong.' : 'Records entry timestamp and requests slot allocation.' }
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Berhenti tepat di depan garis henti gerbang masuk.' : 'Stops at the entry gate stop line.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menekan tombol hijau di terminal kios masuk.' : 'Presses the green button on the entry kiosk.' },
+        { no: '3', actor: lang === 'id' ? 'Kamera ANPR' : 'ANPR Camera', text: lang === 'id' ? 'Mengambil foto plat nomor resolusi tinggi.' : 'Captures a high-resolution plate photo.' },
+        { no: '4', actor: lang === 'id' ? 'AI YOLOv11' : 'YOLOv11 AI', text: lang === 'id' ? 'Membaca karakter plat dan mengecek kejelasannya dalam < 3 detik.' : 'Reads plate characters and checks legibility in < 3s.' },
+        { no: '5', actor: lang === 'id' ? 'Sistem Backend' : 'Backend System', text: lang === 'id' ? 'Mencatat waktu masuk lalu meminta alokasi slot kosong.' : 'Logs the entry timestamp and requests an empty slot.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika plat kotor/tidak terbaca, layar terminal meminta pengendara memajukan kendaraan sedikit atau menekan tombol panggil bantuan ke petugas pos.'
-        : 'If plate is unreadable, screen prompts driver to adjust position or press the help button for operator assistance.',
+        ? 'Jika plat kotor atau gagal terbaca, layar meminta pengendara memajukan kendaraan sedikit atau menekan tombol panggil petugas.'
+        : 'If the plate cannot be read, the screen asks the driver to move slightly forward or press the help button.',
       businessRules: lang === 'id'
-        ? 'Pengendara wajib memilih gerbang sesuai jenis kendaraan (Jalur Mobil vs Motor) untuk memastikan alokasi slot yang tepat.'
-        : 'Drivers must enter via correct lane (Car vs Motorcycle) for proper slot allocation.'
+        ? 'Pengendara harus masuk lewat jalur sesuai jenis kendaraan (Mobil atau Motor) agar alokasi slot cocok.'
+        : 'Drivers must use the lane matching their vehicle type (Car or Motorcycle) so slot assignment stays accurate.'
     },
     {
       id: 'SOP-02',
-      title: lang === 'id' ? 'Mencari & Mengalokasikan Slot Parkir Cerdas' : 'Intelligent Parking Slot Search & Allocation',
+      title: lang === 'id' ? 'Pencarian & Alokasi Slot Parkir' : 'Parking Slot Search & Allocation',
       category: 'ENTRY',
       badge: lang === 'id' ? 'Alokasi Algoritma' : 'Allocation Logic',
       badgeColor: 'bg-system-info/20 text-system-info border-system-info/40',
       actors: lang === 'id' ? 'Sistem Backend, Terminal Kios Gerbang' : 'Backend System, Gate Kiosk Terminal',
       summary: lang === 'id'
-        ? 'Sistem mencari slot parkir basement yang masih KOSONG terdekat dan mengubah statusnya menjadi DIPESAN.'
-        : 'System searches the closest EMPTY basement slot and updates its status to RESERVED.',
+        ? 'Sistem memilih slot KOSONG terdekat di basement lalu menandainya sebagai DIPESAN.'
+        : 'Picks the nearest EMPTY basement slot and marks it as RESERVED.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Backend' : 'Backend', text: lang === 'id' ? 'Memeriksa ketersediaan 16 slot parkir di Basement B1 secara real-time.' : 'Checks availability of 16 slots on Basement B1 in real-time.' },
-        { no: '2', actor: lang === 'id' ? 'Algoritma Graf' : 'Graph Algorithm', text: lang === 'id' ? 'Memilih slot kosong terdekat dengan pintu akses basement.' : 'Selects closest available slot to basement entrance.' },
-        { no: '3', actor: lang === 'id' ? 'Database' : 'Database', text: lang === 'id' ? 'Mengubah status slot terpilih menjadi DIPESAN agar tidak diserobot.' : 'Sets slot status to RESERVED to prevent conflicts.' },
-        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Mengarahkan pengendara ke halaman denah navigasi visual.' : 'Navigates driver to interactive route guidance map.' },
-        { no: '5', actor: lang === 'id' ? 'Sistem Gerbang' : 'Barrier System', text: lang === 'id' ? 'Membuka palang pintu gerbang masuk secara otomatis.' : 'Opens entry barrier gate automatically.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Backend' : 'Backend', text: lang === 'id' ? 'Memeriksa ketersediaan 16 slot parkir di Basement B1.' : 'Checks availability across all 16 slots on Basement B1.' },
+        { no: '2', actor: lang === 'id' ? 'Algoritma Graf' : 'Graph Algorithm', text: lang === 'id' ? 'Memilih slot kosong terdekat dari pintu masuk basement.' : 'Picks the empty slot closest to the basement entrance.' },
+        { no: '3', actor: lang === 'id' ? 'Database' : 'Database', text: lang === 'id' ? 'Mengubah status slot terpilih menjadi DIPESAN agar tidak terpakai kendaraan lain.' : 'Marks the chosen slot as RESERVED to avoid conflicts.' },
+        { no: '4', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan denah rute menuju slot tersebut.' : 'Shows the route map to the assigned slot.' },
+        { no: '5', actor: lang === 'id' ? 'Sistem Gerbang' : 'Barrier System', text: lang === 'id' ? 'Membuka palang gerbang masuk.' : 'Opens the entry barrier gate.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika seluruh slot di Basement B1 berstatus TERISI/DIPESAN (penuh), palang gerbang tidak terbuka dan menampilkan status "Parkir Penuh".'
-        : 'If all slots are FULL, gate stays closed and displays "Parking Lot Full".',
+        ? 'Jika semua slot di Basement B1 sudah TERISI atau DIPESAN, palang tetap tertutup dan layar menampilkan "Parkir Penuh".'
+        : 'If every slot is FULL, the barrier stays closed and the screen displays "Parking Lot Full".',
       businessRules: lang === 'id'
-        ? 'Slot yang berstatus DIPESAN memiliki batas waktu toleransi perjalanan sebelum dianggap kedaluwarsa.'
-        : 'RESERVED slots expire if vehicle fails to reach the slot within the tolerance grace period.'
+        ? 'Status DIPESAN punya batas waktu perjalanan; lewat dari itu reservasi dianggap kedaluwarsa.'
+        : 'RESERVED slots expire if the vehicle does not arrive within the travel grace period.'
     },
     {
       id: 'SOP-03',
-      title: lang === 'id' ? 'Menampilkan Panduan Rute Denah Visual' : 'Interactive Navigation & Route Visualizer',
+      title: lang === 'id' ? 'Panduan Rute Denah Visual' : 'Visual Route Guidance Map',
       category: 'NAVIGATION',
       badge: lang === 'id' ? 'Navigasi Kiosk' : 'Kiosk Guidance',
       badgeColor: 'bg-primary/20 text-primary border-primary/40',
       actors: lang === 'id' ? 'Pengendara, Terminal Kios' : 'Driver, Kiosk Terminal',
       summary: lang === 'id'
-        ? 'Memberikan panduan arah belokan dan kode slot target (misal B1-05) pada layar kiosk sebagai pengganti karcis kertas.'
-        : 'Displays route map and assigned slot code on the touchscreen terminal, replacing physical paper tickets.',
+        ? 'Menampilkan arah belokan dan kode slot tujuan (misal B1-05) di layar kios tanpa karcis kertas.'
+        : 'Shows turn directions and the assigned slot code on the kiosk screen without paper tickets.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan denah interaktif Basement B1 lengkap dengan nomor slot dan rute garis hijau.' : 'Shows interactive map of Basement B1 with highlighted green route.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Mengingat atau memindai kode slot yang dialokasikan di layar kiosk.' : 'Notes or scans the assigned slot ID on screen.' },
-        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melajukan kendaraan menuju area basement mengikuti tanda panah arah rute.' : 'Drives into basement following route visual indicators.' }
+        { no: '1', actor: lang === 'id' ? 'Terminal Kios' : 'Kiosk Terminal', text: lang === 'id' ? 'Menampilkan denah Basement B1 dengan nomor slot dan garis rute hijau.' : 'Displays the Basement B1 map with the slot number and green route line.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Mencatat atau mengingat kode slot yang tampil di layar.' : 'Notes the assigned slot ID on screen.' },
+        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Masuk ke area basement mengikuti petunjuk arah rute.' : 'Drives into the basement following the route markers.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Pengendara dapat melihat papan petunjuk fisik di dalam basement jika lupa nomor slot.'
-        : 'Driver can check physical overhead indicator boards inside the basement.',
+        ? 'Jika lupa nomor slot, pengendara bisa melihat papan petunjuk di dalam basement.'
+        : 'Drivers who forget their slot number can check the overhead boards inside the basement.',
       businessRules: lang === 'id'
-        ? 'Sistem SPCT mengusung konsep paperless 100%, menghilangkan penggunaan tiket kertas konvensional.'
-        : 'SPCT is 100% paperless, eliminating physical tickets and thermal paper waste.'
+        ? 'SPCT berjalan 100% tanpa kertas dan tidak lagi mencetak tiket termal.'
+        : 'SPCT is 100% paperless and prints no thermal tickets.'
     },
     {
       id: 'SOP-04',
-      title: lang === 'id' ? 'Pemantauan Okupansi Slot Fisik via IoT' : 'Physical Slot Occupancy Monitoring via IoT',
+      title: lang === 'id' ? 'Pemantauan Okupansi Slot via IoT' : 'Slot Occupancy Monitoring via IoT',
       category: 'IOT',
       badge: lang === 'id' ? 'Telemetri IoT' : 'IoT Telemetry',
       badgeColor: 'spct-badge-amber',
       actors: lang === 'id' ? 'Sensor Ultrasonik (16 Unit), Broker Telemetri' : 'Ultrasonic Sensors (16 Units), Telemetry Broker',
       summary: lang === 'id'
-        ? 'Sensor mendeteksi kendaraan fisik pada slot dan mencatat waktu tiba untuk kalkulasi reduksi emisi CO₂.'
-        : 'Sensor detects vehicle presence and records arrival time for CO2 emission savings calculation.',
+        ? 'Sensor mendeteksi kendaraan di slot lalu mencatat waktu tiba untuk menghitung penghematan emisi CO₂.'
+        : 'Sensors detect parked vehicles and record arrival times to compute CO2 emission savings.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Kendaraan' : 'Vehicle', text: lang === 'id' ? 'Masuk dan berhenti tepat di dalam area slot yang dialokasikan.' : 'Parks accurately inside designated slot boundaries.' },
-        { no: '2', actor: lang === 'id' ? 'Sensor IoT' : 'IoT Sensor', text: lang === 'id' ? 'Mendeteksi jarak pantulan ultrasonik stabil (< 50 cm) selama minimal 4 detik.' : 'Measures stable reflection distance (<50cm) for at least 4s.' },
-        { no: '3', actor: lang === 'id' ? 'Backend' : 'Backend', text: lang === 'id' ? 'Menerima sinyal telemetri dan mengubah status slot dari DIPESAN menjadi TERISI.' : 'Updates slot status from RESERVED to OCCUPIED.' },
-        { no: '4', actor: lang === 'id' ? 'Kalkulator Eco' : 'Eco Calculator', text: lang === 'id' ? 'Mencatat waktuTibaSlot dan menghitung menitDihemat untuk kalkulasi reduksi polusi CO₂.' : 'Computes minutes saved for real-time CO2 reduction analytics.' }
+        { no: '1', actor: lang === 'id' ? 'Kendaraan' : 'Vehicle', text: lang === 'id' ? 'Masuk dan berhenti di dalam garis slot yang ditentukan.' : 'Parks inside the assigned slot boundaries.' },
+        { no: '2', actor: lang === 'id' ? 'Sensor IoT' : 'IoT Sensor', text: lang === 'id' ? 'Mendeteksi jarak pantulan ultrasonik stabil (< 50 cm) minimal 4 detik.' : 'Reads a steady ultrasonic reflection (< 50 cm) for at least 4s.' },
+        { no: '3', actor: lang === 'id' ? 'Backend' : 'Backend', text: lang === 'id' ? 'Menerima data sensor lalu mengubah status slot dari DIPESAN ke TERISI.' : 'Updates the slot status from RESERVED to OCCUPIED.' },
+        { no: '4', actor: lang === 'id' ? 'Kalkulator Eco' : 'Eco Calculator', text: lang === 'id' ? 'Mencatat waktuTibaSlot dan menghitung menitDihemat untuk estimasi pengurangan CO₂.' : 'Logs arrival time and computes saved minutes for CO2 reduction.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika sensor mendeteksi objek namun tidak ada alokasi aktif, sistem otomatis mencatat peringatan anomali.'
-        : 'If an unallocated vehicle takes the slot, system logs an anomaly ticket.',
+        ? 'Jika sensor mendeteksi kendaraan tanpa alokasi aktif, sistem langsung mencatat peringatan anomali.'
+        : 'If an unallocated vehicle occupies a slot, the system logs an anomaly alert.',
       businessRules: lang === 'id'
-        ? 'Filter debounce 4 detik diterapkan agar orang yang lewat tidak memicu status slot terisi.'
-        : 'A 4-second debounce prevents pedestrian movement from falsely occupying slots.'
+        ? 'Filter debounce 4 detik mencegah pejalan kaki yang lewat memicu status terisi.'
+        : 'A 4-second debounce keeps passing pedestrians from triggering occupied status.'
     },
     {
       id: 'SOP-05',
-      title: lang === 'id' ? 'Deteksi Anomali & Peringatan Salah Parkir' : 'Parking Anomaly & Misplacement Alert',
+      title: lang === 'id' ? 'Deteksi Anomali & Salah Parkir' : 'Anomaly Detection & Misplaced Vehicles',
       category: 'OPS',
       badge: lang === 'id' ? 'Operasional Lapangan' : 'Field Operations',
       badgeColor: 'bg-alert-anomaly/20 text-alert-anomaly border-alert-anomaly/40',
       actors: lang === 'id' ? 'Sistem Backend, Petugas Lapangan' : 'Backend System, Field Operator',
       summary: lang === 'id'
-        ? 'Penanganan insiden salah tempat parkir, sensor offline, atau ketidaksesuaian status di basement.'
-        : 'Handling misplaced vehicles, offline sensors, and slot status mismatches in basement.',
+        ? 'Penanganan salah parkir, sensor offline, dan status slot yang tidak sesuai di basement.'
+        : 'Handles misplaced vehicles, offline sensors, and slot status mismatches in the basement.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Deteksi' : 'Detection Engine', text: lang === 'id' ? 'Mendeteksi status slot anomali (misal sensor terisi di luar slot alokasi).' : 'Detects abnormal condition (e.g., unauthorized vehicle occupancy).' },
-        { no: '2', actor: lang === 'id' ? 'Dashboard' : 'Dashboard', text: lang === 'id' ? 'Memunculkan kartu berkedip merah (pulse alert) pada panel Active Alerts.' : 'Triggers pulsing red alert in Active Alerts panel.' },
-        { no: '3', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Membuka menu Anomaly Logs, memeriksa slot fisik di basement atau via Gate Live Feed.' : 'Checks Anomaly Logs, inspects slot physically or via Gate CCTV feed.' },
-        { no: '4', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Melakukan validasi lapangan dan memperbarui status tiket menjadi SELESAI_DIVALIDASI.' : 'Resolves issue and marks anomaly as RESOLVED.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Deteksi' : 'Detection Engine', text: lang === 'id' ? 'Mendeteksi kejanggalan slot, seperti sensor terisi tanpa alokasi.' : 'Detects abnormal slot states, such as occupancy without allocation.' },
+        { no: '2', actor: lang === 'id' ? 'Dashboard' : 'Dashboard', text: lang === 'id' ? 'Menampilkan kartu berkedip merah di panel Alert Aktif.' : 'Shows a pulsing red alert in the Active Alerts panel.' },
+        { no: '3', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Membuka Log Anomali, lalu mengecek slot langsung di basement atau lewat kamera gerbang.' : 'Opens Anomaly Logs and checks the slot in person or via gate cameras.' },
+        { no: '4', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Memvalidasi kejadian di lapangan dan mengubah status menjadi SELESAI_DIVALIDASI.' : 'Verifies the case on site and marks it RESOLVED.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Petugas dapat mengarahkan kendaraan yang salah slot secara persuasif untuk mencegah efek domino saat keluar.'
-        : 'Operator directs driver to correct slot to prevent exit gate verification failure.',
+        ? 'Petugas meminta pengendara pindah ke slot yang benar agar verifikasi saat keluar tidak terhambat.'
+        : 'The operator guides the driver to the assigned slot so exit verification works normally.',
       businessRules: lang === 'id'
-        ? 'Setiap anomali tingkat CRITICAL wajib ditangani sebelum laporan operasional harian ditutup.'
-        : 'All CRITICAL anomalies must be resolved before daily shift reconciliation.'
+        ? 'Semua anomali CRITICAL wajib selesai ditangani sebelum tutup shift harian.'
+        : 'All CRITICAL anomalies must be resolved before daily shift close.'
     },
     {
       id: 'SOP-06',
-      title: lang === 'id' ? 'Menghitung Durasi & Tarif Parkir Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
+      title: lang === 'id' ? 'Hitung Durasi & Tarif Gerbang Keluar' : 'Exit Gate Duration & Fee Calculation',
       category: 'EXIT',
       badge: lang === 'id' ? 'Gerbang Keluar' : 'Exit Gate',
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Pengendara, Kamera ANPR Keluar, Backend' : 'Driver, Exit ANPR Camera, Backend',
       summary: lang === 'id'
-        ? 'Kamera keluar membaca plat nomor kendaraan dan backend menghitung durasi serta nominal tagihan.'
-        : 'Exit camera reads plate string and backend calculates parking duration and fee.',
+        ? 'Kamera keluar membaca plat nomor lalu backend menghitung durasi dan total biaya parkir.'
+        : 'The exit camera reads the plate and the backend calculates parking duration and fee.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Menghentikan kendaraan di terminal gerbang keluar.' : 'Stops at the exit terminal stop line.' },
-        { no: '2', actor: lang === 'id' ? 'Kamera Keluar' : 'Exit Camera', text: lang === 'id' ? 'Memindai plat nomor dan mencocokkan dengan transaksi parkir aktif di database.' : 'Scans plate and matches active transaction in DB.' },
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Berhenti di garis henti gerbang keluar.' : 'Stops at the exit terminal stop line.' },
+        { no: '2', actor: lang === 'id' ? 'Kamera Keluar' : 'Exit Camera', text: lang === 'id' ? 'Memindai plat nomor dan mencocokkannya dengan transaksi aktif di database.' : 'Scans the plate and matches the active transaction in the database.' },
         { no: '3', actor: lang === 'id' ? 'Sistem Tagihan' : 'Billing Engine', text: lang === 'id' ? 'Menghitung durasiTotalMenit = waktuKeluar - waktuMasuk.' : 'Calculates total parking duration in minutes.' },
-        { no: '4', actor: lang === 'id' ? 'Aturan Bisnis' : 'Business Rules', text: lang === 'id' ? 'Jika durasi < 10 menit (Grace Period Drop-Off), tagihan otomatis Rp 0 (LUNAS).' : 'If duration < 10 mins (Grace Period), fee is Rp 0 (PAID).' },
-        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian waktu parkir dan QRIS pembayaran digital.' : 'Displays duration summary and dynamic QRIS payment QR.' }
+        { no: '4', actor: lang === 'id' ? 'Aturan Bisnis' : 'Business Rules', text: lang === 'id' ? 'Durasi < 10 menit (Grace Period Drop-Off) dikenakan Rp 0 (LUNAS).' : 'Stays under 10 mins (Grace Period) are Rp 0 (PAID).' },
+        { no: '5', actor: lang === 'id' ? 'Layar Kiosk' : 'Kiosk Screen', text: lang === 'id' ? 'Menampilkan rincian durasi dan kode QRIS pembayaran.' : 'Shows duration details and the QRIS payment code.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika data transaksi masuk tidak ditemukan, sistem memanggil petugas pos keluar.'
-        : 'If entry record is missing, terminal rings operator post for manual verification.',
+        ? 'Jika data masuk tidak ditemukan, sistem memanggil petugas pos keluar untuk cek manual.'
+        : 'If no entry record is found, the terminal alerts the exit booth operator for manual check.',
       businessRules: lang === 'id'
-        ? 'Tarif dihitung per jam dengan pembulatan ke atas setelah melewati masa grace period.'
-        : 'Tariff is calculated hourly with upward rounding after grace period.'
+        ? 'Setelah melewati grace period, tarif dihitung per jam dengan pembulatan ke atas.'
+        : 'After the grace period, fees are billed hourly and rounded up.'
     },
     {
       id: 'SOP-07',
-      title: lang === 'id' ? 'Proses Pembayaran Nirkontak (Cashless Gateway)' : 'Cashless Payment Gateway Processing',
+      title: lang === 'id' ? 'Pembayaran Non-Tunai (Cashless)' : 'Cashless Payment Processing',
       category: 'EXIT',
       badge: lang === 'id' ? 'Pembayaran Digital' : 'Cashless Gateway',
       badgeColor: 'bg-system-info/20 text-system-info border-system-info/40',
       actors: lang === 'id' ? 'Pengendara, Kios Keluar, Payment Gateway' : 'Driver, Exit Kiosk, Payment Gateway',
       summary: lang === 'id'
-        ? 'Pembayaran non-tunai via scan QRIS dinamis atau kartu E-Toll pada terminal keluar.'
-        : 'Cashless payment via dynamic QRIS or E-Toll tap at the automated exit terminal.',
+        ? 'Pembayaran non-tunai lewat scan QRIS dinamis atau tap kartu E-Toll di terminal keluar.'
+        : 'Cashless payment via dynamic QRIS scan or E-Toll tap at the exit terminal.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memilih metode pembayaran (QRIS atau E-Toll) pada layar terminal.' : 'Selects payment method (QRIS or E-Toll) on kiosk screen.' },
-        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melakukan scan barcode QRIS menggunakan mobile banking / e-wallet.' : 'Scans QRIS barcode via mobile banking or e-wallet.' },
-        { no: '3', actor: lang === 'id' ? 'Payment Gateway' : 'Gateway', text: lang === 'id' ? 'Mengirimkan sinyal callback bahwa transaksi berhasil lunas.' : 'Returns webhook confirmation that payment is successful.' },
-        { no: '4', actor: lang === 'id' ? 'Backend' : 'Backend', text: lang === 'id' ? 'Memperbarui status pembayaran menjadi LUNAS dan slot asal menjadi KOSONG.' : 'Marks payment as PAID and frees up the occupied slot to EMPTY.' }
+        { no: '1', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memilih metode pembayaran (QRIS atau E-Toll) di layar.' : 'Chooses QRIS or E-Toll on the kiosk screen.' },
+        { no: '2', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Memindai kode QRIS dengan aplikasi mobile banking atau e-wallet.' : 'Scans the QRIS code with mobile banking or an e-wallet.' },
+        { no: '3', actor: lang === 'id' ? 'Payment Gateway' : 'Gateway', text: lang === 'id' ? 'Mengirim konfirmasi bahwa pembayaran sudah lunas.' : 'Sends webhook confirmation that payment succeeded.' },
+        { no: '4', actor: lang === 'id' ? 'Backend' : 'Backend', text: lang === 'id' ? 'Mengubah status pembayaran ke LUNAS dan mengosongkan kembali slot asal.' : 'Marks the transaction PAID and returns the slot to EMPTY.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika koneksi gateway terputus, terminal mengaktifkan mode transaksi darurat lewat pos operator.'
-        : 'If gateway is unreachable, terminal switches to operator backup post.',
+        ? 'Jika koneksi gateway terputus, transaksi dialihkan ke pos operator.'
+        : 'If the payment gateway is unreachable, the terminal falls back to the operator booth.',
       businessRules: lang === 'id'
-        ? 'Sistem tidak menerima uang tunai di gerbang otomatis guna mencegah antrean kemacetan.'
-        : 'Automated gates are strictly cashless to prevent bottleneck queues.'
+        ? 'Gerbang otomatis hanya menerima pembayaran non-tunai agar antrean keluar tetap lancar.'
+        : 'Automated gates are cashless only to keep exit lanes moving.'
     },
     {
       id: 'SOP-08',
-      title: lang === 'id' ? 'Pembukaan Palang Gerbang Keluar Otomatis' : 'Automated Exit Barrier Gate Opening',
+      title: lang === 'id' ? 'Buka Palang Gerbang Keluar' : 'Exit Barrier Gate Opening',
       category: 'EXIT',
       badge: lang === 'id' ? 'Otomasi Palang' : 'Barrier Automation',
       badgeColor: 'bg-eco-success/20 text-eco-success border-eco-success/40',
       actors: lang === 'id' ? 'Sistem Gerbang Keluar, Pengendara' : 'Exit Gate System, Driver',
       summary: lang === 'id'
-        ? 'Palang pintu gerbang terbuka segera setelah status pembayaran diverifikasi LUNAS.'
-        : 'Barrier gate opens immediately after payment verification is confirmed PAID.',
+        ? 'Palang keluar terbuka begitu pembayaran terverifikasi LUNAS.'
+        : 'The exit barrier opens as soon as payment is verified PAID.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Memvalidasi status transaksi parkir telah LUNAS atau GRACE_PERIOD.' : 'Validates transaction is PAID or GRACE_PERIOD.' },
-        { no: '2', actor: lang === 'id' ? 'Motor Servo Palang' : 'Barrier Servo', text: lang === 'id' ? 'Mengangkat palang pintu gerbang keluar secara otomatis.' : 'Lifts the barrier gate arm automatically.' },
-        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Melajukan kendaraan meninggalkan area parkir fasilitas.' : 'Drives out of the facility premises.' },
-        { no: '4', actor: lang === 'id' ? 'Sensor Loop' : 'Loop Sensor', text: lang === 'id' ? 'Mendeteksi kendaraan telah lewat dan menurunkan kembali palang gerbang.' : 'Detects vehicle departure and closes barrier gate.' }
+        { no: '1', actor: lang === 'id' ? 'Sistem Gerbang' : 'Gate System', text: lang === 'id' ? 'Memastikan transaksi berstatus LUNAS atau GRACE_PERIOD.' : 'Checks that the transaction is PAID or GRACE_PERIOD.' },
+        { no: '2', actor: lang === 'id' ? 'Motor Servo Palang' : 'Barrier Servo', text: lang === 'id' ? 'Mengangkat palang gerbang keluar.' : 'Lifts the exit barrier arm.' },
+        { no: '3', actor: lang === 'id' ? 'Pengendara' : 'Driver', text: lang === 'id' ? 'Keluar meninggalkan area parkir.' : 'Drives out of the parking area.' },
+        { no: '4', actor: lang === 'id' ? 'Sensor Loop' : 'Loop Sensor', text: lang === 'id' ? 'Mendeteksi kendaraan sudah lewat lalu menurunkan palang kembali.' : 'Detects the vehicle leaving and lowers the barrier.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Tersedia tombol manual bypass palang gerbang untuk evakuasi darurat.'
-        : 'Emergency manual bypass switch is available at exit booth for rapid evacuation.',
+        ? 'Tombol bypass manual tersedia di pos keluar untuk kondisi darurat.'
+        : 'A manual bypass switch is available at the exit booth for emergencies.',
       businessRules: lang === 'id'
-        ? 'Palang tidak akan terbuka jika status transaksi belum tercatat lunas.'
-        : 'Barrier will not open until transaction is marked PAID.'
+        ? 'Palang tetap tertutup selama transaksi belum tercatat lunas.'
+        : 'The barrier stays closed until payment is marked PAID.'
     },
     {
       id: 'SOP-09',
-      title: lang === 'id' ? 'Pemantauan Kondisi Real-Time (Command Center)' : 'Real-Time Field Operations Command Center',
+      title: lang === 'id' ? 'Pemantauan Operasional Lapangan' : 'Field Operations Monitoring',
       category: 'OPS',
       badge: lang === 'id' ? 'Petugas Lapangan' : 'Field Operator',
       badgeColor: 'bg-primary/20 text-primary border-primary/40',
       actors: lang === 'id' ? 'Petugas Lapangan, Web Dashboard' : 'Field Operator, Web Dashboard',
       summary: lang === 'id'
-        ? 'Dashboard terpusat untuk memantau denah 16 slot, 4 kamera ANPR, dan log telemetri sensor.'
-        : 'Centralized command center for 16-slot map, 4 ANPR cameras, and sensor telemetry.',
+        ? 'Dashboard untuk memantau denah 16 slot, 4 kamera ANPR, dan status sensor.'
+        : 'Dashboard for tracking the 16-slot map, 4 ANPR cameras, and sensor status.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Login menggunakan akun peran PETUGAS_LAPANGAN.' : 'Logs in with PETUGAS_LAPANGAN credentials.' },
-        { no: '2', actor: lang === 'id' ? 'Dashboard' : 'Dashboard', text: lang === 'id' ? 'Menampilkan Peta Slot Real-Time dengan indikator warna (Hijau, Kuning, Merah).' : 'Views real-time slot grid with color indicators (Green, Yellow, Red).' },
-        { no: '3', actor: lang === 'id' ? 'Live Gate Monitor' : 'Live Gate Feed', text: lang === 'id' ? 'Memantau tangkapan video 4 kamera gerbang (Entry/Exit Mobil dan Motor).' : 'Monitors 4 live gate camera feeds (Entry/Exit Car & Bike).' },
-        { no: '4', actor: lang === 'id' ? 'Hardware Strip' : 'Hardware Strip', text: lang === 'id' ? 'Menampilkan status online/offline 16 sensor ultrasonik.' : 'Monitors online/offline telemetry status of 16 ultrasonic sensors.' }
+        { no: '1', actor: lang === 'id' ? 'Petugas' : 'Operator', text: lang === 'id' ? 'Login dengan akun PETUGAS_LAPANGAN.' : 'Signs in with PETUGAS_LAPANGAN credentials.' },
+        { no: '2', actor: lang === 'id' ? 'Dashboard' : 'Dashboard', text: lang === 'id' ? 'Memantau Peta Slot dengan indikator warna (Hijau, Kuning, Merah).' : 'Monitors the slot map with color status indicators (Green, Yellow, Red).' },
+        { no: '3', actor: lang === 'id' ? 'Live Gate Monitor' : 'Live Gate Feed', text: lang === 'id' ? 'Memantau 4 kamera gerbang (Masuk/Keluar Mobil dan Motor).' : 'Watches all 4 live gate feeds (Entry/Exit Car & Motorcycle).' },
+        { no: '4', actor: lang === 'id' ? 'Hardware Strip' : 'Hardware Strip', text: lang === 'id' ? 'Memeriksa status online/offline 16 sensor ultrasonik.' : 'Checks online/offline status across all 16 ultrasonic sensors.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Data dashboard secara otomatis melakukan sinkronisasi real-time setiap 1.5 detik.'
-        : 'Dashboard auto-polls every 1.5s for seamless real-time synchronization.',
+        ? 'Data dashboard diperbarui otomatis setiap 1.5 detik.'
+        : 'Dashboard data refreshes automatically every 1.5s.',
       businessRules: lang === 'id'
-        ? 'Petugas lapangan hanya memiliki akses pemantauan operasional taktis, bukan analitik finansial.'
-        : 'Field operators have operational visibility, while financial metrics are restricted to management.'
+        ? 'Petugas lapangan mengakses pemantauan operasional, sedangkan data finansial hanya untuk manajemen.'
+        : 'Field operators see operational views; financial metrics are restricted to management.'
     },
     {
       id: 'SOP-10',
-      title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan Resmi (PDF/Excel)' : 'Management Analytics & Official Report Export (PDF/Excel)',
+      title: lang === 'id' ? 'Analitik Bisnis & Ekspor Laporan (PDF/Excel)' : 'Management Analytics & Report Export (PDF/Excel)',
       category: 'MGMT',
       badge: lang === 'id' ? 'Manajemen RS' : 'RS Management',
       badgeColor: 'spct-badge-cyan',
       actors: lang === 'id' ? 'Manajemen RS / Direksi, Web Dashboard' : 'Hospital Management, Web Dashboard',
       summary: lang === 'id'
-        ? 'Rekapitulasi total pendapatan, tren okupansi kendaraan, penghematan emisi CO₂, dan ekspor berkas.'
-        : 'Executive tracking of gross revenue, vehicle turnover, CO2 savings, and certified exports.',
+        ? 'Ringkasan pendapatan, okupansi, penghematan emisi CO₂, dan ekspor laporan.'
+        : 'Tracks revenue, occupancy, CO2 savings, and downloadable reports.',
       steps: [
-        { no: '1', actor: lang === 'id' ? 'Manajemen' : 'Manager', text: lang === 'id' ? 'Login menggunakan akun peran Manajemen RS atau Admin.' : 'Logs in with Manager or Admin privileges.' },
-        { no: '2', actor: lang === 'id' ? 'Dashboard Manajemen' : 'Management Dashboard', text: lang === 'id' ? 'Melihat Revenue Tracker, Total Transaksi, dan Metrik Reduksi CO₂.' : 'Inspects Revenue Tracker, Total Transactions, and Eco-Impact CO2 savings.' },
-        { no: '3', actor: lang === 'id' ? 'Menu Reports' : 'Reports Menu', text: lang === 'id' ? 'Memilih rentang tanggal (Hari Ini, 7 Hari, 30 Hari, atau Kustom).' : 'Filters operational reports by date range (Today, 7D, 30D, Custom).' },
-        { no: '4', actor: lang === 'id' ? 'Tombol Unduh' : 'Export Buttons', text: lang === 'id' ? 'Klik "Ekspor PDF" untuk dokumen bergrafik JFreeChart atau "Ekspor Excel" untuk file spreadsheet.' : 'Exports formal PDF with JFreeChart graphs or structured Excel XLSX spreadsheet.' }
+        { no: '1', actor: lang === 'id' ? 'Manajemen' : 'Manager', text: lang === 'id' ? 'Login dengan akun Manajemen RS atau Admin.' : 'Signs in with Manager or Admin access.' },
+        { no: '2', actor: lang === 'id' ? 'Dashboard Manajemen' : 'Management Dashboard', text: lang === 'id' ? 'Melihat pendapatan, total transaksi, dan pengurangan emisi CO₂.' : 'Reviews revenue, transaction volume, and CO2 savings.' },
+        { no: '3', actor: lang === 'id' ? 'Menu Reports' : 'Reports Menu', text: lang === 'id' ? 'Memilih rentang tanggal (Hari Ini, 7 Hari, 30 Hari, atau Kustom).' : 'Picks a date range (Today, 7D, 30D, or Custom).' },
+        { no: '4', actor: lang === 'id' ? 'Tombol Unduh' : 'Export Buttons', text: lang === 'id' ? 'Klik "Ekspor PDF" untuk laporan bergrafik JFreeChart atau "Ekspor Excel" untuk spreadsheet.' : 'Clicks "Export PDF" for a JFreeChart report or "Export Excel" for an XLSX spreadsheet.' }
       ],
       troubleshooting: lang === 'id'
-        ? 'Jika unduhan laporan gagal, pastikan backend Spring Boot port 8081 aktif.'
-        : 'If report export fails, ensure backend Spring Boot service on port 8081 is active.',
+        ? 'Jika unduhan gagal, pastikan layanan Spring Boot di port 8081 sedang berjalan.'
+        : 'If export fails, make sure the Spring Boot service on port 8081 is running.',
       businessRules: lang === 'id'
-        ? 'Setiap aksi pengunduhan laporan dicatat ke dalam log_audit_laporan untuk audit kepatuhan.'
-        : 'All report generation triggers are recorded into log_audit_laporan for audit compliance.'
+        ? 'Setiap unduhan laporan tercatat di log_audit_laporan untuk keperluan audit.'
+        : 'Every report download is logged in log_audit_laporan for auditing.'
     }
   ];
 
@@ -622,8 +622,8 @@ export default function SettingsPage() {
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
               {lang === 'id'
-                ? 'Konfigurasi tema, bahasa, panduan operasional SOP, dan parameter teknis terintegrasi.'
-                : 'Configure theme, language, SOP operational guide, and integrated technical parameters.'}
+                ? 'Atur tema, bahasa, panduan SOP, dan parameter teknis.'
+                : 'Adjust theme, language, SOP guide, and technical parameters.'}
             </p>
           </div>
 
@@ -816,8 +816,8 @@ export default function SettingsPage() {
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Kustomisasi preferensi visual aplikasi dan bahasa operasional sistem.'
-                      : 'Customize visual theme appearance and operational system language.'}
+                      ? 'Sesuaikan tampilan aplikasi dan bahasa sistem.'
+                      : 'Choose the interface theme and display language.'}
                   </p>
                 </div>
 
@@ -848,8 +848,8 @@ export default function SettingsPage() {
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
                         {lang === 'id'
-                          ? 'Nuansa latar slate gelap (#090d11) dengan aksen Emerald IoT. Mengurangi kelelahan mata operator di ruang kontrol.'
-                          : 'Dark slate background (#090d11) with Emerald IoT semantic accents. Reduces eye strain in operator control rooms.'}
+                          ? 'Latar gelap (#090d11) dengan aksen hijau Emerald, nyaman untuk ruang kontrol.'
+                          : 'Dark slate background (#090d11) with Emerald accents, easier on the eyes in control rooms.'}
                       </p>
                       {/* Palet warna tema gelap */}
                       <div className="h-4 rounded-full bg-[#090d11] border border-white/15 flex items-center px-2 gap-1.5 mt-auto">
@@ -880,8 +880,8 @@ export default function SettingsPage() {
                       </div>
                       <p className="text-xs text-text-muted font-mono leading-relaxed">
                         {lang === 'id'
-                          ? 'Latar terang bersih (#f6f8fa) dengan teks kontras tinggi. Nyaman digunakan di area gerbang luar ruangan yang terang.'
-                          : 'Clean light background (#f6f8fa) with high contrast text. Optimal for bright outdoor gate terminals.'}
+                          ? 'Latar terang (#f6f8fa) berkontras tinggi, jelas terbaca di gerbang luar ruangan.'
+                          : 'Light background (#f6f8fa) with high contrast, easier to read at bright outdoor gates.'}
                       </p>
                       {/* Palet warna tema terang */}
                       <div className="h-4 rounded-full bg-[#f1f5f9] border border-[#cbd5e1] flex items-center px-2 gap-1.5 mt-auto">
@@ -950,8 +950,8 @@ export default function SettingsPage() {
                   <Info className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                   <p className="text-xs font-mono text-on-surface-variant">
                     {lang === 'id'
-                      ? 'Preferensi tema dan bahasa disimpan secara otomatis di peramban (browser) operator.'
-                      : 'Theme and language preferences are stored locally in the operator’s browser session.'}
+                      ? 'Pilihan tema dan bahasa tersimpan otomatis di browser ini.'
+                      : 'Theme and language preferences are saved locally in this browser.'}
                   </p>
                 </div>
               </div>
@@ -964,12 +964,12 @@ export default function SettingsPage() {
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <BookOpen className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                    {lang === 'id' ? 'Panduan Pengoperasian Sistem (SOP Terintegrasi)' : 'System Operational Procedures (Integrated SOP)'}
+                    {lang === 'id' ? 'Panduan Pengoperasian Sistem (SOP)' : 'System Operating Procedures (SOP)'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Dokumentasi langkah kerja resmi dan standar operasional sistem parkir cerdas.'
-                      : 'Official standard operating procedures for smart parking system operations.'}
+                      ? 'Langkah kerja dan standar operasional sistem parkir.'
+                      : 'Standard operating steps for daily parking operations.'}
                   </p>
                 </div>
 
@@ -1119,14 +1119,14 @@ export default function SettingsPage() {
                   <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
-                      ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — konfigurasi metrik karbon & KPI ekologi.'
-                      : 'This tab is visible to Manager / Admin role only — carbon metrics & ecological KPI configuration.'}
+                      ? 'Khusus peran Manajer RS / Admin: pengaturan metrik karbon dan target KPI.'
+                      : 'Visible to Manager / Admin only: carbon metrics and ecological KPI settings.'}
                   </p>
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <Leaf className="w-5 h-5 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                    {lang === 'id' ? 'Parameter Standarisasi Emisi Gas Buang (CO₂)' : 'CO₂ Emission Standarization Parameters'}
+                    {lang === 'id' ? 'Parameter Emisi Gas Buang (CO₂)' : 'CO₂ Emission Parameters'}
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
@@ -1216,8 +1216,8 @@ export default function SettingsPage() {
                   <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono text-eco-success">
                     {lang === 'id'
-                      ? 'Tab ini hanya ditampilkan untuk peran Petugas Lapangan — konfigurasi telemetri sensor fisik basement.'
-                      : 'This tab is visible to Field Operator role only — basement physical sensor telemetry configuration.'}
+                      ? 'Khusus peran Petugas Lapangan: pengaturan sensor fisik di basement.'
+                      : 'Visible to Field Operators only: basement physical sensor settings.'}
                   </p>
                 </div>
                 <div>
@@ -1227,8 +1227,8 @@ export default function SettingsPage() {
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Atur sensitivitas dan toleransi sensor untuk mencegah false-positive saat ada manusia lewat.'
-                      : 'Adjust sensor debounce to prevent false positives from pedestrian movement.'}
+                      ? 'Atur batas waktu stabilisasi sensor agar orang yang melintas tidak terbaca sebagai kendaraan.'
+                      : 'Adjust sensor debounce so passing pedestrians are not counted as vehicles.'}
                   </p>
                 </div>
 
@@ -1287,8 +1287,8 @@ export default function SettingsPage() {
                     />
                     <span className="text-xs font-mono text-on-surface">
                       {lang === 'id'
-                        ? 'Otomatis buat tiket LogOperasionalIoT tingkat CRITICAL saat sensor mati mendadak'
-                        : 'Automatically raise CRITICAL incident log if a sensor drops abruptly'}
+                        ? 'Buat log anomali CRITICAL otomatis saat sensor terputus mendadak'
+                        : 'Create a CRITICAL anomaly log automatically if a sensor drops offline'}
                     </span>
                   </label>
                 </div>
@@ -1304,8 +1304,8 @@ export default function SettingsPage() {
                   <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono text-eco-success">
                     {lang === 'id'
-                      ? 'Tab ini hanya ditampilkan untuk peran Petugas Lapangan — konfigurasi parameter kamera ANPR & model AI.'
-                      : 'This tab is visible to Field Operator role only — ANPR camera & AI model parameter configuration.'}
+                      ? 'Khusus peran Petugas Lapangan: pengaturan kamera ANPR dan model AI.'
+                      : 'Visible to Field Operators only: ANPR camera and AI model settings.'}
                   </p>
                 </div>
                 <div>
@@ -1315,8 +1315,8 @@ export default function SettingsPage() {
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Konfigurasi integrasi computer vision pada 4 gerbang masuk & keluar.'
-                      : 'Vision recognition thresholds for 4 automated gate cameras.'}
+                      ? 'Atur akurasi deteksi kamera pada 4 gerbang masuk dan keluar.'
+                      : 'Configure detection thresholds for all 4 gate cameras.'}
                   </p>
                 </div>
 
@@ -1375,8 +1375,8 @@ export default function SettingsPage() {
                   <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
                   <p className="text-[11px] font-mono spct-tone-sky">
                     {lang === 'id'
-                      ? 'Tab ini hanya ditampilkan untuk peran Manajer RS / Admin — kebijakan siklus hidup dan retensi data log IoT.'
-                      : 'This tab is visible to Manager / Admin role only — data lifecycle and IoT log retention policy configuration.'}
+                      ? 'Khusus peran Manajer RS / Admin: kebijakan masa simpan dan pembersihan log IoT.'
+                      : 'Visible to Manager / Admin only: IoT log retention and purge policy.'}
                   </p>
                 </div>
                 <div>
@@ -1386,8 +1386,8 @@ export default function SettingsPage() {
                   </h3>
                   <p className="text-xs text-on-surface-variant font-mono mt-1">
                     {lang === 'id'
-                      ? 'Konfigurasi cron job berkala pembersihan log operasional IoT sesuai kebijakan database.'
-                      : 'Scheduled cron policy for periodic purge of normal IoT telemetry records.'}
+                      ? 'Jadwal pembersihan berkala untuk log operasional IoT di database.'
+                      : 'Scheduled cleanup for routine IoT operational logs in the database.'}
                   </p>
                 </div>
 
@@ -1400,8 +1400,8 @@ export default function SettingsPage() {
                       </p>
                       <p className="text-xs text-text-muted font-mono mt-0.5">
                         {lang === 'id'
-                          ? 'Log telemetri normal yang lebih lama dari batas ini akan di-purge secara otomatis.'
-                          : 'Normal telemetry logs older than this limit will be purged by daily cron.'}
+                          ? 'Log telemetri rutin yang melewati batas ini akan dihapus otomatis.'
+                          : 'Routine telemetry logs older than this limit are purged automatically.'}
                       </p>
                     </div>
                     {/* Input numerik hari retensi */}
@@ -1621,8 +1621,8 @@ export default function SettingsPage() {
                     />
                     <span className="text-xs font-mono text-on-surface">
                       {lang === 'id'
-                        ? 'Aktifkan bunyi peringatan audio (Buzzer/Beep) di Dashboard jika terdeteksi Anomali CRITICAL'
-                        : 'Enable audible buzzer alert on Dashboard whenever a CRITICAL anomaly is detected'}
+                        ? 'Bunyikan alarm audio di Dashboard saat terjadi anomali CRITICAL'
+                        : 'Play an audio alert on the Dashboard when a CRITICAL anomaly occurs'}
                     </span>
                   </label>
                 </div>

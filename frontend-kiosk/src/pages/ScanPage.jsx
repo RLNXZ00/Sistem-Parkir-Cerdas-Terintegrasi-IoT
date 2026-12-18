@@ -168,7 +168,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           setErrorMsg(
             entry.pesan ||
               (entry.status === 'BASEMENT_PENUH'
-                ? `PARKIR PENUH (0/2 SLOT TERSEDIA) — Seluruh slot fisik ${isMotor ? 'Motor' : 'Mobil'} sedang terisi.`
+                ? `PARKIR PENUH (0/2 SLOT TERSEDIA). Semua slot fisik ${isMotor ? 'Motor' : 'Mobil'} sedang terisi.`
                 : `Akses gerbang masuk fisik ditolak (${entry.status}).`)
           );
         }
@@ -235,7 +235,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
     // ─────────────────────────────────────────────────────────────────
     if (scanMode === 'ALPR') {
       if (alprStatusRef.current.checked && !alprStatusRef.current.online) {
-        setErrorMsg("alpr_microservice.py belum dibuka atau belum aktif. Silakan jalankan 'jalankan_microservice_alpr.bat' terlebih dahulu.");
+        setErrorMsg("alpr_microservice.py belum aktif. Jalankan 'jalankan_microservice_alpr.bat' lebih dulu.");
         setIsScanning(false);
         return;
       }
@@ -278,31 +278,31 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         }
 
         if (resData.status === 'KAMERA_OFFLINE') {
-          setErrorMsg(resData.pesan || 'Kamera ANPR gerbang ini sedang NON-AKTIF / OFFLINE di Dashboard. Silakan aktifkan kamera terlebih dahulu.');
+          setErrorMsg(resData.pesan || 'Kamera ANPR gerbang ini sedang offline di Dashboard. Aktifkan kamera lebih dulu.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'TIMEOUT') {
-          setErrorMsg('Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop. Silakan coba lagi.');
+          setErrorMsg('Waktu pemindaian habis (15 detik). Plat nomor tidak terbaca kamera, silakan coba lagi.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'MICROSERVICE_UNREACHABLE') {
-          setErrorMsg(resData.pesan || "alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sudah dijalankan.");
+          setErrorMsg(resData.pesan || "alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sedang berjalan.");
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'KENDARAAN_SUDAH_DI_DALAM') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Akses ditolak: Kendaraan dengan plat nomor ini masih berada di dalam basement dan belum keluar/lunas.');
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Akses ditolak: kendaraan dengan plat ini masih berada di dalam area parkir.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'BASEMENT_PENUH') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Maaf, seluruh slot parkir sedang penuh.');
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Maaf, semua slot parkir sedang penuh.');
           setIsScanning(false);
           return;
         }
@@ -311,7 +311,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         setIsScanning(false);
       } catch (err) {
         console.error('Gagal terhubung ke server:', err);
-        setErrorMsg('Koneksi ke backend Spring Boot gagal. Pastikan server aktif.');
+        setErrorMsg('Gagal terhubung ke backend Spring Boot. Pastikan server aktif.');
         setIsScanning(false);
       }
       return;
@@ -350,7 +350,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
       });
     } catch (error) {
       console.error('Gagal terhubung ke server:', error);
-      setErrorMsg('Koneksi ke Server SPCT Gagal. Pastikan Backend menyala.');
+      setErrorMsg('Gagal terhubung ke server SPCT. Pastikan backend sedang berjalan.');
       setIsScanning(false);
     }
   };
@@ -448,7 +448,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                 PARKIR PENUH (0/2 SLOT TERSEDIA)
               </span>
               <span className="text-xs text-rose-200/80">
-                Seluruh slot fisik {isMotor ? 'Motor' : 'Mobil'} pada diorama telah terisi. Mohon tunggu kendaraan keluar.
+                Semua slot fisik {isMotor ? 'Motor' : 'Mobil'} di diorama sedang terisi. Tunggu kendaraan keluar.
               </span>
             </div>
           </div>
@@ -488,7 +488,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                     {isMotor ? <BikeIcon className="w-7 h-7" /> : <CarIcon className="w-7 h-7" />}
                   </div>
                   <span className="text-xs font-medium text-slate-300 mt-1">
-                    {isScanning ? 'Memproses alokasi slot parkir...' : 'Mode simulasi plat nomor acak siap digunakan'}
+                    {isScanning ? 'Menyiapkan slot parkir...' : 'Simulasi plat nomor acak siap dipakai'}
                   </span>
                 </div>
               </>
@@ -503,12 +503,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
               </h1>
               <p className="text-[13px] text-slate-400 mt-1">
                 {isScanning
-                  ? 'Mohon tunggu, sistem sedang memverifikasi kendaraan Anda'
+                  ? 'Tunggu sebentar, sistem sedang memeriksa kendaraan Anda'
                   : isDioramaFull
                     ? `Kapasitas diorama ${isMotor ? 'Motor' : 'Mobil'} penuh (0/2 slot tersedia)`
                     : isIotDiorama
-                      ? 'Tekan Push Button fisik pada Diorama ESP32 atau tekan tombol pemindaian di bawah'
-                      : 'Posisikan kendaraan di depan kamera lalu tekan tombol pemindaian'}
+                      ? 'Tekan tombol fisik pada Diorama ESP32 atau tekan tombol pindai di bawah'
+                      : 'Posisikan kendaraan di depan kamera lalu tekan tombol pindai'}
               </p>
             </div>
 
@@ -599,7 +599,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             </div>
 
             <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Jika kamera dijalankan di laptop lain dalam satu Wi-Fi, masukkan alamat IP laptop tersebut (port 5001). Contoh:{' '}
+              Jika kamera berjalan di laptop lain pada Wi-Fi yang sama, masukkan IP laptop tersebut (port 5001). Contoh:{' '}
               <code className="text-sky-300 font-mono bg-white/[0.06] px-1.5 py-0.5 rounded">http://192.168.1.15:5001</code>.
             </p>
 
