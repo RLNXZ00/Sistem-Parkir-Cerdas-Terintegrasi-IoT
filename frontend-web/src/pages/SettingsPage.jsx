@@ -245,7 +245,7 @@ export default function SettingsPage() {
 
     // Blok try-catch untuk mengirim permintaan HTTP POST pembaruan kata sandi ke backend
     try {
-      const res = await fetch('http://localhost:8081/api/auth/reset-password', {
+      const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -618,7 +618,7 @@ export default function SettingsPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">
-              {lang === 'id' ? 'Pengaturan Sistem (SPCT IoT)' : 'System Settings (SPCT IoT)'}
+              {lang === 'id' ? 'Pengaturan Sistem' : 'System Settings'}
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
               {lang === 'id'
@@ -652,7 +652,7 @@ export default function SettingsPage() {
 
         {/* Seksi Notifikasi Toast Pop-up Umpan Balik Pengguna */}
         {toast && (
-          <div className={`p-4 rounded-xl font-mono text-xs flex items-center justify-between border ${toast.type === 'success' ? 'bg-eco-success/20 border-eco-success text-eco-success' :
+          <div className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between border ${toast.type === 'success' ? 'bg-eco-success/20 border-eco-success text-eco-success' :
             toast.type === 'error' ? 'bg-alert-anomaly/20 border-alert-anomaly text-alert-anomaly' :
               'bg-system-info/20 border-system-info text-system-info'
             }`}>
@@ -680,7 +680,7 @@ export default function SettingsPage() {
           <div className="col-span-12 lg:col-span-4 flex flex-col gap-3">
 
             {/* Lencana Konteks Peran Login Pengguna (Role Context Badge) */}
-            <div className={`hover-float p-3 rounded-xl border flex items-center gap-3 ${isManager
+            <div className={`p-3 rounded-xl border flex items-center gap-3 ${isManager
               ? 'spct-role-manager-box'
               : 'bg-eco-success/10 border-eco-success/30'
               }`}>
@@ -699,7 +699,7 @@ export default function SettingsPage() {
                     ? (lang === 'id' ? 'Manajer / Admin' : 'Manager / Admin')
                     : (lang === 'id' ? 'Petugas Lapangan' : 'Field Operator')}
                 </p>
-                <p className="text-[10px] text-text-muted font-mono truncate">
+                <p className="text-[11px] text-text-muted truncate mt-0.5">
                   {isManager
                     ? (lang === 'id' ? 'Akses: Manajemen Data & Analitik' : 'Access: Data Management & Analytics')
                     : (lang === 'id' ? 'Akses: Pemantauan Lapangan & Sensor' : 'Access: Field Monitoring & Sensors')}
@@ -709,7 +709,7 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Umum (Atas): Akun & Keamanan dan Tampilan & Bahasa */}
             <div className="flex flex-col gap-1.5">
-              <p className="text-[10px] font-mono font-bold text-text-muted uppercase tracking-widest px-1">
+              <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider px-1">
                 {lang === 'id' ? 'Umum' : 'General'}
               </p>
               {commonTopTabs.map((tab) => {
@@ -719,7 +719,7 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                    className={`transition-colors flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
                       ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
                       : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
                       }`}
@@ -727,7 +727,7 @@ export default function SettingsPage() {
                     <TabIcon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`} strokeWidth={1.85} aria-hidden="true" />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
-                      <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
+                      <p className="text-xs text-text-muted mt-0.5">{tab.desc}</p>
                     </div>
                   </button>
                 );
@@ -736,7 +736,7 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Khusus Peran (Tengah): Sensor/ANPR untuk Operator, atau Eco/Retensi untuk Manajemen */}
             <div className="flex flex-col gap-1.5">
-              <p className={`text-[10px] font-mono font-bold uppercase tracking-widest px-1 ${isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/80'
+              <p className={`text-[11px] font-semibold uppercase tracking-wider px-1 ${isManager ? 'spct-tone-sky opacity-85' : 'text-eco-success/80'
                 }`}>
                 {isManager
                   ? (lang === 'id' ? 'Manajemen Data' : 'Data Management')
@@ -749,7 +749,7 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                    className={`transition-colors flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
                       ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
                       : isManager
                         ? 'spct-role-manager-tab text-on-surface-variant hover:text-on-surface'
@@ -766,7 +766,7 @@ export default function SettingsPage() {
                     />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
-                      <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
+                      <p className="text-xs text-text-muted mt-0.5">{tab.desc}</p>
                     </div>
                   </button>
                 );
@@ -775,7 +775,7 @@ export default function SettingsPage() {
 
             {/* Kelompok Tab Referensi (Bawah): Panduan Sistem SOP */}
             <div className="flex flex-col gap-1.5">
-              <p className="text-[10px] font-mono font-bold text-text-muted uppercase tracking-widest px-1">
+              <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider px-1">
                 {lang === 'id' ? 'Referensi' : 'Reference'}
               </p>
               {commonBottomTabs.map((tab) => {
@@ -785,7 +785,7 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`hover-float flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
+                    className={`transition-colors flex items-start gap-4 p-4 rounded-xl text-left border cursor-pointer ${isActive
                       ? 'bg-surface-container border-primary shadow-sm text-primary font-semibold'
                       : 'bg-surface-container-lowest border-surface-container hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface'
                       }`}
@@ -793,7 +793,7 @@ export default function SettingsPage() {
                     <TabIcon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? 'text-primary' : 'text-on-surface-variant'}`} strokeWidth={1.85} aria-hidden="true" />
                     <div className="flex-1">
                       <p className={`text-sm ${isActive ? 'text-on-surface font-bold' : 'font-medium'}`}>{tab.label}</p>
-                      <p className="text-xs text-text-muted mt-0.5 font-mono">{tab.desc}</p>
+                      <p className="text-xs text-text-muted mt-0.5">{tab.desc}</p>
                     </div>
                   </button>
                 );
@@ -814,7 +814,7 @@ export default function SettingsPage() {
                     <Palette className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Pengaturan Tema Antarmuka & Bahasa' : 'Display Theme & Language Settings'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Sesuaikan tampilan aplikasi dan bahasa sistem.'
                       : 'Choose the interface theme and display language.'}
@@ -823,8 +823,8 @@ export default function SettingsPage() {
 
                 {/* 1. Pemilihan Mode Tema Tampilan: Dark vs Light */}
                 <div className="space-y-3">
-                  <p className="text-xs font-mono font-bold text-on-surface uppercase tracking-wider">
-                    {lang === 'id' ? '1. Mode Tema Aplikasi:' : '1. Application Theme Mode:'}
+                  <p className="text-xs font-semibold text-on-surface uppercase tracking-wider">
+                    {lang === 'id' ? '1. Mode Tema Aplikasi' : '1. Application Theme Mode'}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Kartu Pemilihan Tema Gelap (Dark Mode) */}
@@ -846,10 +846,10 @@ export default function SettingsPage() {
                           <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                         )}
                       </div>
-                      <p className="text-xs text-text-muted font-mono leading-relaxed">
+                      <p className="text-xs text-text-muted leading-relaxed">
                         {lang === 'id'
-                          ? 'Latar gelap (#090d11) dengan aksen hijau Emerald, nyaman untuk ruang kontrol.'
-                          : 'Dark slate background (#090d11) with Emerald accents, easier on the eyes in control rooms.'}
+                          ? 'Latar gelap dengan aksen hijau Emerald, nyaman untuk ruang kontrol.'
+                          : 'Dark slate background with Emerald accents, easier on the eyes in control rooms.'}
                       </p>
                       {/* Palet warna tema gelap */}
                       <div className="h-4 rounded-full bg-[#090d11] border border-white/15 flex items-center px-2 gap-1.5 mt-auto">
@@ -878,10 +878,10 @@ export default function SettingsPage() {
                           <CheckCircle2 className="w-5 h-5 text-primary shrink-0" strokeWidth={2} aria-hidden="true" />
                         )}
                       </div>
-                      <p className="text-xs text-text-muted font-mono leading-relaxed">
+                      <p className="text-xs text-text-muted leading-relaxed">
                         {lang === 'id'
-                          ? 'Latar terang (#f6f8fa) berkontras tinggi, jelas terbaca di gerbang luar ruangan.'
-                          : 'Light background (#f6f8fa) with high contrast, easier to read at bright outdoor gates.'}
+                          ? 'Latar terang berkontras tinggi, jelas terbaca di gerbang luar ruangan.'
+                          : 'Light background with high contrast, easier to read at bright outdoor gates.'}
                       </p>
                       {/* Palet warna tema terang */}
                       <div className="h-4 rounded-full bg-[#f1f5f9] border border-[#cbd5e1] flex items-center px-2 gap-1.5 mt-auto">
@@ -895,8 +895,8 @@ export default function SettingsPage() {
 
                 {/* 2. Pemilihan Bahasa Operasional Antarmuka */}
                 <div className="space-y-3 pt-4 border-t border-surface-variant">
-                  <p className="text-xs font-mono font-bold text-on-surface uppercase tracking-wider">
-                    {lang === 'id' ? '2. Bahasa Antarmuka (Language):' : '2. System Interface Language:'}
+                  <p className="text-xs font-semibold text-on-surface uppercase tracking-wider">
+                    {lang === 'id' ? '2. Bahasa Antarmuka' : '2. System Interface Language'}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Opsi Bahasa Indonesia */}
@@ -913,7 +913,7 @@ export default function SettingsPage() {
                         </span>
                         <div>
                           <p className="font-bold text-sm text-on-surface">Bahasa Indonesia</p>
-                          <p className="text-xs text-text-muted font-mono">Bahasa Resmi Operasional Sistem</p>
+                          <p className="text-xs text-text-muted">Bahasa Resmi Operasional Sistem</p>
                         </div>
                       </div>
                       {lang === 'id' && (
@@ -935,7 +935,7 @@ export default function SettingsPage() {
                         </span>
                         <div>
                           <p className="font-bold text-sm text-on-surface">English (US)</p>
-                          <p className="text-xs text-text-muted font-mono">International Operational Language</p>
+                          <p className="text-xs text-text-muted">International Operational Language</p>
                         </div>
                       </div>
                       {lang === 'en' && (
@@ -948,7 +948,7 @@ export default function SettingsPage() {
                 {/* Catatan informasi penyimpanan preferensi di peramban */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex items-center gap-3">
                   <Info className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                  <p className="text-xs font-mono text-on-surface-variant">
+                  <p className="text-xs text-on-surface-variant">
                     {lang === 'id'
                       ? 'Pilihan tema dan bahasa tersimpan otomatis di browser ini.'
                       : 'Theme and language preferences are saved locally in this browser.'}
@@ -966,7 +966,7 @@ export default function SettingsPage() {
                     <BookOpen className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Panduan Pengoperasian Sistem (SOP)' : 'System Operating Procedures (SOP)'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Langkah kerja dan standar operasional sistem parkir.'
                       : 'Standard operating steps for daily parking operations.'}
@@ -1006,7 +1006,7 @@ export default function SettingsPage() {
                       placeholder={lang === 'id' ? 'Cari prosedur atau kata kunci...' : 'Search procedure or keyword...'}
                       value={sopSearch}
                       onChange={(e) => setSopSearch(e.target.value)}
-                      className="w-full bg-surface-container-lowest border border-outline rounded-lg pl-8 pr-3 py-1 text-xs text-on-surface font-mono outline-none focus:border-primary"
+                      className="w-full bg-surface-container-lowest border border-outline rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -1032,13 +1032,13 @@ export default function SettingsPage() {
                           <div className="flex items-center gap-3 flex-1">
                             <div>
                               <h4 className="text-sm font-bold text-on-surface">{item.title}</h4>
-                              <p className="text-xs text-text-muted font-mono mt-0.5">{item.summary}</p>
+                              <p className="text-xs text-text-muted mt-0.5">{item.summary}</p>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 self-end sm:self-center">
                             {/* Lencana kategori use case */}
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${item.badgeColor}`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${item.badgeColor}`}>
                               {item.badge}
                             </span>
                             {/* Ikon panah rotasi penanda buka/tutup */}
@@ -1054,7 +1054,7 @@ export default function SettingsPage() {
                         {isExpanded && (
                           <div className="px-4 pb-5 border-t border-surface-variant pt-4 space-y-4">
                             {/* Aktor yang Terlibat */}
-                            <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-surface-variant flex items-center gap-2 text-xs font-mono">
+                            <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-surface-variant flex items-center gap-2 text-xs">
                               <Users className="w-4 h-4 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                               <span className="text-on-surface-variant">{lang === 'id' ? 'Aktor Terlibat:' : 'Actors:'}</span>
                               <span className="text-on-surface font-semibold">{item.actors}</span>
@@ -1062,17 +1062,17 @@ export default function SettingsPage() {
 
                             {/* Daftar Alur Prosedur Kerja Standar (Typical Events) */}
                             <div>
-                              <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                              <p className="text-xs font-semibold text-on-surface uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                 <ListOrdered className="w-4 h-4 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                                {lang === 'id' ? 'Alur Prosedur Standar:' : 'Standard Operating Flow:'}
+                                {lang === 'id' ? 'Alur Prosedur Standar' : 'Standard Operating Flow'}
                               </p>
                               <div className="flex flex-col gap-1.5">
                                 {item.steps.map((st) => (
-                                  <div key={st.no} className="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-lowest border border-surface-variant text-xs">
-                                    <span className="w-4 h-4 rounded-full bg-primary/20 text-primary font-mono font-bold flex items-center justify-center shrink-0 mt-0.5 text-[10px]">
+                                  <div key={st.no} className="flex items-start gap-2.5 p-2.5 rounded-lg bg-surface-container-lowest border border-surface-variant text-xs leading-relaxed">
+                                    <span className="w-5 h-5 rounded-full bg-primary/20 text-primary font-mono tabular-nums font-bold flex items-center justify-center shrink-0 mt-0.5 text-[10px]">
                                       {st.no}
                                     </span>
-                                    <div className="flex-1 font-mono">
+                                    <div className="flex-1">
                                       <span className="text-primary font-semibold mr-1.5">[{st.actor}]</span>
                                       <span className="text-on-surface">{st.text}</span>
                                     </div>
@@ -1085,20 +1085,20 @@ export default function SettingsPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               {/* Kotak Troubleshooting */}
                               <div className="p-3 rounded-lg bg-alert-anomaly/10 border border-alert-anomaly/30 space-y-1">
-                                <p className="text-xs font-bold font-mono text-alert-anomaly flex items-center gap-1">
+                                <p className="text-xs font-semibold text-alert-anomaly flex items-center gap-1">
                                   <HelpCircle className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                                  {lang === 'id' ? 'Solusi Kendala (Troubleshooting):' : 'Troubleshooting:'}
+                                  {lang === 'id' ? 'Solusi Kendala (Troubleshooting)' : 'Troubleshooting'}
                                 </p>
-                                <p className="text-xs text-on-surface font-mono leading-relaxed">{item.troubleshooting}</p>
+                                <p className="text-xs text-on-surface leading-relaxed">{item.troubleshooting}</p>
                               </div>
 
                               {/* Kotak Aturan Bisnis */}
                               <div className="p-3 rounded-lg bg-surface-container-lowest border border-surface-variant space-y-1">
-                                <p className="text-xs font-bold font-mono text-system-info flex items-center gap-1">
+                                <p className="text-xs font-semibold text-system-info flex items-center gap-1">
                                   <Scale className="w-4 h-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                                  {lang === 'id' ? 'Aturan Bisnis (Rules):' : 'Business Rules:'}
+                                  {lang === 'id' ? 'Aturan Bisnis' : 'Business Rules'}
                                 </p>
-                                <p className="text-xs text-on-surface font-mono leading-relaxed">{item.businessRules}</p>
+                                <p className="text-xs text-on-surface leading-relaxed">{item.businessRules}</p>
                               </div>
                             </div>
                           </div>
@@ -1114,21 +1114,12 @@ export default function SettingsPage() {
             {/* Panel Tab: Eco-Metrics & Emisi Karbon (Khusus Peran Manajemen RS / Admin) */}
             {activeTab === 'eco' && (
               <div className="space-y-6">
-                {/* Lencana penanda hak akses peran */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
-                  <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                  <p className="text-[11px] font-mono spct-tone-sky">
-                    {lang === 'id'
-                      ? 'Khusus peran Manajer RS / Admin: pengaturan metrik karbon dan target KPI.'
-                      : 'Visible to Manager / Admin only: carbon metrics and ecological KPI settings.'}
-                  </p>
-                </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <Leaf className="w-5 h-5 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Parameter Emisi Gas Buang (CO₂)' : 'CO₂ Emission Parameters'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Formula: Reduksi CO₂ = (Baseline Waktu - Waktu Tiba Nyata) × Standar Emisi Kendaraan.'
                       : 'Formula: CO₂ Reduction = (Baseline Search Time - Actual Arrival Time) × Vehicle Emission Rate.'}
@@ -1140,7 +1131,7 @@ export default function SettingsPage() {
 
                   {/* Input Emisi Mobil */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Emisi Mobil (Gram CO₂ / Detik)' : 'Car Emission (g CO₂ / sec)'}
                     </label>
                     <input
@@ -1148,16 +1139,16 @@ export default function SettingsPage() {
                       step="0.1"
                       value={settings.emisiMobilPerDetik}
                       onChange={(e) => handleInputChange('emisiMobilPerDetik', parseFloat(e.target.value) || 0)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id' ? 'Standar mesin bensin 1500cc saat bergerak di basement.' : 'Standard 1500cc gasoline engine in basement movement.'}
                     </span>
                   </div>
 
                   {/* Input Emisi Motor */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Emisi Motor (Gram CO₂ / Detik)' : 'Motorcycle Emission (g CO₂ / sec)'}
                     </label>
                     <input
@@ -1165,41 +1156,41 @@ export default function SettingsPage() {
                       step="0.1"
                       value={settings.emisiMotorPerDetik}
                       onChange={(e) => handleInputChange('emisiMotorPerDetik', parseFloat(e.target.value) || 0)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id' ? 'Standar mesin motor 125-150cc operasional lambat.' : 'Standard 125-150cc engine slow cruise.'}
                     </span>
                   </div>
 
                   {/* Input Baseline Waktu Konvensional */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Baseline Waktu Konvensional (Menit)' : 'Conventional Search Baseline (Mins)'}
                     </label>
                     <input
                       type="number"
                       value={settings.baselineWaktuMencari}
                       onChange={(e) => handleInputChange('baselineWaktuMencari', parseInt(e.target.value) || 1)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id' ? 'Waktu rata-rata mencari slot tanpa sistem navigasi.' : 'Average search duration without smart navigation.'}
                     </span>
                   </div>
 
                   {/* Input Target Reduksi Efisiensi */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Target Reduksi Efisiensi (%)' : 'Carbon Reduction Target (%)'}
                     </label>
                     <input
                       type="number"
                       value={settings.targetReduksiPersen}
                       onChange={(e) => handleInputChange('targetReduksiPersen', parseInt(e.target.value) || 0)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id' ? 'Target KPI reduksi karbon pada dashboard manajemen.' : 'KPI target on executive dashboard.'}
                     </span>
                   </div>
@@ -1211,21 +1202,12 @@ export default function SettingsPage() {
             {/* Panel Tab: Sensor IoT & Basement (Khusus Peran Petugas Lapangan) */}
             {activeTab === 'iot' && (
               <div className="space-y-6">
-                {/* Lencana hak akses Petugas Lapangan */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-eco-success/10 border border-eco-success/30">
-                  <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                  <p className="text-[11px] font-mono text-eco-success">
-                    {lang === 'id'
-                      ? 'Khusus peran Petugas Lapangan: pengaturan sensor fisik di basement.'
-                      : 'Visible to Field Operators only: basement physical sensor settings.'}
-                  </p>
-                </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <Radio className="w-5 h-5 spct-tone-amber shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                    {lang === 'id' ? 'Konfigurasi Telemetri Sensor Ultrasonic (16 Unit)' : 'Ultrasonic Sensor Telemetry Config (16 Units)'}
+                    {lang === 'id' ? 'Konfigurasi Telemetri Sensor Ultrasonik' : 'Ultrasonic Sensor Telemetry Config'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Atur batas waktu stabilisasi sensor agar orang yang melintas tidak terbaca sebagai kendaraan.'
                       : 'Adjust sensor debounce so passing pedestrians are not counted as vehicles.'}
@@ -1236,7 +1218,7 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Input Debounce Stabilisasi Objek */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Debounce Stabilisasi Objek (Detik)' : 'Debounce Filter Duration (Secs)'}
                     </label>
                     <input
@@ -1245,9 +1227,9 @@ export default function SettingsPage() {
                       max="15"
                       value={settings.debounceWaktuDetik}
                       onChange={(e) => handleInputChange('debounceWaktuDetik', parseInt(e.target.value) || 1)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id'
                         ? 'Durasi objek harus diam sebelum sensor mengubah status menjadi TERISI.'
                         : 'Object must remain stationary for this duration before marking slot OCCUPIED.'}
@@ -1256,7 +1238,7 @@ export default function SettingsPage() {
 
                   {/* Input Timeout Heartbeat MQTT */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Timeout Heartbeat MQTT (Detik)' : 'MQTT Heartbeat Timeout (Secs)'}
                     </label>
                     <input
@@ -1265,18 +1247,18 @@ export default function SettingsPage() {
                       max="60"
                       value={settings.sensorTimeoutDetik}
                       onChange={(e) => handleInputChange('sensorTimeoutDetik', parseInt(e.target.value) || 5)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
-                      {lang === 'id' ? 'Batas sebelum sensor dinyatakan OFFLINE / Anomali Hardware.' : 'Maximum duration before sensor is flagged OFFLINE.'}
+                    <span className="text-xs text-text-muted">
+                      {lang === 'id' ? 'Batas sebelum sensor dinyatakan OFFLINE atau mengalami gangguan.' : 'Maximum duration before sensor is flagged OFFLINE.'}
                     </span>
                   </div>
                 </div>
 
                 {/* Sakelar Checkbox Pembuatan Tiket Anomali Otomatis */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant space-y-3">
-                  <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider">
-                    {lang === 'id' ? 'Tindakan Otomatis Anomali Sensor:' : 'Automatic Anomaly Trigger:'}
+                  <p className="text-xs font-semibold text-on-surface uppercase tracking-wider">
+                    {lang === 'id' ? 'Tindakan Otomatis Anomali Sensor' : 'Automatic Anomaly Trigger'}
                   </p>
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
@@ -1285,7 +1267,7 @@ export default function SettingsPage() {
                       onChange={(e) => handleInputChange('autoAlertAnomali', e.target.checked)}
                       className="w-4 h-4 accent-primary rounded"
                     />
-                    <span className="text-xs font-mono text-on-surface">
+                    <span className="text-xs text-on-surface">
                       {lang === 'id'
                         ? 'Buat log anomali CRITICAL otomatis saat sensor terputus mendadak'
                         : 'Create a CRITICAL anomaly log automatically if a sensor drops offline'}
@@ -1299,21 +1281,12 @@ export default function SettingsPage() {
             {/* Panel Tab: Kamera ANPR & Model AI (Khusus Peran Petugas Lapangan) */}
             {activeTab === 'anpr' && (
               <div className="space-y-6">
-                {/* Lencana hak akses Petugas Lapangan */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-eco-success/10 border border-eco-success/30">
-                  <HardHat className="w-[18px] h-[18px] text-eco-success shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                  <p className="text-[11px] font-mono text-eco-success">
-                    {lang === 'id'
-                      ? 'Khusus peran Petugas Lapangan: pengaturan kamera ANPR dan model AI.'
-                      : 'Visible to Field Operators only: ANPR camera and AI model settings.'}
-                  </p>
-                </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <Video className="w-5 h-5 spct-tone-sky shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Ambang Batas Model AI (YOLOv11 + OCR)' : 'AI Vision Parameters (YOLOv11 + OCR)'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Atur akurasi deteksi kamera pada 4 gerbang masuk dan keluar.'
                       : 'Configure detection thresholds for all 4 gate cameras.'}
@@ -1324,7 +1297,7 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Penggeser Slider Ambang Batas Keyakinan OCR */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Confidence Threshold Minimum (%)' : 'Minimum Confidence Threshold (%)'}
                     </label>
                     <div className="flex items-center gap-3">
@@ -1336,11 +1309,11 @@ export default function SettingsPage() {
                         onChange={(e) => handleInputChange('confidenceThreshold', parseInt(e.target.value))}
                         className="flex-1 accent-primary"
                       />
-                      <span className="font-mono font-bold text-sm text-primary w-12 text-right">
+                      <span className="font-mono tabular-nums font-bold text-sm text-primary w-12 text-right">
                         {settings.confidenceThreshold}%
                       </span>
                     </div>
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id'
                         ? 'Tingkat akurasi minimum pembacaan nomor polisi kendaraan.'
                         : 'Minimum acceptable OCR string recognition accuracy.'}
@@ -1349,16 +1322,16 @@ export default function SettingsPage() {
 
                   {/* Input Target FPS Streaming Video Kamera */}
                   <div className="p-4 rounded-xl bg-surface-container border border-surface-variant flex flex-col gap-2">
-                    <label className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">
+                    <label className="text-xs font-medium text-on-surface-variant">
                       {lang === 'id' ? 'Target Frame Rate (FPS) Stream' : 'Target Stream Frame Rate (FPS)'}
                     </label>
                     <input
                       type="number"
                       value={settings.kameraStreamFps}
                       onChange={(e) => handleInputChange('kameraStreamFps', parseInt(e.target.value) || 15)}
-                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono focus:border-primary outline-none"
+                      className="bg-surface-container-lowest border border-outline px-3 py-2 rounded-lg text-sm text-on-surface font-mono tabular-nums focus:border-primary outline-none"
                     />
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-xs text-text-muted">
                       {lang === 'id' ? 'Optimalisasi bandwidth RTSP jaringan lokal gerbang.' : 'LAN RTSP video bandwidth optimization.'}
                     </span>
                   </div>
@@ -1370,21 +1343,12 @@ export default function SettingsPage() {
             {/* Panel Tab: Kebijakan Retensi Data (Khusus Peran Manajemen RS / Admin) */}
             {activeTab === 'retention' && (
               <div className="space-y-6">
-                {/* Lencana hak akses Manajemen RS */}
-                <div className="flex items-center gap-2.5 p-3 rounded-xl border spct-role-manager-box">
-                  <ShieldCheck className="w-[18px] h-[18px] spct-tone-sky shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                  <p className="text-[11px] font-mono spct-tone-sky">
-                    {lang === 'id'
-                      ? 'Khusus peran Manajer RS / Admin: kebijakan masa simpan dan pembersihan log IoT.'
-                      : 'Visible to Manager / Admin only: IoT log retention and purge policy.'}
-                  </p>
-                </div>
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                     <Trash2 className="w-5 h-5 text-warning-reserved shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Kebijakan Retensi Data & Siklus Pembersihan' : 'Data Retention & Purge Policy'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id'
                       ? 'Jadwal pembersihan berkala untuk log operasional IoT di database.'
                       : 'Scheduled cleanup for routine IoT operational logs in the database.'}
@@ -1398,7 +1362,7 @@ export default function SettingsPage() {
                       <p className="text-sm font-semibold text-on-surface">
                         {lang === 'id' ? 'Masa Simpan Log IoT Rutin' : 'Normal Telemetry Log Retention'}
                       </p>
-                      <p className="text-xs text-text-muted font-mono mt-0.5">
+                      <p className="text-xs text-text-muted mt-0.5">
                         {lang === 'id'
                           ? 'Log telemetri rutin yang melewati batas ini akan dihapus otomatis.'
                           : 'Routine telemetry logs older than this limit are purged automatically.'}
@@ -1412,21 +1376,21 @@ export default function SettingsPage() {
                         max="365"
                         value={settings.retensiHari}
                         onChange={(e) => handleInputChange('retensiHari', parseInt(e.target.value) || 30)}
-                        className="w-24 bg-surface-container-lowest border border-outline px-3 py-1.5 rounded-lg text-sm text-on-surface font-mono text-center outline-none focus:border-primary"
+                        className="w-24 bg-surface-container-lowest border border-outline px-3 py-1.5 rounded-lg text-sm text-on-surface font-mono tabular-nums text-center outline-none focus:border-primary"
                       />
-                      <span className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Hari' : 'Days'}</span>
+                      <span className="text-xs text-on-surface-variant">{lang === 'id' ? 'Hari' : 'Days'}</span>
                     </div>
                   </div>
 
-                  {/* Keterangan jadwal pembersihan cron dan service backend */}
+                  {/* Keterangan jadwal pembersihan otomatis dan status layanan */}
                   <div className="border-t border-surface-variant pt-4 flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-on-surface-variant">{lang === 'id' ? 'Jadwal Cron Pembersihan:' : 'Cron Purge Schedule:'}</span>
-                      <span className="text-system-info font-bold">{lang === 'id' ? '02:00 WIB (Harian)' : '02:00 WIB (Daily)'}</span>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-on-surface-variant">{lang === 'id' ? 'Jadwal Pembersihan Otomatis' : 'Automatic Purge Schedule'}</span>
+                      <span className="text-system-info font-mono tabular-nums font-semibold">{lang === 'id' ? '02:00 WIB (Harian)' : '02:00 WIB (Daily)'}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-on-surface-variant">{lang === 'id' ? 'Status Service Backend:' : 'Backend Service Status:'}</span>
-                      <span className="text-eco-success font-bold">DataRetentionService.java (ACTIVE)</span>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-on-surface-variant">{lang === 'id' ? 'Status Layanan' : 'Service Status'}</span>
+                      <span className="text-eco-success font-semibold">{lang === 'id' ? 'Otomatis (Aktif)' : 'Automatic (Active)'}</span>
                     </div>
                   </div>
                 </div>
@@ -1442,7 +1406,7 @@ export default function SettingsPage() {
                     <UserCog className="w-5 h-5 text-primary shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     {lang === 'id' ? 'Profil Pengguna & Keamanan Akun' : 'Operator Profile & Account Security'}
                   </h3>
-                  <p className="text-xs text-on-surface-variant font-mono mt-1">
+                  <p className="text-xs text-on-surface-variant mt-1">
                     {lang === 'id' ? 'Informasi akun operator aktif dan pengaturan kata sandi.' : 'Active session profile and password security settings.'}
                   </p>
                 </div>
@@ -1450,19 +1414,19 @@ export default function SettingsPage() {
                 {/* Grid Rincian Identitas Pengguna Aktif (Username, NIP, Nama Lengkap, Peran Akses) */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="flex flex-col items-start gap-1.5">
-                    <span className="text-[11px] font-mono text-text-muted uppercase">Username</span>
+                    <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">Username</span>
                     <p className="text-sm font-bold font-mono text-on-surface">{currentUser.username || 'petugas01'}</p>
                   </div>
                   <div className="flex flex-col items-start gap-1.5">
-                    <span className="text-[11px] font-mono text-text-muted uppercase">NIP</span>
-                    <p className="text-sm font-bold font-mono text-primary">{currentUser.nip || '-'}</p>
+                    <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">NIP</span>
+                    <p className="text-sm font-bold font-mono tabular-nums text-primary">{currentUser.nip || '-'}</p>
                   </div>
                   <div className="flex flex-col items-start gap-1.5">
-                    <span className="text-[11px] font-mono text-text-muted uppercase">{lang === 'id' ? 'Nama Lengkap' : 'Full Name'}</span>
+                    <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">{lang === 'id' ? 'Nama Lengkap' : 'Full Name'}</span>
                     <p className="text-sm font-semibold text-on-surface">{currentUser.namaLengkap || 'Petugas Lapangan'}</p>
                   </div>
                   <div className="flex flex-col items-start gap-1.5">
-                    <span className="text-[11px] font-mono text-text-muted uppercase">{lang === 'id' ? 'Peran Akses' : 'Role Access'}</span>
+                    <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">{lang === 'id' ? 'Peran Akses' : 'Role Access'}</span>
                     <span className="inline-flex items-center px-2.5 py-0.5 bg-primary/20 text-primary border border-primary/40 rounded-md text-xs font-mono font-bold">
                       {currentUser.role || 'PETUGAS_LAPANGAN'}
                     </span>
@@ -1472,13 +1436,13 @@ export default function SettingsPage() {
                 {/* Formulir Pengubahan Kata Sandi Akun */}
                 <form onSubmit={handleGantiPassword} className="p-4 rounded-xl bg-surface-container border border-surface-variant space-y-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                       <KeyRound className="w-4 h-4 text-primary shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                      {lang === 'id' ? 'Perbarui Kata Sandi Akun:' : 'Change Account Password:'}
+                      {lang === 'id' ? 'Perbarui Kata Sandi Akun' : 'Change Account Password'}
                     </p>
                     {/* Lencana konfirmasi jika seluruh ketentuan kata sandi terpenuhi */}
                     {pwdAllValid && (
-                      <span className="text-[10px] font-mono text-eco-success flex items-center gap-1 bg-eco-success/10 border border-eco-success/30 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-medium text-eco-success flex items-center gap-1 bg-eco-success/10 border border-eco-success/30 px-2 py-0.5 rounded-full">
                         <BadgeCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                         {lang === 'id' ? 'Ketentuan Terpenuhi' : 'Requirements Met'}
                       </span>
@@ -1490,8 +1454,8 @@ export default function SettingsPage() {
                     {/* Kolom Isian Password Baru */}
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Password Baru' : 'New Password'}</label>
-                        <span className="text-[10px] font-mono text-primary font-semibold">{lang === 'id' ? 'Min. 8 Karakter' : 'Min. 8 Chars'}</span>
+                        <label className="text-xs font-medium text-on-surface-variant">{lang === 'id' ? 'Password Baru' : 'New Password'}</label>
+                        <span className="text-[11px] text-primary font-medium">{lang === 'id' ? 'Min. 8 karakter' : 'Min. 8 chars'}</span>
                       </div>
                       <div className="relative flex items-center">
                         <input
@@ -1520,10 +1484,10 @@ export default function SettingsPage() {
                     {/* Kolom Isian Konfirmasi Password */}
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-mono text-on-surface-variant">{lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}</label>
+                        <label className="text-xs font-medium text-on-surface-variant">{lang === 'id' ? 'Konfirmasi Password' : 'Confirm Password'}</label>
                         {/* Indikator status kecocokan kata sandi */}
                         {settings.konfirmasiPassword && (
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${pwdMatch ? 'text-eco-success' : 'spct-tone-rose'}`}>
                             {pwdMatch ? (
                               <Check className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
                             ) : (
@@ -1560,11 +1524,11 @@ export default function SettingsPage() {
 
                   {/* Kotak Daftar Ketentuan Keamanan Kata Sandi Dinamis */}
                   <div className="p-3 rounded-lg bg-surface-container-lowest border border-surface-variant flex flex-col gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold flex items-center gap-1.5">
+                    <span className="text-[11px] uppercase tracking-wider text-text-muted font-semibold flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.9} aria-hidden="true" />
                       {lang === 'id' ? 'Ketentuan Kata Sandi' : 'Password Requirements'}
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                       {/* Syarat 1: Minimal 8 karakter */}
                       <span className={`flex items-center gap-1.5 transition-colors ${pwdLengthValid ? 'text-eco-success' : 'text-text-muted'}`}>
                         {pwdLengthValid ? (
@@ -1609,8 +1573,8 @@ export default function SettingsPage() {
 
                 {/* Sakelar Checkbox Audio Alarm Anomali */}
                 <div className="p-4 rounded-xl bg-surface-container border border-surface-variant space-y-3">
-                  <p className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider">
-                    {lang === 'id' ? 'Preferensi Audio Alarm:' : 'Audio Alert Settings:'}
+                  <p className="text-xs font-semibold text-on-surface uppercase tracking-wider">
+                    {lang === 'id' ? 'Preferensi Audio Alarm' : 'Audio Alert Settings'}
                   </p>
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
@@ -1619,7 +1583,7 @@ export default function SettingsPage() {
                       onChange={(e) => handleInputChange('audioAlarmAnomali', e.target.checked)}
                       className="w-4 h-4 accent-primary rounded"
                     />
-                    <span className="text-xs font-mono text-on-surface">
+                    <span className="text-xs text-on-surface">
                       {lang === 'id'
                         ? 'Bunyikan alarm audio di Dashboard saat terjadi anomali CRITICAL'
                         : 'Play an audio alert on the Dashboard when a CRITICAL anomaly occurs'}
