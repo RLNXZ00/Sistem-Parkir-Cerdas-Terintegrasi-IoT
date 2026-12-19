@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor &amp; Uji Mandiri Seluruh Komponen IoT (ESP32)</title>
+  <style>
+    /* =========================================================================
+       GAYA ANTARMUKA MANDIRI — TANPA DEPENDENSI EKSTERNAL (OFFLINE READY)
+       ========================================================================= */
+    :root {
+      --bg: #0b1118;
+      --surface: #121a24;
+      --surface-2: #182230;
+      --border: #263447;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 18px;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header dan bilah koneksi ESP32 */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .conn-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--blue);
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    button:hover { background: #213044; border-color: #3a4f6b; }
+    button:active { opacity: 0.85; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-green { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
+    .btn-green:hover { background: rgba(16, 185, 129, 0.28); }
+
+    .btn-yellow { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+    .btn-yellow:hover { background: rgba(245, 158, 11, 0.28); }
+
+    .btn-red { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+    .btn-red:hover { background: rgba(239, 68, 68, 0.28); }
+
+    .btn-blue { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+    .btn-blue:hover { background: rgba(56, 189, 248, 0.28); }
+
+    .btn-sm { padding: 5px 8px; font-size: 11px; }
+
+    /* Bar status koneksi & master test */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    .status-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .pill.online { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
+    .pill.offline { color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+    .pill.warn { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .master-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Seksi panel kartu */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .section-head h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-head .sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .pin-tag {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Komponen Ultrasonik */
+    .us-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Komponen LED MKH */
+    .led-lamps {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+    }
+
+    .lamp-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .lamp {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid #334155;
+      background: #1e293b;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    .lamp.merah.on  { background: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.75); border-color: #fca5a5; }
+    .lamp.kuning.on { background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.75); border-color: #fcd34d; }
+    .lamp.hijau.on  { background: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.75); border-color: #6ee7b7; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    /* Komponen Servo & Button */
+    .servo-angle {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .servo-angle .deg {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .btn-status-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 11px;
+    }
+
+    .btn-status-box.pressed {
+      border-color: rgba(16, 185, 129, 0.6);
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+    }
+
+    /* Komponen OLED */
+    .oled-screen {
+      background: #020617;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 74px;
+      color: #e0f2fe;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .oled-screen.failed {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .oled-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    .oled-form input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    /* Log Diagnostik */
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      height: 150px;
+      overflow-y: auto;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line { color: var(--muted); }
+    .log-line b { color: var(--text); }
+    .log-line.ok { color: #34d399; }
+    .log-line.err { color: #f87171; }
+    .log-line.info { color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 1. HEADER & KONFIGURASI ALAMAT IP ESP32 -->
+    <div class="topbar">
+      <div class="brand">
+        <h1>Monitor &amp; Uji Mandiri Komponen IoT ESP32</h1>
+        <p>Website HTML mandiri (di luar sistem SPCT IoT) — terhubung langsung ke HTTP Server ESP32</p>
+      </div>
+      <div class="conn-controls">
+        <label for="espIp" class="mono" style="font-size:12px;color:var(--muted);">IP ESP32:</label>
+        <input id="espIp" type="text" class="mono" style="width:170px;" placeholder="192.168.100.25" />
+        <button type="button" class="btn-sm" onclick="setIpPreset('192.168.4.1')" title="Gunakan IP default jika ESP32 masuk mode Hotspot AP">Mode AP (192.168.4.1)</button>
+        <select id="pollMs" onchange="ubahIntervalPolling()">
+          <option value="400">Polling 400 ms</option>
+          <option value="800" selected>Polling 800 ms</option>
+          <option value="1500">Polling 1500 ms</option>
+        </select>
+        <button id="btnToggleConn" type="button" class="btn-blue" onclick="togglePolling()">Hubungkan</button>
+      </div>
+    </div>
+
+    <!-- 2. STATUS KONEKSI & TOMBOL MASTER UJI SEMUA KOMPONEN -->
+    <div class="status-strip">
+      <div class="status-info">
+        <span id="connPill" class="pill offline"><span class="dot"></span><span id="connLabel">TERPUTUS</span></span>
+        <span>Wi-Fi: <b id="metaWifi" class="mono">-</b></span>
+        <span>RSSI: <b id="metaRssi" class="mono">-</b></span>
+        <span>Uptime: <b id="metaUptime" class="mono">-</b></span>
+        <span>Latensi: <b id="metaLatency" class="mono">-</b></span>
+        <span id="autoBadge" class="pill warn" style="display:none;">AUTO-TEST AKTIF</span>
+      </div>
+      <div class="master-actions">
+        <button type="button" class="btn-green" onclick="kirimSelfTest('all_on')">Nyalakan Semua Komponen (ALL ON)</button>
+        <button type="button" class="btn-red" onclick="kirimSelfTest('all_off')">Matikan / Reset Semua (ALL OFF)</button>
+        <button type="button" class="btn-yellow" onclick="kirimSelfTest('cycle')">Auto-Test Siklus</button>
+        <button type="button" onclick="kirimSelfTest('stop')">Stop Auto-Test</button>
+      </div>
+    </div>
+
+    <!-- 3. PANEL 1: 4 SENSOR ULTRASONIK HC-SR04 -->
+    <div class="section">
+      <div class="section-head">
+        <div>
+          <h2>1. Sensor Ultrasonik HC-SR04 (4 Unit)</h2>
+          <div class="sub">Pembacaan jarak pantulan objek real-time (skala bar 0–30 cm)</div>
+        </div>
+        <span class="sub mono">TRIG: {5, 19, 26, 33} | ECHO: {18, 21, 34, 35}</span>
+      </div>
+      <div id="gridUltrasonik" class="grid-4"></div>
+    </div>
+
+    <!-- 4. PANEL 2: 12 LED MKH (2x SN74HC595N) -->
+    <div class="section">
+      <div class="section-head">
+        <div>
+          <h2>2. Indikator 12 LED MKH (2x Shift Register SN74HC595N)</h2>
+          <div class="sub">Uji nyala per slot maupun seluruh 12 LED secara serentak</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+          <span class="pin-tag mono">Bitmask: <b id="shiftMaskText">0b000000000000</b></span>
+          <button type="button" class="btn-sm" onclick="kirimLed('all','OFF')">Semua OFF</button>
+          <button type="button" class="btn-sm btn-red" onclick="kirimLed('all','MERAH')">Semua Merah</button>
+          <button type="button" class="btn-sm btn-yellow" onclick="kirimLed('all','KUNING')">Semua Kuning</button>
+          <button type="button" class="btn-sm btn-green" onclick="kirimLed('all','HIJAU')">Semua Hijau</button>
+          <button type="button" class="btn-sm btn-red" onclick="kirimLed('all','MERAH_KEDIP')">Semua Kedip</button>
+          <button type="button" class="btn-sm btn-blue" onclick="kirimLed('all','ALL_HIGH')">12 LED ON</button>
+        </div>
+      </div>
+      <div id="gridLed" class="grid-4"></div>
+    </div>
+
+    <!-- 5. PANEL 3: 4 MOTOR SERVO GERBANG & 4 PUSH BUTTON -->
+    <div class="section">
+      <div class="section-head">
+        <div>
+          <h2>3. Motor Servo Gerbang (4 Unit) &amp; Push Button Fisik (4 Unit)</h2>
+          <div class="sub">Uji buka/tutup sudut kalibrasi, sudut manual 0–180°, serta pantau tekanan tombol fisik</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn-sm btn-green" onclick="kirimServo('all','buka')">Buka Semua Servo</button>
+          <button type="button" class="btn-sm btn-red" onclick="kirimServo('all','tutup')">Tutup Semua Servo</button>
+          <button type="button" class="btn-sm" onclick="resetCounterTombol()">Reset Counter Tombol</button>
+        </div>
+      </div>
+      <div id="gridGerbang" class="grid-4"></div>
+    </div>
+
+    <!-- 6. PANEL 4: 4 LAYAR OLED SSD1306 (TCA9548A MUX) -->
+    <div class="section">
+      <div class="section-head">
+        <div>
+          <h2>4. Layar OLED SSD1306 (4 Unit via Multiplexer TCA9548A 0x70)</h2>
+          <div class="sub">Cek status inisialisasi I2C tiap kanal (0–3), pola uji piksel, dan kirim teks kustom</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn-sm btn-blue" onclick="kirimOledAksi('all','pattern')">Pola Uji Semua OLED</button>
+          <button type="button" class="btn-sm" onclick="kirimOledAksi('all','default')">Reset Default Semua OLED</button>
+        </div>
+      </div>
+      <div id="gridOled" class="grid-4"></div>
+      <form class="oled-form" onsubmit="kirimTeksOled(event)">
+        <select id="oledTarget">
+          <option value="all">Semua OLED (1–4)</option>
+          <option value="1">OLED 1 (Kanal 0)</option>
+          <option value="2">OLED 2 (Kanal 1)</option>
+          <option value="3">OLED 3 (Kanal 2)</option>
+          <option value="4">OLED 4 (Kanal 3)</option>
+        </select>
+        <input id="oledL1" type="text" maxlength="16" placeholder="Baris 1 (mis. UJI OK)" value="TEST OLED" />
+        <input id="oledL2" type="text" maxlength="20" placeholder="Baris 2 (mis. SPCT IOT)" value="KOMPONEN NORMAL" />
+        <input id="oledL3" type="text" maxlength="20" placeholder="Baris 3 (mis. I2C MUX OK)" value="TCA9548A OK" />
+        <button type="submit" class="btn-green">Kirim Teks ke OLED</button>
+      </form>
+    </div>
+
+    <!-- 7. PANEL 5: LOG DIAGNOSTIK REAL-TIME -->
+    <div class="section">
+      <div class="section-head">
+        <div>
+          <h2>5. Log Diagnostik &amp; Aktivitas Pengujian</h2>
+          <div class="sub">Mencatat perintah kontrol, respons ESP32, serta penekanan push button fisik</div>
+        </div>
+        <button type="button" class="btn-sm" onclick="bersihkanLog()">Bersihkan Log</button>
+      </div>
+      <div id="logBox" class="log-box mono"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE APLIKASI MONITOR HTML MANDIRI
+    // =========================================================================
+    let timerPolling = null;          // Handle interval polling status ke ESP32
+    let sedangPolling = false;        // Penanda siklus polling sedang aktif
+    let sedangFetch = false;          // Cegah penumpukan request jika jaringan lambat
+    let prevBtnCounts = [0, 0, 0, 0]; // Simpan counter tombol terakhir untuk deteksi klik baru
+    let kartuSudahDibuat = false;     // Render DOM dasar sekali, lalu update nilai in-place
+
+    // Muat IP tersimpan terakhir dari localStorage browser
+    const inputIp = document.getElementById('espIp');
+    inputIp.value = localStorage.getItem('esp32_uji_ip') || '192.168.100.17';
+
+    // Kembalikan base URL HTTP ESP32 yang bersih tanpa garis miring di akhir
+    function getBaseUrl() {
+      let raw = inputIp.value.trim();
+      if (!raw) return '';
+      if (!/^https?:\/\//i.test(raw)) raw = 'http://' + raw;
+      raw = raw.replace(/\/+$/, '');
+      localStorage.setItem('esp32_uji_ip', inputIp.value.trim());
+      return raw;
+    }
+
+    // Isi alamat IP preset (misalnya 192.168.4.1 untuk mode AP cadangan)
+    function setIpPreset(ip) {
+      inputIp.value = ip;
+      localStorage.setItem('esp32_uji_ip', ip);
+      tambahLog('Alamat IP diubah ke ' + ip, 'info');
+      if (sedangPolling) ambilStatus();
+    }
+
+    // Tambahkan baris baru ke kotak log diagnostik dengan cap waktu lokal
+    function tambahLog(pesan, tipe = '') {
+      const box = document.getElementById('logBox');
+      const now = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      const div = document.createElement('div');
+      div.className = 'log-line ' + tipe;
+      div.innerHTML = '<b>[' + now + ']</b> ' + escapeHtml(pesan);
+      box.prepend(div);
+      while (box.children.length > 60) box.removeChild(box.lastChild);
+    }
+
+    function bersihkanLog() {
+      document.getElementById('logBox').innerHTML = '';
+    }
+
+    function escapeHtml(teks) {
+      return String(teks)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Format detik uptime menjadi format 00j 00m 00d
+    function formatUptime(detik) {
+      const j = Math.floor(detik / 3600);
+      const m = Math.floor((detik % 3600) / 60);
+      const d = detik % 60;
+      return (j > 0 ? j + 'j ' : '') + String(m).padStart(2, '0') + 'm ' + String(d).padStart(2, '0') + 'd';
+    }
+
+    // =========================================================================
+    // PEMBUATAN KERANGKA KARTU KOMPONEN (4x US, 4x LED, 4x SERVO+BTN, 4x OLED)
+    // =========================================================================
+    function bangunKerangkaKartu() {
+      if (kartuSudahDibuat) return;
+      kartuSudahDibuat = true;
+
+      // 1. Kartu 4 Sensor Ultrasonik
+      const gridUs = document.getElementById('gridUltrasonik');
+      gridUs.innerHTML = [1, 2, 3, 4].map(i => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-title">Ultrasonik #${i}</span>
+            <span id="us-pin-${i}" class="pin-tag mono">T:- E:-</span>
+          </div>
+          <div class="us-val mono"><span id="us-cm-${i}">--</span> <span style="font-size:13px;color:var(--muted);">cm</span></div>
+          <div class="bar-track"><div id="us-bar-${i}" class="bar-fill"></div></div>
+          <div class="meta-row mono">
+            <span>Status: <b id="us-st-${i}">WAIT</b></span>
+            <span>Pulsa: <b id="us-dur-${i}">0</b> us</span>
+          </div>
+        </div>
+      `).join('');
+
+      // 2. Kartu 12 LED MKH (4 Slot x 3 LED)
+      const gridLed = document.getElementById('gridLed');
+      gridLed.innerHTML = [1, 2, 3, 4].map(i => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-title">Slot ${i} (LED #${i})</span>
+            <span id="led-mode-${i}" class="pin-tag mono">OFF</span>
+          </div>
+          <div class="led-lamps">
+            <div class="lamp-item"><div id="lamp-m-${i}" class="lamp merah"></div><span>Merah</span></div>
+            <div class="lamp-item"><div id="lamp-k-${i}" class="lamp kuning"></div><span>Kuning</span></div>
+            <div class="lamp-item"><div id="lamp-h-${i}" class="lamp hijau"></div><span>Hijau</span></div>
+          </div>
+          <div class="btn-grid">
+            <button type="button" class="btn-sm" onclick="kirimLed(${i},'OFF')">OFF</button>
+            <button type="button" class="btn-sm btn-red" onclick="kirimLed(${i},'MERAH')">Merah</button>
+            <button type="button" class="btn-sm btn-yellow" onclick="kirimLed(${i},'KUNING')">Kuning</button>
+            <button type="button" class="btn-sm btn-green" onclick="kirimLed(${i},'HIJAU')">Hijau</button>
+            <button type="button" class="btn-sm btn-red" onclick="kirimLed(${i},'MERAH_KEDIP')">Kedip</button>
+            <button type="button" class="btn-sm btn-blue" onclick="kirimLed(${i},'ALL_HIGH')">All ON</button>
+          </div>
+        </div>
+      `).join('');
+
+      // 3. Kartu 4 Motor Servo Gerbang + 4 Push Button
+      const gridGerbang = document.getElementById('gridGerbang');
+      gridGerbang.innerHTML = [1, 2, 3, 4].map(i => `
+        <div class="card">
+          <div class="card-top">
+            <span id="gate-nama-${i}" class="card-title">Gate #${i}</span>
+            <span id="gate-pin-${i}" class="pin-tag mono">SRV:- BTN:-</span>
+          </div>
+          <div class="servo-angle">
+            <span class="deg mono"><span id="srv-deg-${i}">--</span>&deg;</span>
+            <span id="srv-state-${i}" class="pill">TERTUTUP</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm btn-green" style="flex:1;" onclick="kirimServo(${i},'buka')">Buka</button>
+            <button type="button" class="btn-sm btn-red" style="flex:1;" onclick="kirimServo(${i},'tutup')">Tutup</button>
+          </div>
+          <div class="slider-row">
+            <span class="mono" style="font-size:10px;color:var(--muted);">0&deg;</span>
+            <input id="srv-slider-${i}" type="range" min="0" max="180" value="90" onchange="kirimServoSudut(${i}, this.value)" />
+            <span class="mono" style="font-size:10px;color:var(--muted);">180&deg;</span>
+          </div>
+          <div id="btn-box-${i}" class="btn-status-box mono">
+            <span>Tombol: <b id="btn-st-${i}">LEPAS</b></span>
+            <span>Klik: <b id="btn-cnt-${i}">0</b>x</span>
+          </div>
+        </div>
+      `).join('');
+
+      // 4. Kartu 4 Layar OLED SSD1306
+      const gridOled = document.getElementById('gridOled');
+      gridOled.innerHTML = [1, 2, 3, 4].map(i => `
+        <div class="card">
+          <div class="card-top">
+            <span id="oled-nama-${i}" class="card-title">OLED #${i} (MUX ${i - 1})</span>
+            <span id="oled-st-${i}" class="pill">WAIT</span>
+          </div>
+          <div id="oled-box-${i}" class="oled-screen mono">
+            <div id="oled-p1-${i}" style="font-weight:700;font-size:13px;">--</div>
+            <div id="oled-p2-${i}">--</div>
+            <div id="oled-p3-${i}" style="color:var(--muted);">--</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm btn-blue" style="flex:1;" onclick="kirimOledAksi(${i},'pattern')">Pola Uji</button>
+            <button type="button" class="btn-sm" style="flex:1;" onclick="kirimOledAksi(${i},'default')">Default</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // PERBARUI TAMPILAN DARI PAYLOAD JSON /api/status ESP32
+    // =========================================================================
+    function renderStatus(data, latencyMs) {
+      // Status bar atas
+      const pill = document.getElementById('connPill');
+      pill.className = 'pill online';
+      document.getElementById('connLabel').textContent = 'TERHUBUNG';
+      document.getElementById('metaWifi').textContent = (data.modeWifi || '-') + ' (' + (data.ssid || '-') + ')';
+      document.getElementById('metaRssi').textContent = data.modeWifi === 'AP' ? 'AP Lokal' : (data.rssi + ' dBm');
+      document.getElementById('metaUptime').textContent = formatUptime(data.uptimeSec || 0);
+      document.getElementById('metaLatency').textContent = latencyMs + ' ms';
+      document.getElementById('autoBadge').style.display = data.autoTest ? 'inline-flex' : 'none';
+
+      // Bitmask 12-bit SN74HC595N
+      const maskNum = Number(data.shiftMask || 0);
+      document.getElementById('shiftMaskText').textContent = '0b' + maskNum.toString(2).padStart(12, '0');
+
+      // 1. Update 4 Ultrasonik
+      (data.ultrasonik || []).forEach(u => {
+        const i = u.id;
+        document.getElementById('us-pin-' + i).textContent = 'T:' + u.trig + ' E:' + u.echo;
+        const valid = u.status === 'OK' && u.jarakCm >= 0;
+        document.getElementById('us-cm-' + i).textContent = valid ? Number(u.jarakCm).toFixed(1) : '--';
+        document.getElementById('us-st-' + i).textContent = u.status;
+        document.getElementById('us-dur-' + i).textContent = u.durasiUs;
+
+        const bar = document.getElementById('us-bar-' + i);
+        const pct = valid ? Math.min(100, Math.max(2, (u.jarakCm / 30) * 100)) : 0;
+        bar.style.width = pct + '%';
+        bar.style.background = !valid ? '#64748b' : (u.jarakCm <= 6.5 ? '#10b981' : '#38bdf8');
+      });
+
+      // 2. Update 12 LED MKH
+      (data.leds || []).forEach(l => {
+        const i = l.slot;
+        document.getElementById('led-mode-' + i).textContent = l.mode;
+        document.getElementById('lamp-m-' + i).classList.toggle('on', Boolean(l.merahOn));
+        document.getElementById('lamp-k-' + i).classList.toggle('on', Boolean(l.kuningOn));
+        document.getElementById('lamp-h-' + i).classList.toggle('on', Boolean(l.hijauOn));
+      });
+
+      // 3. Update 4 Servo & 4 Push Button
+      (data.gerbang || []).forEach((g, idx) => {
+        const i = g.gate;
+        document.getElementById('gate-nama-' + i).textContent = g.nama;
+        document.getElementById('gate-pin-' + i).textContent = 'SRV:' + g.pinServo + ' BTN:' + g.pinBtn;
+        document.getElementById('srv-deg-' + i).textContent = g.sudutSekarang;
+
+        const st = document.getElementById('srv-state-' + i);
+        st.textContent = g.terbuka ? 'TERBUKA' : 'TERTUTUP';
+        st.className = 'pill ' + (g.terbuka ? 'online' : '');
+
+        const slider = document.getElementById('srv-slider-' + i);
+        if (document.activeElement !== slider) slider.value = g.sudutTarget;
+
+        const btnBox = document.getElementById('btn-box-' + i);
+        btnBox.classList.toggle('pressed', Boolean(g.btnDitekan));
+        document.getElementById('btn-st-' + i).textContent = g.btnDitekan ? 'DITEKAN!' : 'LEPAS';
+        document.getElementById('btn-cnt-' + i).textContent = g.btnCount;
+
+        // Catat log otomatis jika jumlah penekanan tombol fisik bertambah
+        if (g.btnCount > prevBtnCounts[idx]) {
+          tambahLog('Push Button fisik ' + g.nama + ' (GPIO ' + g.pinBtn + ') ditekan! Total: ' + g.btnCount + 'x', 'ok');
+        }
+        prevBtnCounts[idx] = g.btnCount;
+      });
+
+      // 4. Update 4 OLED SSD1306
+      (data.oleds || []).forEach(o => {
+        const i = o.kanal + 1;
+        const st = document.getElementById('oled-st-' + i);
+        st.textContent = o.siap ? ('SIAP • ' + o.mode) : 'GAGAL I2C';
+        st.className = 'pill ' + (o.siap ? 'online' : 'offline');
+
+        const box = document.getElementById('oled-box-' + i);
+        box.classList.toggle('failed', !o.siap);
+
+        if (!o.siap) {
+          document.getElementById('oled-p1-' + i).textContent = 'TIDAK TERDETEKSI';
+          document.getElementById('oled-p2-' + i).textContent = 'Cek kabel SDA/SCL';
+          document.getElementById('oled-p3-' + i).textContent = 'TCA9548A Kanal ' + o.kanal;
+        } else if (o.mode === 'PATTERN') {
+          document.getElementById('oled-p1-' + i).textContent = '[ POLA UJI PIKSEL ]';
+          document.getElementById('oled-p2-' + i).textContent = 'OLED #' + i + ' TEST OK';
+          document.getElementById('oled-p3-' + i).textContent = data.ip;
+        } else if (o.mode === 'CUSTOM') {
+          document.getElementById('oled-p1-' + i).textContent = o.line1 || '(kosong)';
+          document.getElementById('oled-p2-' + i).textContent = o.line2 || '';
+          document.getElementById('oled-p3-' + i).textContent = o.line3 || '';
+        } else {
+          const g = (data.gerbang || [])[o.kanal];
+          const l = (data.leds || [])[o.kanal];
+          document.getElementById('oled-p1-' + i).textContent = g && g.terbuka ? 'TERBUKA' : 'TERTUTUP';
+          document.getElementById('oled-p2-' + i).textContent = 'Servo: ' + (g ? g.sudutTarget : 0) + 'd | LED: ' + (l ? l.mode : 'OFF');
+          document.getElementById('oled-p3-' + i).textContent = 'IP: ' + data.ip;
+        }
+      });
+    }
+
+    // Tandai tampilan terputus jika fetch ke ESP32 gagal
+    function setStatusOffline(pesanErr) {
+      const pill = document.getElementById('connPill');
+      pill.className = 'pill offline';
+      document.getElementById('connLabel').textContent = 'TERPUTUS';
+      document.getElementById('metaLatency').textContent = '--';
+      if (pesanErr) tambahLog('Gagal menghubungi ESP32: ' + pesanErr, 'err');
+    }
+
+    // =========================================================================
+    // KOMUNIKASI HTTP REST API LANGSUNG KE ESP32
+    // =========================================================================
+    async function ambilStatus() {
+      if (sedangFetch) return;
+      const base = getBaseUrl();
+      if (!base) return;
+      sedangFetch = true;
+      const t0 = performance.now();
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2200);
+        const res = await fetch(base + '/api/status', { signal: controller.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const latency = Math.round(performance.now() - t0);
+        renderStatus(data, latency);
+      } catch (err) {
+        setStatusOffline();
+      } finally {
+        sedangFetch = false;
+      }
+    }
+
+    async function kirimPerintah(path, labelLog) {
+      const base = getBaseUrl();
+      if (!base) {
+        tambahLog('Masukkan alamat IP ESP32 terlebih dahulu.', 'err');
+        return;
+      }
+      try {
+        const res = await fetch(base + path);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        tambahLog('Perintah terkirim: ' + labelLog, 'ok');
+        await ambilStatus();
+      } catch (err) {
+        setStatusOffline(err.message);
+      }
+    }
+
+    function kirimLed(slot, mode) {
+      kirimPerintah('/api/led?slot=' + encodeURIComponent(slot) + '&mode=' + encodeURIComponent(mode),
+        'LED slot=' + slot + ' -> ' + mode);
+    }
+
+    function kirimServo(gate, aksi) {
+      kirimPerintah('/api/servo?gate=' + encodeURIComponent(gate) + '&aksi=' + encodeURIComponent(aksi),
+        'Servo gate=' + gate + ' -> ' + aksi.toUpperCase());
+    }
+
+    function kirimServoSudut(gate, sudut) {
+      kirimPerintah('/api/servo?gate=' + encodeURIComponent(gate) + '&sudut=' + encodeURIComponent(sudut),
+        'Servo gate=' + gate + ' -> sudut ' + sudut + '°');
+    }
+
+    function kirimOledAksi(gate, aksi) {
+      kirimPerintah('/api/oled?gate=' + encodeURIComponent(gate) + '&aksi=' + encodeURIComponent(aksi),
+        'OLED gate=' + gate + ' -> mode ' + aksi.toUpperCase());
+    }
+
+    function kirimTeksOled(ev) {
+      ev.preventDefault();
+      const gate = document.getElementById('oledTarget').value;
+      const l1 = document.getElementById('oledL1').value.trim();
+      const l2 = document.getElementById('oledL2').value.trim();
+      const l3 = document.getElementById('oledL3').value.trim();
+      const qs = 'gate=' + encodeURIComponent(gate)
+        + '&l1=' + encodeURIComponent(l1)
+        + '&l2=' + encodeURIComponent(l2)
+        + '&l3=' + encodeURIComponent(l3);
+      kirimPerintah('/api/oled?' + qs, 'Kirim teks OLED (' + gate + '): "' + l1 + '"');
+    }
+
+    function kirimSelfTest(aksi) {
+      kirimPerintah('/api/selftest?aksi=' + encodeURIComponent(aksi), 'Master Test -> ' + aksi.toUpperCase());
+    }
+
+    function resetCounterTombol() {
+      prevBtnCounts = [0, 0, 0, 0];
+      kirimPerintah('/api/reset-btn', 'Reset counter 4 push button');
+    }
+
+    // Kontrol mulai / hentikan polling otomatis
+    function mulaiPolling() {
+      const ms = Number(document.getElementById('pollMs').value) || 800;
+      if (timerPolling) clearInterval(timerPolling);
+      sedangPolling = true;
+      document.getElementById('btnToggleConn').textContent = 'Putuskan';
+      document.getElementById('btnToggleConn').className = 'btn-red';
+      tambahLog('Memulai monitoring ke ' + getBaseUrl() + ' tiap ' + ms + ' ms...', 'info');
+      ambilStatus();
+      timerPolling = setInterval(ambilStatus, ms);
+    }
+
+    function hentikanPolling() {
+      if (timerPolling) clearInterval(timerPolling);
+      timerPolling = null;
+      sedangPolling = false;
+      document.getElementById('btnToggleConn').textContent = 'Hubungkan';
+      document.getElementById('btnToggleConn').className = 'btn-blue';
+      setStatusOffline();
+      tambahLog('Monitoring dihentikan.', 'info');
+    }
+
+    function togglePolling() {
+      if (sedangPolling) hentikanPolling();
+      else mulaiPolling();
+    }
+
+    function ubahIntervalPolling() {
+      if (sedangPolling) mulaiPolling();
+    }
+
+    // Inisialisasi halaman saat selesai dimuat
+    bangunKerangkaKartu();
+    tambahLog('Siap. Masukkan IP ESP32 (lihat Serial Monitor atau layar OLED), lalu klik Hubungkan.', 'info');
+  </script>
+</body>
+</html>
