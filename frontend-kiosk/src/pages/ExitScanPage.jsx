@@ -299,7 +299,11 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           ? String(data.scanningJenis).toUpperCase()
           : (data?.scanningGate === 4 ? 'MOTOR' : (data?.scanningGate === 3 ? 'MOBIL' : ''));
 
-        if (data?.scanning && (!scanJenis || scanJenis === jenis.toUpperCase())) {
+        if (data?.scanning) {
+          if (scanJenis && scanJenis !== jenis.toUpperCase()) {
+            navigate(scanJenis === 'MOTOR' ? '/exit/motor' : '/exit', { replace: true });
+            return;
+          }
           iotExitScanningRef.current = true;
           setErrorMsg(null);
           setScanStatusText('MEMINDAI KAMERA...');
@@ -339,9 +343,9 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           ? String(data.jenisKendaraan).toUpperCase()
           : (data.gate === 4 ? 'MOTOR' : (data.gate === 3 ? 'MOBIL' : ''));
 
-        // Abaikan sesi keluar apabila bukan untuk jenis gerbang Kiosk yang sedang aktif
+        // Jika sesi keluar berasal dari gerbang kategori lain (misal tombol fisik Motor saat di halaman Mobil), alihkan otomatis
         if (exitJenis && exitJenis !== jenis.toUpperCase()) {
-          setPendingExit(null);
+          navigate(exitJenis === 'MOTOR' ? '/exit/motor' : '/exit', { replace: true });
           return;
         }
 
@@ -376,16 +380,16 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       }
     };
 
-    // Jalankan pemeriksaan awal lalu jadwalkan polling cepat tiap 500 ms agar freeze kamera bereaksi instan
+    // Jalankan pemeriksaan awal lalu jadwalkan polling cepat tiap 250 ms agar freeze kamera & panel bayar bereaksi instan
     pollPendingExit();
-    const intervalId = setInterval(pollPendingExit, 500);
+    const intervalId = setInterval(pollPendingExit, 250);
 
     // Membersihkan interval saat komponen unmount atau dependensi berubah
     return () => {
       isMounted = false;
       clearInterval(intervalId);
     };
-  }, [isIotDiorama, jenis]);
+  }, [isIotDiorama, jenis, navigate]);
 
   // Deklarasi fungsi asinkron handleConfirmIotPayment untuk mengirim konfirmasi pembayaran Card Reader / QRIS ke backend
   const handleConfirmIotPayment = async () => {

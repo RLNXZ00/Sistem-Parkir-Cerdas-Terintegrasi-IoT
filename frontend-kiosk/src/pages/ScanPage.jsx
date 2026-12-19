@@ -122,16 +122,15 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           ? String(entry.jenisKendaraan).toUpperCase()
           : (entry.gate === 2 ? 'MOTOR' : (entry.gate === 1 ? 'MOBIL' : ''));
 
-        // Abaikan event apabila bukan ditujukan untuk jenis gerbang Kiosk yang sedang dibuka
-        if (eventJenis && eventJenis !== jenis.toUpperCase()) {
-          return;
-        }
-
         // Simpan eventId baru sebagai telah diproses agar tidak memicu reaksi berulang
         lastHandledEventIdRef.current = currentEventId;
 
-        // Jika tombol fisik baru saja ditekan (status SCANNING), langsung bekukan frame kamera & tampilkan status memindai
+        // Jika tombol fisik gerbang kategori lain ditekan saat sedang memindai, alihkan Kiosk otomatis ke Mobil/Motor terkait
         if (entry.status === 'SCANNING') {
+          if (eventJenis && eventJenis !== jenis.toUpperCase()) {
+            navigate(eventJenis === 'MOTOR' ? '/motor' : '/', { replace: true });
+            return;
+          }
           iotScanningRef.current = true;
           setErrorMsg(null);
           setScanStatusText('MEMINDAI KAMERA...');
@@ -139,17 +138,18 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Jika status alokasi tombol fisik SUKSES, arahkan otomatis ke halaman alokasi slot rute A*
+        // Jika status alokasi tombol fisik SUKSES, arahkan otomatis ke halaman alokasi slot rute A* sesuai jenis kendaraan
         if (entry.status === 'SUKSES' && entry.slotDialokasikan) {
+          const jenisTarget = eventJenis || jenis;
           iotScanningRef.current = false;
           setErrorMsg(null);
           navigate('/allocating', {
             state: {
               platNomor: entry.platNomor || 'DIORAMA',
-              jenisKendaraan: jenis,
+              jenisKendaraan: jenisTarget,
               slotDialokasikan: entry.slotDialokasikan,
               lantaiSlot: entry.lantaiSlot || null,
-              gate: entry.gate || (isMotor ? 2 : 1),
+              gate: entry.gate || (jenisTarget === 'MOTOR' ? 2 : 1),
               slotData: {
                 idSlotDialokasikan: entry.slotDialokasikan,
                 urutan: Array.isArray(entry.jalurRuteGraf) ? entry.jalurRuteGraf : [],
@@ -162,6 +162,9 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
         // Jika status adalah penolakan (BASEMENT_PENUH, KENDARAAN_SUDAH_DI_DALAM, TIMEOUT, atau error lainnya)
         if (entry.status && entry.status !== 'SUKSES') {
+          if (eventJenis && eventJenis !== jenis.toUpperCase()) {
+            return;
+          }
           // Lepaskan freeze kamera agar kembali live dan tampilkan pesan penolakan dari backend
           iotScanningRef.current = false;
           setIsScanning(false);
@@ -179,8 +182,8 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
 
     // Panggil inisialisasi baseline segera saat mode IOT_DIORAMA aktif
     pollLastEntry();
-    // Jadwalkan polling cepat setiap 500 ms agar klik tombol fisik langsung memicu freeze kamera secara instan
-    const intervalId = setInterval(pollLastEntry, 500);
+    // Jadwalkan polling cepat setiap 250 ms agar klik tombol fisik langsung memicu freeze kamera & navigasi instan
+    const intervalId = setInterval(pollLastEntry, 250);
 
     // Membersihkan interval dan menandai unmount saat halaman ditutup atau dependensi berubah
     return () => {
