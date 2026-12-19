@@ -149,6 +149,13 @@ public class DeteksiPlatController
             return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(hasil);
         }
 
+        // Jika scan gerbang masuk dari UI Kiosk berhasil pada mode IOT_DIORAMA, langsung buka palang servo masuk terkait
+        if ("SUKSES".equalsIgnoreCase(status) && "MASUK".equalsIgnoreCase(gerbangFinal)
+            && iotDioramaService != null && hasil.get("data") instanceof HasilDeteksiMasukDto dtoMasuk)
+        {
+            iotDioramaService.bukaPalangMasukSetelahAlokasi(jenis, dtoMasuk.getPlatNomor(), dtoMasuk.getSlotDialokasikan());
+        }
+
         // Pemrosesan berhasil: kembalikan HTTP 200 OK
         return ResponseEntity.ok(hasil);
     }
@@ -214,6 +221,12 @@ public class DeteksiPlatController
         {
             // Kembalikan status HTTP 409 Conflict
             return ResponseEntity.status(HttpStatus.CONFLICT).body(hasil);
+        }
+
+        // Jika kendaraan berhasil masuk melalui endpoint /masuk saat mode IOT_DIORAMA, langsung buka palang servo masuk
+        if ("SUKSES".equalsIgnoreCase(hasil.getStatus()) && iotDioramaService != null)
+        {
+            iotDioramaService.bukaPalangMasukSetelahAlokasi(jenis, hasil.getPlatNomor(), hasil.getSlotDialokasikan());
         }
 
         // Pemrosesan berhasil: kembalikan status HTTP 200 OK dengan membawa data alokasi rute

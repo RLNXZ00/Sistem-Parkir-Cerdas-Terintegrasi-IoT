@@ -1,30 +1,38 @@
 /*
  * =========================================================================
- * FIRMWARE ESP32 DIORAMA 4 SLOT — SISTEM PARKIR CERDAS TERINTEGRASI IOT
+ * FIRMWARE FIKS ESP32 DIORAMA 4 SLOT — ARSITEKTUR PUB/SUB MQTT (SPCT IOT)
  * =========================================================================
- * Peran 1 (Hardware & Edge Controller) — Integrasi Penuh SPCT IoT
+ * Integrasi Penuh Sistem Parkir Cerdas Terintegrasi IoT (SPCT IoT)
  *
- * Seluruh konfigurasi pin, sudut servo, multiplexer OLED TCA9548A,
- * shift register SN74HC595N, dan koneksi Wi-Fi/MQTT dipertahankan 100%
- * dari berkas referensi iot-hardware-integrated/kode iot.txt.
+ * Arsitektur Publish / Subscribe (MQTT):
+ *   1. PUBLISH  -> esp32/parkir/proyek4/event     (Instan, QoS 1)
+ *      - {"event":"BTN_PRESS","gate":1..4}  : Trigger ALPR Kiosk Masuk/Keluar
+ *      - {"event":"ESP_ONLINE","ip":"..."}  : Minta sinkronisasi LED & OLED
+ *   2. PUBLISH  -> esp32/parkir/proyek4/telemetry (Periodik tiap 500 ms)
+ *      - Jarak 4x HC-SR04 (deteksi objek & anomali < 6.0 cm di backend),
+ *        status 4 LED MKH, sudut 4 servo, dan status 4 push button.
+ *   3. SUBSCRIBE <- esp32/parkir/proyek4/cmd      (Perintah dari Spring Boot)
+ *      - Buka/tutup cepat servo gerbang terkait + auto-close 5 detik
+ *      - Update warna LED MKH (OFF / KUNING / HIJAU / MERAH_KEDIP)
+ *      - Update teks 3 baris dinamis pada 4 layar OLED SSD1306
  *
- * Pemetaan 4 Slot Fisik (Mode IOT_DIORAMA):
- *   - Slot 1 (us1, LED 1) -> B1-01 (MOBIL)
- *   - Slot 2 (us2, LED 2) -> B1-02 (MOBIL) [Auto-Full B1-03..B3-16 saat terisi]
- *   - Slot 3 (us3, LED 3) -> M1-01 (MOTOR)
- *   - Slot 4 (us4, LED 4) -> M1-02 (MOTOR) [Auto-Full M1-03..M3-16 saat terisi]
+ * Pemetaan 4 Slot Fisik Terkalibrasi (Mode IOT_DIORAMA):
+ *   - Slot 1 (us1, LED 1) -> M1-02 (MOTOR 2) [Auto-Full M1-03..M3-16]
+ *   - Slot 2 (us2, LED 2) -> M1-01 (MOTOR 1)
+ *   - Slot 3 (us3, LED 3) -> B1-02 (MOBIL 2) [Auto-Full B1-03..B3-16]
+ *   - Slot 4 (us4, LED 4) -> B1-01 (MOBIL 1)
  *
- * Pemetaan 4 Gerbang Fisik (Button + Servo + OLED Kanal 0..3):
- *   - Gate 1 (MASUK 1)  -> PG-IN-MOB  (Masuk Mobil)
- *   - Gate 2 (MASUK 2)  -> PG-IN-MOT  (Masuk Motor)
- *   - Gate 3 (KELUAR 1) -> PG-OUT-MOB (Keluar Mobil)
- *   - Gate 4 (KELUAR 2) -> PG-OUT-MOT (Keluar Motor)
+ * Pemetaan 4 Gerbang Fisik (Push Button + Servo + OLED Kanal 0..3):
+ *   - Gate 1 -> PG-IN-MOB  (Masuk Mobil)  : BTN GPIO 2,  SERVO GPIO 25, OLED Ch 0
+ *   - Gate 2 -> PG-IN-MOT  (Masuk Motor)  : BTN GPIO 16, SERVO GPIO 13, OLED Ch 1
+ *   - Gate 3 -> PG-OUT-MOB (Keluar Mobil) : BTN GPIO 32, SERVO GPIO 27, OLED Ch 2
+ *   - Gate 4 -> PG-OUT-MOT (Keluar Motor) : BTN GPIO 4,  SERVO GPIO 14, OLED Ch 3
  *
- * Konvensi LED MKH:
- *   - OFF         : Slot KOSONG (belum dipesan & belum ada kendaraan)
- *   - KUNING      : Slot DIPESAN (menunggu kendaraan tiba di ultrasonik)
- *   - HIJAU       : Slot TERISI valid (kendaraan tiba pada slot yang dipesan)
- *   - MERAH_KEDIP : ANOMALI parkir (penyerobotan slot tanpa alokasi)
+ * Konvensi LED MKH (Selaras Monitoring Slot Aplikasi):
+ *   - OFF         : Slot KOSONG (jarak >= 6 cm, belum dipesan & belum terisi)
+ *   - KUNING      : Slot DIPESAN (alokasi masuk berhasil, menunggu kendaraan tiba)
+ *   - HIJAU       : Slot TERISI valid (kendaraan tiba < 6 cm di slot pesanan)
+ *   - MERAH_KEDIP : ANOMALI parkir (jarak < 6 cm di slot KOSONG / gangguan sensor)
  * =========================================================================
  */
 
@@ -36,12 +44,12 @@
 #include <Adafruit_SSD1306.h>  // Pustaka driver layar OLED SSD1306 128x64
 
 // =========================================================================
-// 1. KONFIGURASI WIFI & BROKER MQTT LOKAL (PERTAHANKAN DARI kode iot.txt)
+// 1. KONFIGURASI WIFI & BROKER MQTT LOKAL (SESUAIKAN DENGAN JARINGAN AKTIF)
 // =========================================================================
-const char* WIFI_SSID   = "Kost Pandawa";        // Nama jaringan Wi-Fi lokal diorama
-const char* WIFI_PASS   = "KostPandawa4";        // Kata sandi jaringan Wi-Fi lokal
+const char* WIFI_SSID   = "Basisdata.USD";       // Nama jaringan Wi-Fi lokal diorama
+const char* WIFI_PASS   = "@basisdata#";         // Kata sandi jaringan Wi-Fi lokal
 
-const char* MQTT_BROKER = "192.168.100.17";      // Alamat IP PC broker Mosquitto lokal
+const char* MQTT_BROKER = "172.23.80.35";        // Alamat IP Wi-Fi PC broker Mosquitto lokal
 const int   MQTT_PORT   = 1883;                  // Port standar protokol MQTT
 const char* BASE_TOPIC  = "esp32/parkir/proyek4"; // Prefix topik dasar MQTT diorama
 
@@ -81,8 +89,9 @@ const int PIN_BTN[4]   = {2, 16, 32, 4};   // Pin tombol INPUT_PULLUP: 2, 16 (RX
 const int SUDUT_TURUN[4] = {180, 180, 0,  0};  // Posisi palang TERTUTUP (mendatar)
 const int SUDUT_NAIK[4]  = {90,  90,  90, 90}; // Posisi palang TERBUKA (ke atas)
 
-const unsigned long INTERVAL_GERAK_SERVO_MS = 15; // Jeda per langkah putaran halus servo (ms)
-const int LANGKAH_DERAJAT = 3;                    // Besar kenaikan/penurunan sudut per langkah (derajat)
+// Gerak servo cepat & responsif (~120 ms untuk 90 derajat, tetap halus bebas lonjakan arus)
+const unsigned long INTERVAL_GERAK_SERVO_MS = 8;  // Jeda per langkah gerak servo (8 ms)
+const int LANGKAH_DERAJAT = 6;                    // Besar kenaikan/penurunan sudut per langkah (6 derajat)
 
 // Label tampilan gerbang untuk ke-4 layar OLED dan log Serial
 const char* NAMA_GERBANG[4] = {
@@ -102,9 +111,11 @@ unsigned long waktuTutupOtomatis[4] = {0, 0, 0, 0};               // Jadwal auto
 bool statusBtn[4]                 = {false, false, false, false}; // Status tombol terkonfirmasi (setelah debounce)
 bool lastRawBtn[4]                = {HIGH, HIGH, HIGH, HIGH};     // Pembacaan mentah tombol pada iterasi sebelumnya
 unsigned long lastDebounceMs[4]   = {0, 0, 0, 0};                 // Timestamp perubahan bacaan tombol terakhir
+unsigned long lastBtnEventMs[4]   = {0, 0, 0, 0};                 // Timestamp pengiriman event BTN_PRESS terakhir (anti double-trigger)
 unsigned long waktuMulaiTekan[4]  = {0, 0, 0, 0};                 // Timestamp saat tombol mulai ditekan (deteksi long-press)
 bool overrideTerkirim[4]          = {false, false, false, false}; // Flag agar long-press darurat hanya terpicu sekali
 const unsigned long DEBOUNCE_DELAY = 50;                          // Waktu debounce tombol (50 ms)
+const unsigned long COOLDOWN_BTN_MQTT_MS = 1500;                  // Jeda minimal antar trigger ALPR per gerbang (1,5 detik)
 const unsigned long LONG_PRESS_OVERRIDE_MS = 3000;                // Tahan tombol >= 3 detik untuk override manual darurat
 
 // =========================================================================
@@ -379,6 +390,15 @@ void setStatusGerbang(int idx, bool buka, unsigned long autoCloseMs = 0) {
   gerbangTerbuka[idx]  = buka;
   sudutTarget[idx]     = targetBaru;
   oledPerluUpdate[idx] = true;
+
+  // Langsung dorong langkah pertama seketika agar respon palang terasa instan saat perintah MQTT tiba
+  if (sudutSekarang[idx] < sudutTarget[idx]) {
+    sudutSekarang[idx] = min(sudutSekarang[idx] + LANGKAH_DERAJAT, sudutTarget[idx]);
+    servos[idx].write(sudutSekarang[idx]);
+  } else if (sudutSekarang[idx] > sudutTarget[idx]) {
+    sudutSekarang[idx] = max(sudutSekarang[idx] - LANGKAH_DERAJAT, sudutTarget[idx]);
+    servos[idx].write(sudutSekarang[idx]);
+  }
 }
 
 // Method updateAutoCloseServo untuk menutup palang otomatis saat durasi buka telah terlewati
@@ -439,11 +459,18 @@ void bacaPushButtons() {
         overrideTerkirim[i] = false;
 
         if (mqtt.connected()) {
-          // Mode terintegrasi: kirim event ke backend untuk menjalankan ALPR + validasi DB (servo tidak langsung buka!)
-          publikasikanEventTombol(i + 1);
-          setPesanOled(i, "MEMINDAI...", "PLAT NOMOR", "MOHON TUNGGU");
-          Serial.printf("[BTN %d - Pin %d] %s -> Event dikirim ke Backend ALPR\n",
-                        i + 1, PIN_BTN[i], NAMA_GERBANG[i]);
+          // Cegah double-click tidak sengaja dalam 1,5 detik pada gerbang yang sama
+          if (sekarang - lastBtnEventMs[i] >= COOLDOWN_BTN_MQTT_MS) {
+            lastBtnEventMs[i] = sekarang;
+            // Mode terintegrasi: kirim event ke backend untuk menjalankan ALPR + validasi DB (servo tidak langsung buka!)
+            publikasikanEventTombol(i + 1);
+            setPesanOled(i, "MEMINDAI...", "PLAT NOMOR", "MOHON TUNGGU");
+            Serial.printf("[BTN %d - Pin %d] %s -> Event dikirim ke Backend ALPR\n",
+                          i + 1, PIN_BTN[i], NAMA_GERBANG[i]);
+          } else {
+            Serial.printf("[BTN %d - Pin %d] Diabaikan (cooldown anti double-trigger aktif)\n",
+                          i + 1, PIN_BTN[i]);
+          }
         } else {
           // Mode offline fallback (broker terputus): izinkan buka/tutup servo lokal untuk pengujian darurat
           bool bukaBaru = !gerbangTerbuka[i];
@@ -539,6 +566,11 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     }
   }
 
+  // Segera terapkan perubahan LED MKH ke shift register 74HC595 tanpa menunggu iterasi loop berikutnya
+  if (idxLedsKey >= 0 || (punyaJsonKey(pesan, "slot") && punyaJsonKey(pesan, "led"))) {
+    updateOutputMkhDariDashboard();
+  }
+
   // 3. Perintah teks OLED dinamis per gerbang: {"oled":1,"line1":"...","line2":"...","line3":"..."}
   if (punyaJsonKey(pesan, "oled")) {
     int nomorOled = ekstrakJsonInt(pesan, "oled", 0) - 1;
@@ -624,6 +656,10 @@ void kelolaKoneksiNonBlocking() {
       mqttSebelumnyaTersambung = true;
       Serial.println("[MQTT] Terhubung ke Broker!");
       mqtt.subscribe(topicCmd.c_str());
+      // Kirim sinyal ESP_ONLINE agar backend langsung mendorong sinkronisasi 4 LED MKH & 4 OLED terbaru
+      char onlineJson[96];
+      snprintf(onlineJson, sizeof(onlineJson), "{\"event\":\"ESP_ONLINE\",\"ip\":\"%s\"}", WiFi.localIP().toString().c_str());
+      mqtt.publish(topicEvent.c_str(), onlineJson);
       for (int i = 0; i < 4; i++) oledPerluUpdate[i] = true;
     }
   }
@@ -675,11 +711,12 @@ void setup() {
     servos[i].write(awal);
   }
 
-  // Inisialisasi bus I2C (SDA 23, SCL 22) dan 4 layar OLED SSD1306 via multiplexer TCA9548A
+  // Inisialisasi bus I2C (SDA 23, SCL 22) dan 4 layar OLED SSD1306 via multiplexer TCA9548A (100 kHz stabil)
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
-  Wire.setClock(400000);
+  Wire.setClock(100000);
   for (int ch = 0; ch < 4; ch++) {
     pilihKanalOLED(ch);
+    delay(20);
     if (oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
       oledSiap[ch] = true;
       renderOledGerbang(ch);
@@ -692,6 +729,7 @@ void setup() {
 
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
+  mqtt.setKeepAlive(30);   // Deteksi putus jaringan lebih cepat agar auto-reconnect responsif
   mqtt.setBufferSize(1024); // Kapasitas buffer 1024 byte agar payload OLED/LED/Telemetri aman
 }
 
