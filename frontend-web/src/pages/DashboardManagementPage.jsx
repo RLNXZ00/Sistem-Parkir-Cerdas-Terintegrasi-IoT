@@ -604,7 +604,7 @@ export default function DashboardManagementPage() {
         {/* Kontainer flexbox di tengah layar untuk indikator animasi loading */}
         <div className="flex h-full items-center justify-center">
           {/* Teks animasi berdenyut penanda pemuatan data analitik */}
-          <div className="text-xl text-primary font-mono animate-pulse">{t('mgmt.loadingAnalytics', 'Memuat Data Analitik...')}</div>
+          <div className="text-base font-medium text-primary animate-pulse">{t('mgmt.loadingAnalytics', 'Memuat Data Analitik...')}</div>
         </div>
       </AppLayout>
     );
@@ -893,7 +893,7 @@ export default function DashboardManagementPage() {
                   {kpi.value}
                 </div>
                 {/* Keterangan perbandingan tren terhadap periode sebelumnya */}
-                <div className={`text-xs font-mono tabular-nums ${kpi.subClass || 'text-text-muted'}`}>
+                <div className={`text-xs tabular-nums ${kpi.subClass || 'text-text-muted'}`}>
                   {kpi.sub}
                 </div>
               </div>
@@ -928,7 +928,7 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('BULANAN')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'BULANAN'
                         ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
@@ -939,7 +939,7 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('TAHUNAN')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'TAHUNAN'
                         ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
@@ -950,7 +950,7 @@ export default function DashboardManagementPage() {
                   <button
                     type="button"
                     onClick={() => setRevenuePeriod('SEMUA')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       revenuePeriod === 'SEMUA'
                         ? 'spct-seg-active'
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
@@ -963,13 +963,13 @@ export default function DashboardManagementPage() {
 
               {/* Sub-header: Keterangan konteks rentang dan lencana penanda aktif */}
               <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5">
-                <span className="text-xs text-text-muted font-mono">
+                <span className="text-xs text-text-muted">
                   {revenuePeriod === 'BULANAN' && t('mgmt.revSubMonthly', 'Rekapitulasi transaksi lunas bulan kalender berjalan')}
                   {revenuePeriod === 'TAHUNAN' && `${t('mgmt.revSubYearly', 'Rekapitulasi riil 12 bulan kalender tahun')} ${CURRENT_CALENDAR_YEAR}`}
                   {revenuePeriod === 'SEMUA' && t('mgmt.revSubAll', 'Rekapitulasi seluruh riwayat transaksi lunas sejak sistem beroperasi')}
                 </span>
                 {/* Lencana penanda periode aktif */}
-                <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-500 rounded-md text-[11px] font-mono font-semibold border border-emerald-500/25 tabular-nums">
+                <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-500 rounded-md text-[11px] font-semibold border border-emerald-500/25 tabular-nums">
                   {revenuePeriod === 'BULANAN' && `${t('mgmt.revBadgeMonthly', 'Bulan Berjalan')} (${safeData.grafikPendapatanHarian?.length || 1} ${t('mgmt.daysLabel', 'Hari')})`}
                   {revenuePeriod === 'TAHUNAN' && `${t('mgmt.revBadgeYearly', 'Tahun')} ${CURRENT_CALENDAR_YEAR} (12 ${t('mgmt.monthsLabel', 'Bulan')})`}
                   {revenuePeriod === 'SEMUA' && `${t('mgmt.revBadgeAll', 'Histori Database')} (${activeTrxLunasCount} Trx)`}
@@ -1003,13 +1003,13 @@ export default function DashboardManagementPage() {
             </div>
             {/* Kotak Metrik Tarif Rata-rata per Kendaraan (Avg Fee per Vehicle) */}
             <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
-              <span className="font-mono text-xs text-on-surface-variant block mb-1.5">{t('mgmt.avgFeeVehicle', 'Avg Fee per Vehicle')}</span>
+              <span className="text-xs font-medium text-on-surface-variant block mb-1.5">{t('mgmt.avgFeeVehicle', 'Avg Fee per Vehicle')}</span>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-2xl xl:text-[26px] text-on-surface font-bold font-mono tabular-nums tracking-tight">
                   Rp {Number(activeAvgFeeVal).toLocaleString('id-ID')}
                 </span>
                 {/* Indikator transaksi lunas yang mendasari perhitungan rata-rata */}
-                <span className="text-emerald-500 font-mono text-xs flex items-center gap-1 tabular-nums" title={lang === 'en' ? 'Average fee per paid transaction in active period' : 'Rata-rata pembayaran per transaksi lunas pada periode aktif'}>
+                <span className="text-emerald-500 text-xs font-medium flex items-center gap-1 tabular-nums" title={lang === 'en' ? 'Average fee per paid transaction in active period' : 'Rata-rata pembayaran per transaksi lunas pada periode aktif'}>
                   <Info className="w-3.5 h-3.5 shrink-0" strokeWidth={1.85} />
                   <span>{activeTrxLunasCount} {t('mgmt.paidTransactions', 'Transaksi Lunas')}</span>
                 </span>
@@ -1018,7 +1018,7 @@ export default function DashboardManagementPage() {
             {/* Kotak Metrik Imbal Hasil Okupansi & Pendapatan per Kapasitas Slot (RevPAS) */}
             <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
               <div className="flex justify-between items-center gap-2 mb-1.5">
-                <span className="font-mono text-xs text-on-surface-variant">{t('mgmt.occRevenueYield', 'Occupancy & Revenue Yield')}</span>
+                <span className="text-xs font-medium text-on-surface-variant">{t('mgmt.occRevenueYield', 'Occupancy & Revenue Yield')}</span>
                 <span className="text-xs font-mono text-amber-500 font-semibold tabular-nums" title={lang === 'en' ? 'RevPAS: Average revenue per slot capacity' : 'RevPAS: Pendapatan rata-rata per kapasitas slot'}>
                   Rp {Number(revenuePerSlotVal).toLocaleString('id-ID')}/slot
                 </span>
@@ -1027,7 +1027,7 @@ export default function DashboardManagementPage() {
                 <span className="text-2xl xl:text-[26px] text-amber-500 font-bold font-mono tabular-nums tracking-tight">
                   {pctMobil}%
                 </span>
-                <span className="text-text-muted font-mono text-xs tabular-nums">
+                <span className="text-text-muted text-xs tabular-nums">
                   {t('mgmt.currentPhysOcc', 'Okupansi Fisik Saat Ini')} ({safeData.slotTerisiSaatIni || 0}/{mobilTotal} {lang === 'en' ? 'Slots' : 'Slot'})
                 </span>
               </div>
@@ -1068,7 +1068,7 @@ export default function DashboardManagementPage() {
               {/* Teks persentase pencapaian target emisi di pusat diagram donat */}
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-4xl text-emerald-500 font-bold font-mono tabular-nums tracking-tight">{safeData.persentaseCo2}%</span>
-                <span className="font-mono text-[11px] text-text-muted uppercase tracking-wider">{t('mgmt.achieved', 'Tercapai')}</span>
+                <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">{t('mgmt.achieved', 'Tercapai')}</span>
               </div>
             </div>
             {/* Keterangan total berat emisi CO2 yang berhasil dicegah dalam kilogram */}
@@ -1094,7 +1094,7 @@ export default function DashboardManagementPage() {
               {/* Tombol aksi 'View Node Logs' untuk membuka modal denah spasial visual Lantai 1 */}
               <button 
                 onClick={openNodeMapModal}
-                className="spct-btn-outline-sky h-8 px-3 rounded-lg font-mono text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
+                className="spct-btn-outline-sky h-8 px-3 rounded-lg text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
                 title={t('mgmt.modalSpatialTitle', 'Buka Denah Spasial Node Sensor & Indikasi Kesalahan Parkir')}
               >
                 <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.85} />
@@ -1108,7 +1108,7 @@ export default function DashboardManagementPage() {
                 : 'bg-surface-container/80 border-outline-variant/35'}`}>
                 <div className="flex items-center gap-2 mb-2">
                   <Radio className={`w-4 h-4 shrink-0 ${sensorPct < 100 ? 'text-rose-500' : 'text-on-surface-variant'}`} strokeWidth={1.85} />
-                  <span className={`font-mono text-xs ${sensorPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.activeSensors', 'Active Sensors')}</span>
+                  <span className={`text-xs font-medium ${sensorPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.activeSensors', 'Active Sensors')}</span>
                 </div>
                 <div className="text-2xl xl:text-[26px] text-on-surface font-bold leading-none font-mono tabular-nums">
                   {sensorAktif} <span className="text-xs text-text-muted font-normal font-sans">/ {totalSensor} {t('dash.unitSuffix', 'Unit')}</span>
@@ -1128,7 +1128,7 @@ export default function DashboardManagementPage() {
                 : 'bg-surface-container/80 border-outline-variant/35'}`}>
                 <div className="flex items-center gap-2 mb-2">
                   <Cctv className={`w-4 h-4 shrink-0 ${kameraPct < 100 ? 'text-rose-500' : 'text-sky-500'}`} strokeWidth={1.85} />
-                  <span className={`font-mono text-xs ${kameraPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.anprCameras', 'Kamera ANPR')}</span>
+                  <span className={`text-xs font-medium ${kameraPct < 100 ? 'text-rose-500 font-semibold' : 'text-on-surface-variant'}`}>{t('mgmt.anprCameras', 'Kamera ANPR')}</span>
                 </div>
                 <div className="text-2xl xl:text-[26px] text-on-surface font-bold leading-none font-mono tabular-nums">
                   {kameraAktif} <span className="text-xs text-text-muted font-normal font-sans">/ {totalKamera} {t('dash.unitSuffix', 'Unit')}</span>
@@ -1146,7 +1146,7 @@ export default function DashboardManagementPage() {
               <div className="bg-surface-container/80 p-4 rounded-xl border border-outline-variant/35">
                 <div className="flex items-center gap-2 mb-2">
                   <Wifi className="w-4 h-4 text-on-surface-variant shrink-0" strokeWidth={1.85} />
-                  <span className="font-mono text-xs text-on-surface-variant">{t('mgmt.networkStatus', 'Network Status')}</span>
+                  <span className="text-xs font-medium text-on-surface-variant">{t('mgmt.networkStatus', 'Network Status')}</span>
                 </div>
                 <div className="flex items-center gap-3 mt-2">
                   {/* Wadah lingkaran statis ikon status latensi jaringan */}
@@ -1156,7 +1156,7 @@ export default function DashboardManagementPage() {
                   </div>
                   <div>
                     {/* Status stabilitas jaringan berdasarkan ambang batas ping 100ms */}
-                    <span className={`font-mono text-sm font-bold ${networkPing && networkPing < 100 ? 'text-sky-500' : 'text-amber-500'}`}>
+                    <span className={`text-sm font-bold ${networkPing && networkPing < 100 ? 'text-sky-500' : 'text-amber-500'}`}>
                       {networkPing === null ? t('mgmt.pingChecking', 'Checking...') : (networkPing < 100 ? t('mgmt.pingStable', 'Stable') : t('mgmt.pingSlow', 'Slow'))}
                     </span>
                     <p className="text-[11px] text-text-muted font-mono tabular-nums">
@@ -1186,7 +1186,7 @@ export default function DashboardManagementPage() {
                   </div>
                   <div>
                     {/* Judul status anomali sistem */}
-                    <h3 className={`font-mono text-sm md:text-[15px] text-on-surface font-semibold transition-colors ${safeData.totalAnomali > 0 ? 'group-hover:text-rose-500' : 'group-hover:text-primary'}`}>
+                    <h3 className={`text-sm md:text-[15px] text-on-surface font-semibold tabular-nums transition-colors ${safeData.totalAnomali > 0 ? 'group-hover:text-rose-500' : 'group-hover:text-primary'}`}>
                       {safeData.totalAnomali > 0 
                         ? `${safeData.totalAnomali} ${t('mgmt.anomalyActiveMsg', 'Anomali Aktif Membutuhkan Validasi')}` 
                         : t('mgmt.systemNormalMsg', 'Sistem Normal, Tidak Ada Anomali Aktif')}
@@ -1213,10 +1213,10 @@ export default function DashboardManagementPage() {
               <h2 className="text-lg font-semibold text-on-surface tracking-tight">{t('mgmt.zoneDensityTitle', 'Tingkat Kepadatan per Zona')}</h2>
             </div>
             {/* Legenda visual kategori kepadatan: Normal, Sedang, dan Padat */}
-            <div className="flex flex-wrap gap-4 text-xs">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneNormal', 'Normal (<50%)')}</span></span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneModerate', 'Sedang (50-80%)')}</span></span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span><span className="text-text-muted font-mono">{t('mgmt.zoneCrowded', 'Padat (>80%)')}</span></span>
+            <div className="flex flex-wrap gap-4 text-xs tabular-nums">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span className="text-text-muted">{t('mgmt.zoneNormal', 'Normal (<50%)')}</span></span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span className="text-text-muted">{t('mgmt.zoneModerate', 'Sedang (50-80%)')}</span></span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span><span className="text-text-muted">{t('mgmt.zoneCrowded', 'Padat (>80%)')}</span></span>
             </div>
           </div>
           {/* Grid kartu sektor zona parkir */}
@@ -1224,11 +1224,11 @@ export default function DashboardManagementPage() {
             {/* Looping untuk merender kartu status masing-masing zona parkir dari array ZONES */}
             {ZONES.map(sector => (
               <div key={sector.name} className={`bg-surface-container/80 rounded-xl p-4 border border-outline-variant/35 ${sector.borderColor} border-l-[3px] hover:bg-surface-container-high transition-colors relative overflow-hidden`}>
-                <h3 className="font-mono text-sm md:text-base text-on-surface font-semibold mb-1">{sector.name}</h3>
+                <h3 className="text-sm md:text-base text-on-surface font-semibold mb-1">{sector.name}</h3>
                 <p className="text-xs text-on-surface-variant mb-4">{sector.desc}</p>
                 <div className="flex items-end justify-between">
                   <span className="text-2xl xl:text-3xl text-on-surface font-bold font-mono tabular-nums">{sector.pct}%</span>
-                  <span className={`font-mono text-xs mb-1 ${sector.colorClass}`}>{sector.status}</span>
+                  <span className={`text-xs font-medium mb-1 ${sector.colorClass}`}>{sector.status}</span>
                 </div>
                 {/* Batang indikator kemajuan kepadatan zona */}
                 <div className="w-full bg-surface-container-highest rounded-full h-1.5 mt-2.5 overflow-hidden">
@@ -1278,14 +1278,14 @@ export default function DashboardManagementPage() {
                 
                 {/* Bilah Tombol Filter Kategori Kendaraan: Semua, Mobil, dan Motor */}
                 <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-outline-variant/40 bg-surface-container/70 mb-1">
-                  <span className="text-xs font-mono font-semibold ml-1 mr-1 flex items-center gap-1.5 text-on-surface-variant">
+                  <span className="text-xs font-semibold ml-1 mr-1 flex items-center gap-1.5 text-on-surface-variant">
                     <Filter className="w-3.5 h-3.5" strokeWidth={1.85} />
                     Filter:
                   </span>
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('ALL')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer tabular-nums ${
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer tabular-nums ${
                       anomaliFilter === 'ALL'
                         ? 'spct-seg-active'
                         : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
@@ -1296,7 +1296,7 @@ export default function DashboardManagementPage() {
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('MOBIL')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                       anomaliFilter === 'MOBIL'
                         ? 'spct-seg-active'
                         : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
@@ -1308,7 +1308,7 @@ export default function DashboardManagementPage() {
                   <button 
                     type="button"
                     onClick={() => setAnomaliFilter('MOTOR')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 tabular-nums ${
                       anomaliFilter === 'MOTOR'
                         ? 'spct-seg-active'
                         : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
@@ -1321,7 +1321,7 @@ export default function DashboardManagementPage() {
 
                 {/* Kondisi jika data log masih dalam proses pengambilan */}
                 {isLoadingAnomali ? (
-                  <div className="flex items-center justify-center py-12 font-mono text-sm text-on-surface-variant animate-pulse">
+                  <div className="flex items-center justify-center py-12 text-sm text-on-surface-variant animate-pulse">
                     {t('mgmt.loadingAnomalies', 'Mengambil data log anomali dari server...')}
                   </div>
                 ) : anomaliList.length === 0 ? (
@@ -1375,7 +1375,7 @@ export default function DashboardManagementPage() {
                                     {slotId ? `Slot ${slotId.replace(/^M(\d+)/, 'B$1')}` : 'Hardware Node'}
                                   </span>
                                   {/* Lencana kategori zona kendaraan (warna seragam untuk zona mobil dan motor) */}
-                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold flex items-center gap-1 bg-sky-500/12 text-sky-500 border border-sky-500/25">
+                                  <span className="text-[11px] px-2 py-0.5 rounded-md font-medium flex items-center gap-1 bg-sky-500/12 text-sky-500 border border-sky-500/25">
                                     {vehicleType === 'MOTOR' ? (
                                       <Bike className="w-3 h-3" strokeWidth={1.85} />
                                     ) : (
@@ -1384,7 +1384,7 @@ export default function DashboardManagementPage() {
                                     {vehicleType === 'MOTOR' ? t('mgmt.zoneMotorBadge', 'ZONA MOTOR') : t('mgmt.zoneCarBadge', 'ZONA MOBIL')}
                                   </span>
                                   {/* Lencana jenis kejadian anomali */}
-                                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold ${
+                                  <span className={`text-[11px] px-2 py-0.5 rounded-md font-medium ${
                                     isCritical 
                                       ? 'bg-rose-500/12 text-rose-500 border border-rose-500/25' 
                                       : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/40'
@@ -1404,7 +1404,7 @@ export default function DashboardManagementPage() {
                               <span className="text-[11px] font-mono tabular-nums text-text-muted">
                                 {tanggal}
                               </span>
-                              <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border ${
+                              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${
                                 log.statusResolusi === 'SELESAI_DIVALIDASI' 
                                   ? 'bg-emerald-500/12 text-emerald-500 border-emerald-500/25'
                                   : 'bg-amber-500/12 text-amber-500 border-amber-500/25'
@@ -1466,7 +1466,7 @@ export default function DashboardManagementPage() {
                         const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOBIL');
                         setSelectedSlotNode(nextSlots[0] || `B${activeNodeFloor}-01`);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOBIL'
                           ? 'spct-seg-active'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -1482,7 +1482,7 @@ export default function DashboardManagementPage() {
                         const nextSlots = getSlotsForFloorAndCategory(activeNodeFloor, 'MOTOR');
                         setSelectedSlotNode(nextSlots[0] || `M${activeNodeFloor}-01`);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                         nodeMapCategory === 'MOTOR'
                           ? 'spct-seg-active'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -1494,7 +1494,7 @@ export default function DashboardManagementPage() {
                   </div>
 
                   {/* Legenda visual status node pada denah */}
-                  <div className="hidden lg:flex items-center gap-3 text-xs font-mono">
+                  <div className="hidden lg:flex items-center gap-3 text-xs">
                     <div className="flex items-center gap-1.5 text-rose-500">
                       <div className="w-3 h-3 bg-rose-500/20 border border-rose-500 rounded-sm"></div>
                       <span>{t('mgmt.nodeAnomalyLegend', 'Anomali Terindikasi')}</span>
@@ -1520,7 +1520,7 @@ export default function DashboardManagementPage() {
                 
                 {/* Kondisi saat peta denah sedang dimuat */}
                 {isLoadingNodeMap ? (
-                  <div className="flex items-center justify-center py-20 font-mono text-sm text-on-surface-variant animate-pulse">
+                  <div className="flex items-center justify-center py-20 text-sm text-on-surface-variant animate-pulse">
                     {t('mgmt.loadingNodeMap', 'Memuat pemetaan denah node sensor...')}
                   </div>
                 ) : (
@@ -1549,7 +1549,7 @@ export default function DashboardManagementPage() {
                                   setNodeMapFloor(floorNum);
                                   setSelectedSlotNode(floorSlots[0] || (nodeMapCategory === 'MOTOR' ? `M${floorNum}-01` : `B${floorNum}-01`));
                                 }}
-                                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                                   isFloorActive
                                     ? 'bg-emerald-600 text-white shadow-sm'
                                     : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-white/5')
@@ -1571,14 +1571,14 @@ export default function DashboardManagementPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 pb-3.5 mb-4">
                         <div className="flex items-center gap-2">
                           <Info className="w-4 h-4 text-sky-500 shrink-0" strokeWidth={1.85} />
-                          <h3 className="font-mono text-sm md:text-base font-semibold text-on-surface">
-                            {t('mgmt.nodeDetailTitle', 'Detail Insiden Node')}: <span className="text-sky-500">{(selectedSlotNode || t('mgmt.selectSlot', 'Pilih Slot')).replace(/^M(\d+)/, 'B$1')}</span>
+                          <h3 className="text-sm md:text-base font-semibold text-on-surface">
+                            {t('mgmt.nodeDetailTitle', 'Detail Insiden Node')}: <span className="font-mono text-sky-500">{(selectedSlotNode || t('mgmt.selectSlot', 'Pilih Slot')).replace(/^M(\d+)/, 'B$1')}</span>
                             <span className="text-xs font-normal text-text-muted ml-2">({nodeMapCategory === 'MOTOR' ? t('mgmt.motorZone', 'Zona Motor') : t('mgmt.carZone', 'Zona Mobil')})</span>
                           </h3>
                         </div>
                         {/* Lencana status anomali slot terpilih */}
                         {selectedSlotNode && (
-                          <span className={`text-xs font-mono font-semibold px-3 py-1 rounded-full border ${
+                          <span className={`text-xs font-semibold px-3 py-1 rounded-full border tabular-nums ${
                             nodeAnomaliMap[selectedSlotNode]
                               ? 'bg-rose-500/12 text-rose-500 border-rose-500/30'
                               : 'bg-emerald-500/12 text-emerald-500 border-emerald-500/25'
@@ -1595,16 +1595,16 @@ export default function DashboardManagementPage() {
                         <div className="flex flex-col gap-3">
                           {nodeAnomaliMap[selectedSlotNode].map((item, idx) => (
                             <div key={idx} className="bg-rose-500/[0.06] border border-rose-500/30 rounded-xl p-3.5 flex flex-col gap-1">
-                              <div className="flex items-center justify-between text-xs font-mono">
+                              <div className="flex items-center justify-between text-xs">
                                 <span className="font-semibold text-rose-500">{translateLogEventType(item.jenisKejadian, lang)}</span>
-                                <span className="text-on-surface-variant tabular-nums">
+                                <span className="text-on-surface-variant font-mono tabular-nums">
                                   {item.waktuKejadian ? new Date(item.waktuKejadian).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID') : '-'}
                                 </span>
                               </div>
                               <p className="text-xs mt-1 leading-relaxed text-on-surface-variant">
                                 {translateLogDetail(item.catatanDetail, lang)}
                               </p>
-                              <div className="mt-2 flex items-center gap-2 text-[11px] font-mono text-text-muted">
+                              <div className="mt-2 flex items-center gap-2 text-xs text-text-muted">
                                 <span>{t('mgmt.resolutionLabel', 'Resolusi')}: <strong className="text-amber-500">{translateResolutionStatus(item.statusResolusi, lang)}</strong></span>
                                 <span>•</span>
                                 <span>{t('mgmt.severityLabel', 'Keparahan')}: <strong className="text-rose-500">{item.tingkatKeparahan}</strong></span>
@@ -1614,9 +1614,9 @@ export default function DashboardManagementPage() {
                         </div>
                       ) : (
                         // Tampilan status normal jika tidak terdapat catatan anomali pada slot
-                        <div className="text-xs py-4 text-center font-mono flex items-center justify-center gap-2 text-on-surface-variant">
+                        <div className="text-xs py-4 text-center flex items-center justify-center gap-2 text-on-surface-variant">
                           <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={1.85} />
-                          <span>Slot {(selectedSlotNode || '').replace(/^M(\d+)/, 'B$1')} ({nodeMapCategory === 'MOTOR' ? t('mgmt.motorZone', 'Zona Motor') : t('mgmt.carZone', 'Zona Mobil')}) {t('mgmt.noNodeIncidents', 'tidak memiliki catatan kesalahan atau anomali pada 10 log IoT terbaru.')}</span>
+                          <span>Slot <span className="font-mono font-semibold">{(selectedSlotNode || '').replace(/^M(\d+)/, 'B$1')}</span> ({nodeMapCategory === 'MOTOR' ? t('mgmt.motorZone', 'Zona Motor') : t('mgmt.carZone', 'Zona Mobil')}) {t('mgmt.noNodeIncidents', 'tidak memiliki catatan kesalahan atau anomali pada 10 log IoT terbaru.')}</span>
                         </div>
                       )}
                     </div>
@@ -1628,7 +1628,7 @@ export default function DashboardManagementPage() {
 
               {/* Footer Modal 2 dengan petunjuk klik dan tombol tutup */}
               <div className="px-6 py-4 border-t border-outline-variant/50 bg-surface-container/80 flex flex-wrap justify-between items-center gap-3">
-                <span className="text-xs font-mono text-text-muted">
+                <span className="text-xs text-text-muted">
                   {t('mgmt.nodeMapFooterHint', '*Klik kotak slot mana saja di peta untuk melihat riwayat insidennya.')}
                 </span>
                 <button

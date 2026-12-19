@@ -315,7 +315,7 @@ export default function ReportsPage() {
             <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'Buat laporan berkala, lihat pratinjau data, lalu ekspor ke PDF atau Excel.')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant">
+            <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 text-xs font-medium text-on-surface-variant">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
               <span>{lang === 'en' ? 'Audit Ready' : 'Siap Ekspor'}</span>
             </span>
@@ -328,7 +328,7 @@ export default function ReportsPage() {
             <div className="flex items-center gap-3">
               <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" strokeWidth={1.85} />
               <div>
-                <p className="text-xs font-mono font-semibold text-rose-500 uppercase tracking-wider">{t('reports.validationFailed', 'Validasi Parameter Gagal')}</p>
+                <p className="text-xs font-semibold text-rose-500 uppercase tracking-wider">{t('reports.validationFailed', 'Validasi Parameter Gagal')}</p>
                 <p className="text-sm text-on-surface mt-0.5">{errorMsg}</p>
               </div>
             </div>
@@ -355,12 +355,12 @@ export default function ReportsPage() {
           <form onSubmit={handleGenerate} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
             {/* Pilihan jenis laporan (Dropdown) */}
             <div className="flex flex-col gap-2 md:col-span-2">
-              <label className="font-mono text-xs text-on-surface-variant uppercase tracking-wider">{t('reports.type', 'Jenis Laporan')}</label>
+              <label className="text-xs font-medium text-on-surface-variant">{t('reports.type', 'Jenis Laporan')}</label>
               <div className="relative">
                 <select
                   value={reportType}
                   onChange={(e) => setReportType(e.target.value)}
-                  className="w-full h-[42px] appearance-none bg-surface-container/90 border border-outline-variant/60 text-on-surface px-3.5 pr-10 rounded-lg focus:outline-none focus:border-emerald-500/70 font-mono text-sm transition-colors cursor-pointer"
+                  className="w-full h-[42px] appearance-none bg-surface-container/90 border border-outline-variant/60 text-on-surface px-3.5 pr-10 rounded-lg focus:outline-none focus:border-emerald-500/70 text-sm transition-colors cursor-pointer"
                 >
                   {REPORT_TYPES.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -374,7 +374,7 @@ export default function ReportsPage() {
 
             {/* Input tanggal batas awal */}
             <div className="flex flex-col gap-2">
-              <label className="font-mono text-xs text-on-surface-variant uppercase tracking-wider">{t('reports.startDate', 'Tanggal Mulai')}</label>
+              <label className="text-xs font-medium text-on-surface-variant">{t('reports.startDate', 'Tanggal Mulai')}</label>
               <input
                 type="date"
                 value={startDate}
@@ -385,7 +385,7 @@ export default function ReportsPage() {
 
             {/* Input tanggal batas akhir */}
             <div className="flex flex-col gap-2">
-              <label className="font-mono text-xs text-on-surface-variant uppercase tracking-wider">{t('reports.endDate', 'Tanggal Akhir')}</label>
+              <label className="text-xs font-medium text-on-surface-variant">{t('reports.endDate', 'Tanggal Akhir')}</label>
               <input
                 type="date"
                 value={endDate}
@@ -396,7 +396,7 @@ export default function ReportsPage() {
 
             {/* Baris aksi form proporsional rata kanan sesuai standar UI modern */}
             <div className="col-span-1 md:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
-              <span className="text-xs font-mono text-text-muted">
+              <span className="text-xs text-text-muted">
                 {lang === 'en'
                   ? 'Choose a report type and date range to load the preview.'
                   : 'Pilih jenis laporan dan rentang tanggal untuk menampilkan pratinjau.'}
@@ -441,7 +441,7 @@ export default function ReportsPage() {
                           : reportData.metadata.judulLaporan}
                       </h2>
                     </div>
-                    <p className="text-xs font-mono text-text-muted mt-0.5 tabular-nums">
+                    <p className="text-xs text-text-muted mt-0.5 tabular-nums">
                       {lang === 'en'
                         ? `Period: ${reportData.metadata.tanggalMulai} to ${reportData.metadata.tanggalAkhir} • Generated: ${reportData.metadata.waktuGenerate} • Total: ${reportData.metadata.totalBaris} Records`
                         : `Periode: ${reportData.metadata.tanggalMulai} s.d. ${reportData.metadata.tanggalAkhir} • Digenerate: ${reportData.metadata.waktuGenerate} • Total: ${reportData.metadata.totalBaris} Data`}
@@ -456,7 +456,7 @@ export default function ReportsPage() {
                     onClick={handleExportPdf}
                     disabled={downloadingPdf}
                     title={lang === 'en' ? 'Download PDF report with header, KPI summary, and sign-off sheet' : 'Unduh laporan PDF lengkap dengan kop surat, ringkasan KPI, dan lembar pengesahan'}
-                    className="spct-btn-outline-rose inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
+                    className="spct-btn-outline-rose inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingPdf ? (
                       <>
@@ -476,7 +476,7 @@ export default function ReportsPage() {
                     onClick={handleExportXlsx}
                     disabled={downloadingXlsx}
                     title={lang === 'en' ? 'Download Excel XLSX spreadsheet report' : 'Unduh laporan dalam format Excel XLSX'}
-                    className="spct-btn-outline-emerald inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
+                    className="spct-btn-outline-emerald inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingXlsx ? (
                       <>
@@ -497,7 +497,7 @@ export default function ReportsPage() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {reportData.ringkasan.map((kpi, idx) => (
                   <div key={idx} className="bg-surface-container/80 rounded-xl p-4 border border-outline-variant/35 hover:border-outline-variant/60 transition-colors">
-                    <p className="text-xs font-mono text-on-surface-variant mb-1.5">{translateReportKpiLabel(kpi.label, lang)}</p>
+                    <p className="text-xs font-medium text-on-surface-variant mb-1.5">{translateReportKpiLabel(kpi.label, lang)}</p>
                     <div className="flex items-baseline gap-1.5">
                       <p className={`text-2xl font-bold font-mono tabular-nums tracking-tight ${getKpiColor(kpi.warna)}`}>
                         {translateDurationText(kpi.nilai, lang)}
@@ -515,7 +515,7 @@ export default function ReportsPage() {
                       <Banknote className="w-[18px] h-[18px]" strokeWidth={1.85} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar1Title', 'Pilar 1: Finansial')}</p>
+                      <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">{t('reports.pillar1Title', 'Pilar 1: Finansial')}</p>
                       <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar1Desc', 'Rekap Transaksi & Omset Parkir')}</p>
                     </div>
                   </div>
@@ -524,7 +524,7 @@ export default function ReportsPage() {
                       <Radio className="w-[18px] h-[18px]" strokeWidth={1.85} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar2Title', 'Pilar 2: IoT & Okupansi')}</p>
+                      <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">{t('reports.pillar2Title', 'Pilar 2: IoT & Okupansi')}</p>
                       <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar2Desc', 'Log Node & Resolusi Anomali')}</p>
                     </div>
                   </div>
@@ -533,7 +533,7 @@ export default function ReportsPage() {
                       <Leaf className="w-[18px] h-[18px]" strokeWidth={1.85} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-mono text-on-surface-variant uppercase">{t('reports.pillar3Title', 'Pilar 3: Eco-Metric')}</p>
+                      <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">{t('reports.pillar3Title', 'Pilar 3: Eco-Metric')}</p>
                       <p className="text-xs font-semibold text-on-surface mt-0.5">{t('reports.pillar3Desc', 'Reduksi Karbon & Waktu Efisien')}</p>
                     </div>
                   </div>
@@ -565,7 +565,7 @@ export default function ReportsPage() {
 
                   {/* Tab selektor pilar data pada laporan komprehensif */}
                   {reportData.metadata.jenisLaporan === 'komprehensif' && (
-                    <div className="flex items-center gap-1 bg-surface-container/80 p-1 rounded-xl border border-outline-variant/40 text-xs font-mono tabular-nums">
+                    <div className="flex items-center gap-1 bg-surface-container/80 p-1 rounded-xl border border-outline-variant/40 text-xs tabular-nums">
                       <button
                         type="button"
                         onClick={() => setKomprehensifTab('finansial')}
@@ -597,7 +597,7 @@ export default function ReportsPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-surface-variant text-on-surface-variant font-mono text-xs uppercase tracking-wider">
+                        <tr className="border-b border-surface-variant text-on-surface-variant font-medium text-xs uppercase tracking-wider">
                           <th className="text-left pb-3 pr-3">No</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Ticket No.' : 'No. Tiket'}</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Plate Number' : 'Plat Nomor'}</th>
@@ -613,23 +613,23 @@ export default function ReportsPage() {
                       <tbody>
                         {reportData.tabelFinansial.map((row) => (
                           <tr key={row.idTransaksi} className="border-b border-surface-container hover:bg-surface-container-high transition-colors">
-                            <td className="py-3 pr-3 font-mono text-on-surface-variant text-xs">{row.no}</td>
-                            <td className="py-3 pr-4 font-mono text-primary text-xs font-semibold">{row.nomorTiket}</td>
+                            <td className="py-3 pr-3 font-mono tabular-nums text-on-surface-variant text-xs">{row.no}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-primary text-xs font-semibold">{row.nomorTiket}</td>
                             <td className="py-3 pr-4 font-mono text-on-surface text-sm font-bold">{row.platNomor}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">{translateVehicleType(row.jenisKendaraan, lang)}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">{row.waktuMasuk}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">{row.waktuKeluar}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface text-xs">{translateDurationText(row.durasiTeks, lang)}</td>
-                            <td className="py-3 pr-4 font-mono text-eco-success font-bold text-sm text-right">
+                            <td className="py-3 pr-4 text-on-surface-variant text-xs">{translateVehicleType(row.jenisKendaraan, lang)}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-on-surface-variant text-xs">{row.waktuMasuk}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-on-surface-variant text-xs">{row.waktuKeluar}</td>
+                            <td className="py-3 pr-4 tabular-nums text-on-surface text-xs">{translateDurationText(row.durasiTeks, lang)}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-eco-success font-bold text-sm text-right">
                               Rp {Number(row.totalTarif).toLocaleString('id-ID')}
                             </td>
-                            <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">
-                              <span className="px-2 py-0.5 rounded bg-surface-container-highest border border-outline-variant/30 text-[11px]">
+                            <td className="py-3 pr-4 text-on-surface-variant text-xs">
+                              <span className="px-2 py-0.5 rounded bg-surface-container-highest border border-outline-variant/30 text-[11px] font-medium">
                                 {row.kanalPembayaran}
                               </span>
                             </td>
                             <td className="py-3 text-center">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-eco-success/20 text-eco-success border border-eco-success/30">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-eco-success/20 text-eco-success border border-eco-success/30">
                                 {lang === 'en' && row.statusPembayaran === 'LUNAS' ? 'PAID' : row.statusPembayaran}
                               </span>
                             </td>
@@ -646,7 +646,7 @@ export default function ReportsPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-surface-variant text-on-surface-variant font-mono text-xs uppercase tracking-wider">
+                        <tr className="border-b border-surface-variant text-on-surface-variant font-medium text-xs uppercase tracking-wider">
                           <th className="text-left pb-3 pr-3">No</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Log ID' : 'ID Log'}</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Incident Time' : 'Waktu Kejadian'}</th>
@@ -661,12 +661,12 @@ export default function ReportsPage() {
                       <tbody>
                         {reportData.tabelOperasional.map((row) => (
                           <tr key={row.idLog} className="border-b border-surface-container hover:bg-surface-container-high transition-colors">
-                            <td className="py-3 pr-3 font-mono text-on-surface-variant text-xs">{row.no}</td>
-                            <td className="py-3 pr-4 font-mono text-primary text-xs font-semibold">{row.idLog}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">{row.waktu}</td>
+                            <td className="py-3 pr-3 font-mono tabular-nums text-on-surface-variant text-xs">{row.no}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-primary text-xs font-semibold">{row.idLog}</td>
+                            <td className="py-3 pr-4 font-mono tabular-nums text-on-surface-variant text-xs">{row.waktu}</td>
                             <td className="py-3 pr-4 font-mono text-on-surface text-xs font-bold">{String(row.idSlot || '-').replace(/^M(\d+)/, 'B$1')}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface text-xs">{translateLogEventType(row.jenisKejadian, lang)}</td>
-                            <td className="py-3 pr-4 font-mono text-on-surface text-xs">
+                            <td className="py-3 pr-4 text-on-surface text-xs">{translateLogEventType(row.jenisKejadian, lang)}</td>
+                            <td className="py-3 pr-4 text-on-surface text-xs">
                               <span className="px-2 py-0.5 rounded bg-surface-container-highest border border-outline-variant/30 text-[11px] font-semibold text-primary">
                                 {translateAnomalyCategory(row.jenisAnomali, lang)}
                               </span>
@@ -676,7 +676,7 @@ export default function ReportsPage() {
                             </td>
                             <td className="py-3 pr-4 text-center">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                   row.tingkatKeparahan === 'CRITICAL'
                                     ? 'bg-alert-anomaly/20 text-alert-anomaly border border-alert-anomaly/30'
                                     : row.tingkatKeparahan === 'WARNING'
@@ -689,7 +689,7 @@ export default function ReportsPage() {
                             </td>
                             <td className="py-3 text-center">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                   (row.statusResolusi === 'SELESAI_DIVALIDASI' || row.statusResolusi === 'SUDAH_DITANGANI')
                                     ? 'bg-eco-success/20 text-eco-success border border-eco-success/30'
                                     : 'bg-alert-anomaly/20 text-alert-anomaly border border-alert-anomaly/30'
@@ -711,7 +711,7 @@ export default function ReportsPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-surface-variant text-on-surface-variant font-mono text-xs uppercase tracking-wider">
+                        <tr className="border-b border-surface-variant text-on-surface-variant font-medium text-xs uppercase tracking-wider">
                           <th className="text-left pb-3 pr-3">No</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Plate Number' : 'Plat Nomor'}</th>
                           <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Target Slot' : 'Slot Tujuan'}</th>
@@ -759,7 +759,7 @@ export default function ReportsPage() {
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.auditTitle', 'Riwayat Unduhan Dokumen (Audit Trail)')}</h3>
-                <p className="text-xs font-mono text-text-muted mt-0.5">
+                <p className="text-xs text-text-muted mt-0.5">
                   {t('reports.auditSubtitle', 'Log keamanan dan riwayat unduhan dokumen resmi')}
                 </p>
               </div>
@@ -769,7 +769,7 @@ export default function ReportsPage() {
               onClick={fetchAuditLogs}
               disabled={loadingAudit}
               title={t('reports.refreshAudit', 'Perbarui daftar riwayat audit')}
-              className="spct-btn-secondary inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
+              className="spct-btn-secondary inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingAudit ? 'animate-spin' : ''}`} strokeWidth={1.85} />
               <span>{t('reports.refreshAudit', 'Refresh Audit')}</span>
@@ -778,19 +778,19 @@ export default function ReportsPage() {
 
           {/* Menampilkan indikator loading atau tabel rekam jejak audit unduhan */}
           {loadingAudit && auditLogs.length === 0 ? (
-            <div className="py-8 text-center text-text-muted font-mono text-xs flex items-center justify-center gap-2">
+            <div className="py-8 text-center text-text-muted text-xs flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
               {t('reports.loadingAudit', 'Memuat log audit unduhan...')}
             </div>
           ) : auditLogs.length === 0 ? (
-            <div className="py-8 text-center text-text-muted font-mono text-xs">
+            <div className="py-8 text-center text-text-muted text-xs">
               {t('reports.noAudit', 'Belum ada riwayat dokumen yang diunduh pada sistem ini.')}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm tabular-nums">
                 <thead>
-                  <tr className="border-b border-outline-variant/40 text-on-surface-variant font-mono text-xs uppercase tracking-wider">
+                  <tr className="border-b border-outline-variant/40 text-on-surface-variant font-medium text-xs uppercase tracking-wider">
                     <th className="text-left pb-3 pr-3">ID</th>
                     <th className="text-left pb-3 pr-4">{lang === 'en' ? 'Download Time' : 'Waktu Unduh'}</th>
                     <th className="text-left pb-3 pr-4">{lang === 'en' ? 'User' : 'Pengguna'}</th>
@@ -804,13 +804,13 @@ export default function ReportsPage() {
                 <tbody>
                   {auditLogs.map((log) => (
                     <tr key={log.idAudit} className="border-b border-surface-container hover:bg-surface-container-high transition-colors">
-                      <td className="py-3 pr-3 font-mono text-on-surface-variant text-xs">#{log.idAudit}</td>
-                      <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs">
+                      <td className="py-3 pr-3 font-mono tabular-nums text-on-surface-variant text-xs">#{log.idAudit}</td>
+                      <td className="py-3 pr-4 font-mono tabular-nums text-on-surface-variant text-xs">
                         {log.waktuUnduh ? log.waktuUnduh.replace('T', ' ').substring(0, 19) : '-'} WIB
                       </td>
-                      <td className="py-3 pr-4 font-mono text-on-surface text-xs font-semibold">{log.pengguna}</td>
-                      <td className="py-3 pr-4 font-mono text-xs">
-                        <span className="px-2 py-0.5 rounded-md bg-surface-container-highest border border-outline-variant/35 text-[11px] text-on-surface">
+                      <td className="py-3 pr-4 text-on-surface text-xs font-semibold">{log.pengguna}</td>
+                      <td className="py-3 pr-4 text-xs">
+                        <span className="px-2 py-0.5 rounded-md bg-surface-container-highest border border-outline-variant/35 text-[11px] font-medium text-on-surface">
                           {translateReportType(log.jenisLaporan, lang)}
                         </span>
                       </td>
@@ -828,11 +828,11 @@ export default function ReportsPage() {
                       <td className="py-3 pr-4 font-mono text-sky-500 text-xs max-w-xs truncate" title={log.namaBerkas}>
                         {log.namaBerkas}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-on-surface-variant text-xs text-right">
+                      <td className="py-3 pr-4 font-mono tabular-nums text-on-surface-variant text-xs text-right">
                         {(log.ukuranByte / 1024).toFixed(1)} KB
                       </td>
                       <td className="py-3 text-center">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
                           {lang === 'en' && (log.statusKeberhasilan === 'BERHASIL' || log.statusKeberhasilan === 'SUKSES') ? 'SUCCESS' : log.statusKeberhasilan}
                         </span>
                       </td>
