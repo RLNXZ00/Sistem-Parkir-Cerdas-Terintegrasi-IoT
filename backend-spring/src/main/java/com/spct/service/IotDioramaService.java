@@ -127,7 +127,7 @@ public class IotDioramaService
     @Value("${spct.iot.mqtt.base-topic:esp32/parkir/proyek4}")
     private String mqttBaseTopic;
 
-    @Value("${spct.iot.ultrasonic-threshold-cm:12.0}")
+    @Value("${spct.iot.ultrasonic-threshold-cm:6.0}")
     private double ultrasonicThresholdCm;
 
     @Value("${spct.iot.servo-autoclose-ms:5000}")
@@ -467,7 +467,8 @@ public class IotDioramaService
 
                     if (pembacaanValid)
                     {
-                        boolean terdeteksi = "OK".equalsIgnoreCase(statusUs) && jarak > 0 && jarak <= ultrasonicThresholdCm;
+                        // Deteksi kendaraan / anomali ketat apabila jarak sensor HC-SR04 di bawah threshold (< 6.0 cm)
+                        boolean terdeteksi = "OK".equalsIgnoreCase(statusUs) && jarak > 0 && jarak < ultrasonicThresholdCm;
                         // Hitung jumlah pembacaan identik beruntun untuk debounce anti-noise
                         if (terdeteksi == prevRawTerdeteksi[i])
                         {
@@ -541,10 +542,24 @@ public class IotDioramaService
     // Handler Event Push Button Fisik Gerbang 1..4
     // =====================================================================
 
-    // Method prosesEventTombolFisik untuk menangani penekanan tombol fisik gerbang Masuk (1,2) & Keluar (3,4)
+    // Method prosesEventTombolFisik untuk menangani event ESP_ONLINE dan penekanan tombol fisik gerbang Masuk (1,2) & Keluar (3,4)
     private void prosesEventTombolFisik(Map<String, Object> json)
     {
         String eventName = String.valueOf(json.getOrDefault("event", ""));
+
+        // Saat ESP32 baru terhubung / reconnect ke broker MQTT, langsung dorong sinkronisasi LED MKH & OLED terbaru
+        if ("ESP_ONLINE".equalsIgnoreCase(eventName))
+        {
+            System.out.println("[IOT-EVENT] ESP32 Diorama online (IP=" + json.getOrDefault("ip", "-") + ") -> sinkronisasi instan LED & OLED.");
+            lastPublishedLedsSignature = "";
+            Arrays.fill(lastOledSignature, "");
+            if (MODE_IOT_DIORAMA.equals(modeAktif))
+            {
+                sinkronkanLedDanOledKeEsp32();
+            }
+            return;
+        }
+
         if (!"BTN_PRESS".equalsIgnoreCase(eventName))
         {
             return;
@@ -608,23 +623,8 @@ public class IotDioramaService
             Integer lantai = dtoMasuk.getLantaiSlot();
             List<TitikRuteDto> rute = dtoMasuk.getJalurRuteGraf();
 
-            // Buka palang servo gerbang masuk secara otomatis selama konfigurasi autoCloseMs
-            kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
-            // Tampilkan nomor plat & kode slot pada OLED gerbang masuk selama 5 detik lalu otomatis kembali ke tampilan default
-            kirimOledSementara(gate, plat, "SLOT: " + idSlot, "SILAKAN MASUK", 5000);
-            // Beri jeda singkat agar buffer PubSubClient ESP32 tidak kehilangan paket perintah LED setelah servo & OLED
-            try
-            {
-                Thread.sleep(60);
-            }
-            catch (InterruptedException ie)
-            {
-                Thread.currentThread().interrupt();
-            }
-            // Paksa sinkronisasi status auto-full dan LED MKH agar slot tujuan langsung menyala KUNING
-            lastPublishedLedsSignature = "";
-            sinkronkanAutoFullDiorama();
-            sinkronkanLedDanOledKeEsp32();
+            // Langsung buka palang servo gerbang masuk terkait, perbarui OLED, dan nyalakan LED KUNING slot tujuan
+            bukaPalangMasukSetelahAlokasi(jenis, plat, idSlot);
             // Simpan event masuk untuk dibaca Kiosk Masuk (GET /api/iot/last-entry)
             simpanLastEntryEvent(gate, "SUKSES", plat, jenis.name(), idSlot, lantai, rute, dtoMasuk.getPesanKeterangan());
         }
@@ -842,6 +842,28 @@ public class IotDioramaService
         );
     }
 
+    // Method bukaPalangMasukSetelahAlokasi untuk membuka cepat servo gerbang masuk, menampilkan plat/slot di OLED, dan menyalakan LED KUNING
+    public void bukaPalangMasukSetelahAlokasi(JenisKendaraan jenis, String platNomor, String idSlot)
+    {
+        if (!MODE_IOT_DIORAMA.equals(modeAktif))
+        {
+            return;
+        }
+        int gate = (jenis == JenisKendaraan.MOTOR) ? 2 : 1;
+        // Prioritaskan pengiriman perintah servo BUKA pertama kali agar palang terangkat secepat mungkin
+        kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+        kirimOledSementara(
+            gate,
+            platNomor != null ? platNomor : "MASUK",
+            "SLOT: " + (idSlot != null ? idSlot : "-"),
+            "SILAKAN MASUK",
+            5000
+        );
+        lastPublishedLedsSignature = "";
+        sinkronkanAutoFullDiorama();
+        sinkronkanLedDanOledKeEsp32();
+    }
+
     // Method bukaPalangKeluarSetelahLunas untuk membuka servo gerbang keluar, menampilkan OLED lunas/gratis, dan mematikan LED HIJAU
     public void bukaPalangKeluarSetelahLunas(JenisKendaraan jenis, String platNomor, BigDecimal totalBiaya)
     {
@@ -852,6 +874,7 @@ public class IotDioramaService
         int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
         boolean isGratis = (totalBiaya == null || totalBiaya.compareTo(BigDecimal.ZERO) == 0);
         this.pendingExitSession = buatEmptyPendingExit();
+        // Prioritaskan pengiriman perintah servo BUKA pertama kali agar palang keluar langsung terangkat
         kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
         kirimOledSementara(
             gate,
@@ -860,14 +883,6 @@ public class IotDioramaService
             "SILAKAN KELUAR",
             5000
         );
-        try
-        {
-            Thread.sleep(60);
-        }
-        catch (InterruptedException ie)
-        {
-            Thread.currentThread().interrupt();
-        }
         lastPublishedLedsSignature = "";
         sinkronkanAutoFullDiorama();
         sinkronkanLedDanOledKeEsp32();
