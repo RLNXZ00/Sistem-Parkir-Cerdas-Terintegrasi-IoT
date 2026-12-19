@@ -8,89 +8,46 @@ import logoSmartParking from '../assets/Logo.png';
 import IotModeBanner from '../components/IotModeBanner';
 // Import komponen AllocationFloorPlan arsitektural SketchUp 2D dengan lintasan panah berjalan modern
 import AllocationFloorPlan from '../components/AllocationFloorPlan';
+// Import ikon standar industri dari pustaka lucide-react
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  Navigation,
+  Radio,
+  Terminal,
+  Timer,
+} from 'lucide-react';
 
-// Kumpulan ikon SVG modern standar Figma/Lucide untuk bilah navigasi & panel aksi kios
+// Pembungkus standar ikon lucide-react agar strokeWidth dan aksesibilitas seragam pada bilah navigasi
 function TimerIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="10" x2="14" y1="2" y2="2" />
-      <line x1="12" x2="15" y1="14" y2="11" />
-      <circle cx="12" cy="14" r="8" />
-    </svg>
-  );
+  return <Timer className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function ArrowLeftIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m12 19-7-7 7-7" />
-      <path d="M19 12H5" />
-    </svg>
-  );
+  return <ArrowLeft className={className} strokeWidth={2} aria-hidden="true" />;
 }
-
 function ArrowRightIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14" />
-      <path d="m12 5 7 7-7 7" />
-    </svg>
-  );
+  return <ArrowRight className={className} strokeWidth={2} aria-hidden="true" />;
 }
-
 function CheckCircleIcon({ className = 'w-6 h-6' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
+  return <CheckCircle2 className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function NavigationRouteIcon({ className = 'w-5 h-5' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="3 11 22 2 13 21 11 13 3 11" />
-    </svg>
-  );
+  return <Navigation className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function RadioSensorIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
-      <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
-      <circle cx="12" cy="12" r="2" />
-      <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
-      <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
-    </svg>
-  );
+  return <Radio className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function TerminalIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" x2="20" y1="19" y2="19" />
-    </svg>
-  );
+  return <Terminal className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function CopyIcon({ className = 'w-3.5 h-3.5' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-    </svg>
-  );
+  return <Copy className={className} strokeWidth={1.9} aria-hidden="true" />;
 }
-
 function CheckIcon({ className = 'w-3.5 h-3.5' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
+  return <Check className={className} strokeWidth={2.2} aria-hidden="true" />;
 }
 
 // Deklarasi fungsi komponen publik NavigationPage untuk visualisasi denah alokasi slot & panah navigasi modern
@@ -276,7 +233,7 @@ export default function NavigationPage() {
           <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold text-white tracking-tight">Denah Navigasi Alokasi Slot</span>
-            <span className="text-[11px] text-emerald-400 font-medium">Panduan Slot Parkir Real-Time</span>
+            <span className="text-[11px] text-emerald-400 font-medium">Panduan Menuju Slot Parkir</span>
           </div>
         </div>
 
@@ -350,11 +307,11 @@ export default function NavigationPage() {
               <div>
                 <div className="text-sm sm:text-base font-semibold text-white">
                   {isIotDiorama
-                    ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Sensor IoT Terkonfirmasi)!`
-                    : `Kendaraan Telah Tiba di Slot ${formatSlotDisplay(targetSlot)}!`}
+                    ? `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)} (Terkonfirmasi Sensor IoT)`
+                    : `Kendaraan Tiba di Slot ${formatSlotDisplay(targetSlot)}`}
                 </div>
                 <div className="text-xs text-emerald-200/85">
-                  Waktu tempuh aktual: <strong className="font-mono tabular-nums">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}) tercatat & diakumulasikan ke metrik reduksi CO₂.
+                  Waktu tempuh: <strong className="font-mono tabular-nums">{elapsedSeconds} detik</strong> ({formatTime(elapsedSeconds)}), tercatat pada perhitungan penghematan CO₂.
                   {isIotDiorama && (
                     <span className="ml-1.5 text-emerald-300 font-semibold">
                       • Kembali otomatis ke gerbang masuk dalam {autoReturnSeconds} dtk...
@@ -380,7 +337,7 @@ export default function NavigationPage() {
                   <NavigationRouteIcon className="w-4 h-4 text-emerald-400" />
                 </div>
                 <span className="text-sm font-medium text-white tracking-wide">
-                  Masuk dari Gerbang Kanan & ikuti panah hijau menuju{' '}
+                  Masuk dari gerbang kanan dan ikuti panah hijau menuju{' '}
                   <span className="font-mono font-semibold text-emerald-300">{formatSlotDisplay(targetSlot)}</span>{' '}
                   <span className="text-xs font-mono text-slate-400">
                     (Lantai {targetLantai} · {bayRowHint})
@@ -400,7 +357,7 @@ export default function NavigationPage() {
                 <div className="flex items-center gap-2.5 text-sky-200">
                   <RadioSensorIcon className="w-4 h-4 text-sky-400 animate-pulse shrink-0" />
                   <span className="font-medium">
-                    Menunggu sensor ultrasonik fisik mendeteksi kendaraan di slot tujuan{' '}
+                    Menunggu sensor ultrasonik mendeteksi kendaraan di slot{' '}
                     <strong className="font-mono text-emerald-300">{formatSlotDisplay(targetSlot)}</strong>...
                   </span>
                 </div>

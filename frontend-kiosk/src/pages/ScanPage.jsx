@@ -168,7 +168,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
           setErrorMsg(
             entry.pesan ||
               (entry.status === 'BASEMENT_PENUH'
-                ? `PARKIR PENUH (0/2 SLOT TERSEDIA) — Seluruh slot fisik ${isMotor ? 'Motor' : 'Mobil'} sedang terisi.`
+                ? `PARKIR PENUH (0/2 SLOT TERSEDIA). Semua slot fisik ${isMotor ? 'Motor' : 'Mobil'} sedang terisi.`
                 : `Akses gerbang masuk fisik ditolak (${entry.status}).`)
           );
         }
@@ -235,7 +235,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
     // ─────────────────────────────────────────────────────────────────
     if (scanMode === 'ALPR') {
       if (alprStatusRef.current.checked && !alprStatusRef.current.online) {
-        setErrorMsg("alpr_microservice.py belum dibuka atau belum aktif. Silakan jalankan 'jalankan_microservice_alpr.bat' terlebih dahulu.");
+        setErrorMsg("alpr_microservice.py belum aktif. Jalankan 'jalankan_microservice_alpr.bat' lebih dulu.");
         setIsScanning(false);
         return;
       }
@@ -278,31 +278,31 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         }
 
         if (resData.status === 'KAMERA_OFFLINE') {
-          setErrorMsg(resData.pesan || 'Kamera ANPR gerbang ini sedang NON-AKTIF / OFFLINE di Dashboard. Silakan aktifkan kamera terlebih dahulu.');
+          setErrorMsg(resData.pesan || 'Kamera ANPR gerbang ini sedang offline di Dashboard. Aktifkan kamera lebih dulu.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'TIMEOUT') {
-          setErrorMsg('Waktu pemindaian kamera habis (15 detik). Plat nomor tidak terdeteksi oleh webcam laptop. Silakan coba lagi.');
+          setErrorMsg('Waktu pemindaian habis (15 detik). Plat nomor tidak terbaca kamera, silakan coba lagi.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'MICROSERVICE_UNREACHABLE') {
-          setErrorMsg(resData.pesan || "alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sudah dijalankan.");
+          setErrorMsg(resData.pesan || "alpr_microservice.py belum terhubung. Pastikan 'jalankan_microservice_alpr.bat' sedang berjalan.");
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'KENDARAAN_SUDAH_DI_DALAM') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Akses ditolak: Kendaraan dengan plat nomor ini masih berada di dalam basement dan belum keluar/lunas.');
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Akses ditolak: kendaraan dengan plat ini masih berada di dalam area parkir.');
           setIsScanning(false);
           return;
         }
 
         if (resData.status === 'BASEMENT_PENUH') {
-          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Maaf, seluruh slot parkir sedang penuh.');
+          setErrorMsg(resData.pesan || resData.data?.pesanKeterangan || 'Maaf, semua slot parkir sedang penuh.');
           setIsScanning(false);
           return;
         }
@@ -311,7 +311,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         setIsScanning(false);
       } catch (err) {
         console.error('Gagal terhubung ke server:', err);
-        setErrorMsg('Koneksi ke backend Spring Boot gagal. Pastikan server aktif.');
+        setErrorMsg('Gagal terhubung ke backend Spring Boot. Pastikan server aktif.');
         setIsScanning(false);
       }
       return;
@@ -350,18 +350,13 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
       });
     } catch (error) {
       console.error('Gagal terhubung ke server:', error);
-      setErrorMsg('Koneksi ke Server SPCT Gagal. Pastikan Backend menyala.');
+      setErrorMsg('Gagal terhubung ke server SPCT. Pastikan backend sedang berjalan.');
       setIsScanning(false);
     }
   };
 
   return (
     <div className="min-h-screen w-screen flex flex-col relative overflow-hidden text-slate-100 select-none">
-      {/* Cahaya latar ambient halus bertema hijau-biru eco-tech */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute -top-32 left-1/4 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.09] blur-[120px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[480px] h-[480px] rounded-full bg-sky-500/[0.09] blur-[120px]" />
-      </div>
 
       {/* Header navigasi arsitektural konsisten dengan tinggi kontrol seragam h-9 rounded-lg */}
       <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -453,15 +448,13 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                 PARKIR PENUH (0/2 SLOT TERSEDIA)
               </span>
               <span className="text-xs text-rose-200/80">
-                Seluruh slot fisik {isMotor ? 'Motor' : 'Mobil'} pada diorama telah terisi. Mohon tunggu kendaraan keluar.
+                Semua slot fisik {isMotor ? 'Motor' : 'Mobil'} di diorama sedang terisi. Tunggu kendaraan keluar.
               </span>
             </div>
           </div>
         )}
 
         <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-          <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
           {/* Label konteks gerbang & kendaraan */}
           <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
             {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
@@ -495,7 +488,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                     {isMotor ? <BikeIcon className="w-7 h-7" /> : <CarIcon className="w-7 h-7" />}
                   </div>
                   <span className="text-xs font-medium text-slate-300 mt-1">
-                    {isScanning ? 'Memproses alokasi slot parkir...' : 'Mode simulasi plat nomor acak siap digunakan'}
+                    {isScanning ? 'Menyiapkan slot parkir...' : 'Simulasi plat nomor acak siap dipakai'}
                   </span>
                 </div>
               </>
@@ -510,12 +503,12 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
               </h1>
               <p className="text-[13px] text-slate-400 mt-1">
                 {isScanning
-                  ? 'Mohon tunggu, sistem sedang memverifikasi kendaraan Anda'
+                  ? 'Tunggu sebentar, sistem sedang memeriksa kendaraan Anda'
                   : isDioramaFull
                     ? `Kapasitas diorama ${isMotor ? 'Motor' : 'Mobil'} penuh (0/2 slot tersedia)`
                     : isIotDiorama
-                      ? 'Tekan Push Button fisik pada Diorama ESP32 atau tekan tombol pemindaian di bawah'
-                      : 'Posisikan kendaraan di depan kamera lalu tekan tombol pemindaian'}
+                      ? 'Tekan tombol fisik pada Diorama ESP32 atau tekan tombol pindai di bawah'
+                      : 'Posisikan kendaraan di depan kamera lalu tekan tombol pindai'}
               </p>
             </div>
 
@@ -606,7 +599,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             </div>
 
             <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Jika kamera dijalankan di laptop lain dalam satu Wi-Fi, masukkan alamat IP laptop tersebut (port 5001). Contoh:{' '}
+              Jika kamera berjalan di laptop lain pada Wi-Fi yang sama, masukkan IP laptop tersebut (port 5001). Contoh:{' '}
               <code className="text-sky-300 font-mono bg-white/[0.06] px-1.5 py-0.5 rounded">http://192.168.1.15:5001</code>.
             </p>
 

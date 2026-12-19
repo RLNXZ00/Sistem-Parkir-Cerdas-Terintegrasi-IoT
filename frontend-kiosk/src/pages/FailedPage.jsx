@@ -19,7 +19,7 @@ export default function FailedPage() {
             SALDO KURANG
           </h1>
           <p className="text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
-            Mohon lakukan pengisian saldo atau gunakan kartu lain
+            Isi ulang saldo atau gunakan kartu lain
           </p>
         </div>
 

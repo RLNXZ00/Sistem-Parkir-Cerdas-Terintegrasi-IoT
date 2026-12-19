@@ -192,7 +192,7 @@ export default function ResetPasswordPage() {
           <div className="flex flex-col gap-1.5 mb-6">
             <h1 className="text-[22px] font-semibold tracking-tight auth-title">Atur Ulang Kata Sandi</h1>
             <p className="text-[13px] auth-subtitle leading-relaxed">
-              Masukkan 8 digit NIP Anda dan buat kata sandi baru untuk mengamankan akun SPCT Anda.
+              Masukkan 8 digit NIP Anda, lalu buat kata sandi baru.
             </p>
           </div>
 

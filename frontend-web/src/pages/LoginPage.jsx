@@ -117,7 +117,7 @@ export default function LoginPage() {
                 Selamat Datang
               </h1>
               <p className="text-[13px] auth-subtitle leading-relaxed">
-                Masukkan username atau NIP terdaftar untuk mengakses Sistem Parkir Cerdas Terintegrasi IoT.
+                Masuk dengan username atau NIP terdaftar.
               </p>
             </div>
 

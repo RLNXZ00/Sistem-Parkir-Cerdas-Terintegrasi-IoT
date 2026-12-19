@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: PETUGAS LAPANGAN — OPERASIONAL GERBANG] — Rute: /gate-live
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'gate.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk state dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
 // Import ikon SVG standar modern (Lucide) untuk tampilan kamera dan status gerbang
@@ -155,7 +160,7 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVe
       {/* Bagian HUD bawah kartu kamera menampilkan hasil deteksi plat nomor dan tingkat keyakinan */}
       <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/85 via-black/55 to-transparent z-[2]">
         {isOffline ? (
-          <p className="font-mono text-xs text-rose-300 tracking-wider text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE — PERLU PERAWATAN')}</p>
+          <p className="font-mono text-xs text-rose-300 tracking-wider text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE, PERLU PERAWATAN')}</p>
         ) : plateTampil ? (
           <div className="flex justify-between items-end">
             <div>
@@ -364,7 +369,7 @@ export default function GateLivePage() {
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('gate.title', 'Live OCR Feed')}</h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
-              <span>{lang === 'en' ? 'Real-time gate ANPR camera streams and OCR reads' : 'Siaran langsung kamera ANPR gerbang masuk/keluar dan deteksi OCR'}</span>
+              <span>{lang === 'en' ? 'Live gate ANPR camera streams and OCR reads' : 'Siaran langsung kamera ANPR gerbang masuk/keluar dan hasil OCR'}</span>
               <span className="font-mono text-xs text-text-muted ml-2">
                 · {totalOnline} {lang === 'en' ? 'active' : 'aktif'}{totalOffline > 0 ? ` · ${totalOffline} offline` : ''}
                 {lastRefresh ? ` · ${t('gate.lastUpdate', 'Pembaruan terakhir')}: ${lastRefresh}` : ''}
@@ -464,7 +469,7 @@ export default function GateLivePage() {
         <div className="dashboard-card rounded-xl border p-5">
           <div className="flex justify-between items-center border-b border-outline-variant/50 pb-3 mb-3">
             <h3 className="text-sm text-on-surface font-semibold">
-              {t('gate.activityStreamTitle', 'Activity Stream — Log Deteksi Plat')}
+              {t('gate.activityStreamTitle', 'Log Deteksi Plat')}
             </h3>
             <span className="text-xs text-text-muted font-mono">
               {logDeteksi.length > 0 ? `${logDeteksi.length} ${t('gate.recordsSuffix', 'REKAMAN')}` : (lang === 'en' ? 'NO DATA YET' : 'BELUM ADA DATA')}
@@ -475,7 +480,7 @@ export default function GateLivePage() {
           {logDeteksi.length === 0 ? (
             <div className="py-10 text-center text-text-muted text-xs flex flex-col items-center gap-2">
               <History className="w-8 h-8 opacity-35" strokeWidth={1.6} aria-hidden="true" />
-              <span>{t('gate.noPlateLogs', 'Belum ada log deteksi plat. Simulasi ALPR akan mengisi tabel ini.')}</span>
+              <span>{t('gate.noPlateLogs', 'Belum ada log deteksi plat. Data dari kamera ALPR akan muncul di sini.')}</span>
             </div>
           ) : (
             // Daftar baris log deteksi plat nomor
@@ -544,7 +549,7 @@ export default function GateLivePage() {
               </button>
             </div>
             <p className="text-xs text-text-muted mb-4 leading-relaxed">
-              {t('gate.alprConfigDesc', 'Kosongkan untuk memakai konfigurasi default backend (application.properties), atau masukkan URL Edge ALPR Laptop (misal http://192.168.1.50:5001).')}
+              {t('gate.alprConfigDesc', 'Kosongkan untuk memakai pengaturan bawaan backend (application.properties), atau isi alamat Edge ALPR Laptop (misal http://192.168.1.50:5001).')}
             </p>
             <form onSubmit={handleSaveLaptopUrl} className="flex flex-col gap-4">
               <input

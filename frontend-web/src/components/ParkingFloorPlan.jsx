@@ -213,7 +213,7 @@ function ParkingBayStall({
           ? 'DIPESAN'
           : 'KOSONG';
 
-  const titleTooltip = `${displayCode} — ${
+  const titleTooltip = `${displayCode} · ${
     isSensorOff ? 'SENSOR OFFLINE' : statusLabel
   }${platNomor ? ` | ${platNomor}` : ''}`;
 
@@ -407,7 +407,7 @@ function ParkingBayStall({
           <p className="text-[11px] font-mono text-text-muted">Slot: {displayCode}</p>
           {isSensorOff ? (
             <p className="text-[11px] text-rose-400 mt-1 leading-snug">
-              Sensor non-aktif. Sistem otomatis melewati slot ini dari alokasi.
+              Sensor offline. Slot ini dilewati dari alokasi parkir.
             </p>
           ) : platNomor ? (
             <p className="text-[11px] font-mono text-text-muted mt-0.5">Plat: {platNomor}</p>

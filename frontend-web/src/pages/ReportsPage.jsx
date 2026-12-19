@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: MANAJER / ADMIN — LAPORAN ANALITIK] — Rute: /reports
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'reports.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState dan useEffect dari pustaka react untuk state dan siklus hidup komponen
 import { useState, useEffect } from 'react';
 // Import komponen AppLayout sebagai kerangka tata letak antarmuka aplikasi
@@ -48,7 +53,7 @@ export default function ReportsPage() {
   // Mengambil fungsi penyegar riwayat notifikasi ekspor laporan manajer dari NotificationContext
   const { refreshManagerNotifications } = useNotification();
 
-  // Daftar opsi jenis laporan resmi sesuai modul PK-UC010
+  // Daftar opsi jenis laporan resmi modul pelaporan
   const REPORT_TYPES = [
     { value: 'finansial', label: t('reports.typeFinancial', 'Laporan Finansial') }, // Laporan transaksi dan pendapatan
     { value: 'operasional', label: t('reports.typeOperational', 'Laporan Operasional & Okupansi') }, // Laporan log telemetri dan anomali
@@ -89,7 +94,7 @@ export default function ReportsPage() {
   // Inisialisasi state loadingAudit bertipe boolean untuk pemantauan data audit trail
   const [loadingAudit, setLoadingAudit] = useState(false);
 
-  // Deklarasi fungsi asinkron fetchAuditLogs untuk mengambil riwayat penarikan dokumen (Audit Trail PK-UC010)
+  // Deklarasi fungsi asinkron fetchAuditLogs untuk mengambil riwayat penarikan dokumen (Audit Trail)
   const fetchAuditLogs = async () => {
     try {
       // Mengaktifkan status loading audit
@@ -216,19 +221,19 @@ export default function ReportsPage() {
   const fetchReport = async (jenis, dari, sampai) => {
     // Validasi parameter: memastikan tanggal mulai dan akhir telah terisi
     if (!dari || !sampai) {
-      setErrorMsg(lang === 'en' ? 'Invalid date input: Both start date and end date must be selected.' : 'Input tanggal salah: Tanggal mulai dan tanggal akhir wajib dipilih.');
+      setErrorMsg(lang === 'en' ? 'Select both a start date and an end date.' : 'Tanggal mulai dan tanggal akhir harus diisi.');
       return;
     }
     // Validasi kronologi: tanggal mulai tidak boleh melebihi tanggal akhir
     if (dari > sampai) {
-      setErrorMsg(lang === 'en' ? 'Invalid date input: Start date cannot be later than end date.' : 'Input tanggal salah: Tanggal mulai tidak boleh lebih besar dari tanggal akhir.');
+      setErrorMsg(lang === 'en' ? 'Start date cannot be after the end date.' : 'Tanggal mulai tidak boleh melewati tanggal akhir.');
       return;
     }
 
     // Validasi masa depan: tanggal mulai tidak boleh melebihi hari ini
     const todayStr = new Date().toISOString().split('T')[0];
     if (dari > todayStr) {
-      setErrorMsg(lang === 'en' ? 'Invalid date input: Start date cannot be in the future.' : 'Input tanggal salah: Tanggal mulai tidak boleh berada di masa depan.');
+      setErrorMsg(lang === 'en' ? 'Start date cannot be in the future.' : 'Tanggal mulai tidak boleh melewati hari ini.');
       return;
     }
 
@@ -259,7 +264,7 @@ export default function ReportsPage() {
     } catch (err) {
       // Menampilkan pesan kesalahan koneksi server ke konsol
       console.error('Error fetching report:', err);
-      setErrorMsg(lang === 'en' ? 'Failed to connect to SPCT backend server. Please ensure the backend service is running.' : 'Gagal terhubung ke server backend SPCT. Pastikan server backend sedang aktif.');
+      setErrorMsg(lang === 'en' ? 'Could not reach the SPCT backend server. Make sure the service is running.' : 'Tidak bisa terhubung ke server backend SPCT. Pastikan backend sedang berjalan.');
       setReportData(null);
     } finally {
       // Mematikan status loading
@@ -307,12 +312,12 @@ export default function ReportsPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-outline-variant/50">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-on-surface tracking-tight leading-tight">{t('reports.title', 'Operational Reports')}</h1>
-            <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'MANAJEMEN // DATA HISTORIS & ANALITIK RESMI (PK-UC010)')}</p>
+            <p className="text-[13px] text-on-surface-variant mt-1">{t('reports.subtitle', 'Buat laporan berkala, lihat pratinjau data, lalu ekspor ke PDF atau Excel.')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-surface-container border border-outline-variant/50 font-mono text-xs text-on-surface-variant">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span>{lang === 'en' ? 'PK-UC010 · Audit Ready' : 'PK-UC010 · Siap Ekspor'}</span>
+              <span>{lang === 'en' ? 'Audit Ready' : 'Siap Ekspor'}</span>
             </span>
           </div>
         </div>
@@ -393,8 +398,8 @@ export default function ReportsPage() {
             <div className="col-span-1 md:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
               <span className="text-xs font-mono text-text-muted">
                 {lang === 'en'
-                  ? 'Select report type and period range to pull structured database records.'
-                  : 'Pilih kategori laporan dan rentang tanggal untuk menarik pratinjau data.'}
+                  ? 'Choose a report type and date range to load the preview.'
+                  : 'Pilih jenis laporan dan rentang tanggal untuk menampilkan pratinjau.'}
               </span>
               <button
                 type="submit"
@@ -450,7 +455,7 @@ export default function ReportsPage() {
                   <button
                     onClick={handleExportPdf}
                     disabled={downloadingPdf}
-                    title={lang === 'en' ? 'Download Official PDF Report with Header, KPI Summary, and Sign-off Sheet (PK-UC010)' : 'Unduh Dokumen PDF Resmi ber-kop surat, ringkasan KPI, dan lembar pengesahan (PK-UC010)'}
+                    title={lang === 'en' ? 'Download PDF report with header, KPI summary, and sign-off sheet' : 'Unduh laporan PDF lengkap dengan kop surat, ringkasan KPI, dan lembar pengesahan'}
                     className="spct-btn-outline-rose inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingPdf ? (
@@ -470,7 +475,7 @@ export default function ReportsPage() {
                   <button
                     onClick={handleExportXlsx}
                     disabled={downloadingXlsx}
-                    title={lang === 'en' ? 'Download Official Excel XLSX Spreadsheet Report (PK-UC010)' : 'Unduh Dokumen Spreadsheet Resmi Excel XLSX (PK-UC010)'}
+                    title={lang === 'en' ? 'Download Excel XLSX spreadsheet report' : 'Unduh laporan dalam format Excel XLSX'}
                     className="spct-btn-outline-emerald inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-xs font-mono font-medium cursor-pointer disabled:opacity-50"
                   >
                     {downloadingXlsx ? (
@@ -544,9 +549,6 @@ export default function ReportsPage() {
                 </div>
                 <h3 className="text-lg font-semibold text-on-surface">{t('reports.emptyTitle', 'Data Kosong Pada Periode Ini')}</h3>
                 <p className="text-sm text-text-muted max-w-md">{reportData.metadata.pesanStatus}</p>
-                <p className="text-xs font-mono text-sky-500 mt-1">
-                  {t('reports.emptyHint', 'Saran: Ubah rentang tanggal mulai/akhir ke periode yang memiliki riwayat aktivitas kendaraan.')}
-                </p>
               </div>
             ) : (
               /* Tabel rincian data historis sesuai kategori laporan */
@@ -748,7 +750,7 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {/* Bagian Riwayat Unduhan Dokumen (Audit Trail PK-UC010 Langkah 19–20) */}
+        {/* Bagian Riwayat Unduhan Dokumen (Audit Trail) */}
         <div className="dashboard-card rounded-xl p-5 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
             <div className="flex items-center gap-3">
@@ -758,7 +760,7 @@ export default function ReportsPage() {
               <div>
                 <h3 className="text-lg font-semibold text-on-surface tracking-tight">{t('reports.auditTitle', 'Riwayat Unduhan Dokumen (Audit Trail)')}</h3>
                 <p className="text-xs font-mono text-text-muted mt-0.5">
-                  {t('reports.auditSubtitle', 'LOG KEAMANAN // REKAM JEJAK PENARIKAN DOKUMEN RESMI (PK-UC010 LANGKAH 19–20)')}
+                  {t('reports.auditSubtitle', 'Log keamanan dan riwayat unduhan dokumen resmi')}
                 </p>
               </div>
             </div>

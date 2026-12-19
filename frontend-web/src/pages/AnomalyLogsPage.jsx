@@ -1,3 +1,8 @@
+// =================================================================================================
+// [MODUL ANTARMUKA: PETUGAS LAPANGAN — LOG ANOMALI] — Rute: /anomaly-logs
+// Catatan Pengubahan Teks UI:
+//   Label tampilan halaman ini merujuk pada kunci `'anomaly.*'` di `src/i18n/translations.js`.
+// =================================================================================================
 // Import hook useState, useEffect, dan useCallback dari pustaka react untuk penanganan state dan efek samping
 import { useState, useEffect, useCallback } from 'react';
 // Import ikon SVG standar modern (Lucide) untuk tampilan log dan investigasi anomali
@@ -209,7 +214,7 @@ export default function AnomalyLogsPage() {
                       <div className="flex flex-wrap items-center gap-2 mb-1.5">
                         <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md ${cfg.badge}`}>{anomaly.severity}</span>
                         <span className="text-on-surface font-semibold font-mono text-sm">SLOT {anomaly.slot}</span>
-                        <span className="text-text-muted text-xs">— {translateLogEventType(anomaly.type, lang)}</span>
+                        <span className="text-text-muted text-xs">· {translateLogEventType(anomaly.type, lang)}</span>
                       </div>
                       <p className="text-sm text-on-surface mb-2.5 leading-relaxed">{translateLogDetail(anomaly.desc, lang)}</p>
                       <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-text-muted">

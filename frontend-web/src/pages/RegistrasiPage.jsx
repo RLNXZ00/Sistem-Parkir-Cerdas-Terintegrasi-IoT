@@ -195,7 +195,7 @@ export default function RegistrasiPage() {
           <div className="flex flex-col gap-1.5 mb-6">
             <h1 className="text-[22px] font-semibold tracking-tight auth-title">Registrasi Pengguna Baru</h1>
             <p className="text-[13px] auth-subtitle leading-relaxed">
-              Daftarkan kredensial operator atau pengawas untuk akses ke sistem terminal parkir terintegrasi.
+              Buat akun operator atau pengawas untuk mengakses sistem parkir.
             </p>
           </div>
 
@@ -481,7 +481,7 @@ export default function RegistrasiPage() {
                 className="rounded-lg border auth-success-banner p-3 flex items-center gap-2.5 text-[13px]"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span>Registrasi berhasil diajukan. Mengalihkan ke portal login…</span>
+                <span>Akun berhasil didaftarkan. Mengalihkan ke halaman masuk…</span>
               </div>
             )}
 

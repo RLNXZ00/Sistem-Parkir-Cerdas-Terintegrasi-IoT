@@ -759,7 +759,7 @@ public class LaporanExcelService
 
         // Catatan Audit Resmi: Menuliskan disclaimer integritas bahwa data bersifat Read-Only
         buatMergedCell(sheet, r++, 0, maxCol,
-            "CATATAN AUDIT: Dokumen ini diterbitkan secara otomatis oleh modul PK-UC010 SPCT. Seluruh catatan bersifat Read-Only untuk integritas tata kelola.",
+            "CATATAN AUDIT: Dokumen ini diterbitkan secara otomatis oleh sistem SPCT. Seluruh catatan bersifat Read-Only untuk integritas tata kelola.",
             styles.italicMutedFont);
 
         // Menambahkan satu baris kosong sebagai spasi

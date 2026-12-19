@@ -64,7 +64,7 @@ export const DEFAULT_MANAGER_NOTIFICATIONS = [
     type: 'REPORT', // Kategori notifikasi laporan manajerial
     format: 'PDF', // Penanda format berkas dukungan
     title: 'Ekspor Laporan Analitik Siap Digunakan', // Judul pengantar fitur ekspor laporan
-    description: 'Riwayat dan notifikasi akan otomatis tercatat di sini setiap kali Anda mengekspor file PDF atau Excel di menu Laporan.', // Keterangan penggunaan
+    description: 'Riwayat ekspor PDF atau Excel dari menu Laporan akan muncul di sini.', // Keterangan penggunaan
     time: 'Hari ini', // Waktu relatif notifikasi
     isRead: false, // Status belum dibaca secara bawaan
     fileBadge: 'PDF / XLSX', // Lencana format berkas

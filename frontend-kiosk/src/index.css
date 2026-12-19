@@ -40,6 +40,17 @@
     background-color: #0f141a;
     color: #f1f5f9;
   }
+
+  /* Standar fokus keyboard global (WCAG 2.4.7) tanpa mengganggu interaksi klik mouse */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid rgba(52, 211, 153, 0.75);
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
@@ -219,4 +230,16 @@
 
 .animate-progress-15s {
   animation: progress-fill 15s linear forwards;
+}
+
+/* Standar aksesibilitas prefers-reduced-motion bagi pengguna sensitif gerak */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

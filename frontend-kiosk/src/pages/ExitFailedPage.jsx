@@ -70,8 +70,6 @@ export default function ExitFailedPage() {
 
       {/* Kartu peringatan transaksi gagal akibat saldo tidak mencukupi */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        <div className="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-rose-500/60 to-transparent" />
-
         {/* Identitas brand & lencana status palang tetap tertutup */}
         <div className="flex items-center gap-2.5 mb-5">
           <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
@@ -94,7 +92,7 @@ export default function ExitFailedPage() {
           SALDO TIDAK MENCUKUPI
         </span>
         <p className="text-xs sm:text-[13px] text-slate-300 mt-2.5 mb-5 max-w-sm leading-relaxed">
-          {data.pesan || 'Saldo e-wallet Anda lebih kecil daripada total biaya parkir. Mohon isi ulang saldo atau gunakan metode pembayaran lainnya.'}
+          {data.pesan || 'Saldo e-wallet kurang dari total biaya parkir. Isi ulang saldo atau pakai metode pembayaran lain.'}
         </p>
 
         {/* Rincian plat nomor, saldo Anda, total biaya, kekurangan saldo, dan durasi */}
@@ -146,7 +144,7 @@ export default function ExitFailedPage() {
         {petugasDipanggil && (
           <div className="w-full mt-3.5 rounded-lg bg-amber-500/12 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center gap-2">
             <BellRingIcon className="w-4 h-4 text-amber-300 animate-pulse shrink-0" />
-            <span>Notifikasi bantuan telah dikirim — petugas segera menuju gerbang keluar.</span>
+            <span>Permintaan bantuan terkirim. Petugas sedang menuju gerbang keluar.</span>
           </div>
         )}
 

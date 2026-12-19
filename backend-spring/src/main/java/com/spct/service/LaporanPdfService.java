@@ -644,9 +644,9 @@ public class LaporanPdfService
     // Method privat tambahkanLembarPengesahan untuk merender lembar pengesahan tanda tangan dan catatan integritas
     private void tambahkanLembarPengesahan(Document document, MetadataLaporanDto meta) throws DocumentException
     {
-        // Catatan Integritas Data (Immutability Notice Sesuai Use-Case Business Rule 1)
+        // Catatan Integritas Data
         Paragraph notice = new Paragraph(
-            "* CATATAN INTEGRITAS: Dokumen ini diterbitkan secara otomatis dari database transaksi historis SPCT (PK-UC010). " +
+            "* CATATAN INTEGRITAS: Dokumen ini diterbitkan secara otomatis dari database transaksi historis SPCT. " +
             "Data bersifat mutlak (Read-Only) dan menjadi dokumen resmi pertanggungjawaban audit operasional fasilitas.",
             FONT_FOOTER);
         notice.setSpacingBefore(14);
