@@ -214,12 +214,12 @@ public class MonitoringFisikService
             return;
         }
 
-        // Membuat rekaman log kejadian anomali berderajat CRITICAL
+        // Membuat rekaman log kejadian anomali berderajat CRITICAL dengan pesan sederhana yang mudah dipahami petugas
         LogOperasionalIoT log = new LogOperasionalIoT(
             slot, // Objek slot terkait
             JenisKejadian.ANOMALI_PENYEROBOTAN_SLOT, // Kategori kejadian anomali penyerobotan
             TingkatKeparahan.CRITICAL, // Tingkat keparahan CRITICAL
-            "ANOMALI! Slot " + slot.getIdSlot() + ": status DB=KOSONG tetapi sensor mendeteksi kendaraan. Kemungkinan penyerobotan atau salah parkir."
+            "Terdeteksi kendaraan di Slot " + slot.getIdSlot() + " padahal slot ini seharusnya kosong. Harap periksa kemungkinan salah parkir atau penyerobotan slot."
         );
         // Menyimpan log anomali ke database
         logOperasionalIoTRepository.save(log);
