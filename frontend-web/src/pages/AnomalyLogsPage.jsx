@@ -40,14 +40,25 @@ const SEVERITY_CONFIG = {
   INFO: { cls: 'border-l-[3px] border-l-sky-500', badge: 'bg-sky-500/15 spct-tone-sky border border-sky-500/30', dot: 'bg-sky-500', Icon: Info },
 };
 
+// Fungsi pembantu isAnomalyRecord untuk memisahkan log anomali (CRITICAL/WARNING) dari riwayat sensor normal (INFO)
+function isAnomalyRecord(log) {
+  return (
+    log.severity === 'CRITICAL' ||
+    log.severity === 'WARNING' ||
+    log.type === 'ANOMALI_PENYEROBOTAN_SLOT' ||
+    log.type === 'SENSOR_OFFLINE_TIMEOUT' ||
+    log.type === 'KENDARAAN_BEDA_DIMENSI'
+  );
+}
+
 // Deklarasi fungsi komponen publik AnomalyLogsPage untuk rekam jejak insiden dan validasi lapangan
 export default function AnomalyLogsPage() {
   // Mengambil fungsi penerjemah t dan kode bahasa aktif lang dari context LanguageContext
   const { t, lang } = useLanguage();
-  // Inisialisasi state anomalies bertipe array kosong untuk menampung seluruh daftar log anomali IoT
+  // Inisialisasi state anomalies bertipe array kosong untuk menampung seluruh daftar log operasional IoT dari server
   const [anomalies, setAnomalies] = useState([]);
-  // Inisialisasi state filter bertipe string dengan nilai awal 'ALL' untuk menyaring status penanganan
-  const [filter, setFilter] = useState('ALL');
+  // Inisialisasi state filter bertipe string dengan nilai awal 'ALL_ANOMALIES' agar halaman langsung fokus ke anomali saja
+  const [filter, setFilter] = useState('ALL_ANOMALIES');
   // Inisialisasi state selectedAnomaly bertipe objek atau null untuk menampung data modal investigasi
   const [selectedAnomaly, setSelectedAnomaly] = useState(null);
   // Inisialisasi state isLoading bertipe boolean dengan nilai awal true
@@ -140,10 +151,25 @@ export default function AnomalyLogsPage() {
     }
   };
 
-  // Memfilter daftar anomali berdasarkan tab filter aktif ('ALL', 'BELUM_DITANGANI', atau 'SELESAI_DIVALIDASI')
-  const filtered = filter === 'ALL' ? anomalies : anomalies.filter(a => a.status === filter);
+  // Menyaring khusus daftar insiden anomali (CRITICAL & WARNING); log sensor normal (INFO) dipindahkan ke Riwayat Sensor di Live Dashboard
+  const anomalyOnlyLogs = anomalies.filter(isAnomalyRecord);
+  // Menghitung jumlah anomali yang belum ditangani dan yang sudah selesai divalidasi untuk lencana ringkas tab
+  const unresolvedAnomalyCount = anomalyOnlyLogs.filter(a => a.status === 'BELUM_DITANGANI').length;
+  const resolvedAnomalyCount = anomalyOnlyLogs.filter(a => a.status === 'SELESAI_DIVALIDASI').length;
+  // Memfilter daftar anomali sesuai tab status aktif ('ALL_ANOMALIES', 'BELUM_DITANGANI', atau 'SELESAI_DIVALIDASI')
+  const filtered =
+    filter === 'ALL_ANOMALIES'
+      ? anomalyOnlyLogs
+      : anomalyOnlyLogs.filter(a => a.status === filter);
   // Menghitung jumlah anomali kritis yang belum ditangani
-  const criticalCount = anomalies.filter(a => a.severity === 'CRITICAL' && a.status === 'BELUM_DITANGANI').length;
+  const criticalCount = anomalyOnlyLogs.filter(a => a.severity === 'CRITICAL' && a.status === 'BELUM_DITANGANI').length;
+  // Menentukan pesan kondisi kosong yang kontekstual sesuai tab filter anomali yang sedang aktif
+  const emptyStateMessage =
+    filter === 'BELUM_DITANGANI'
+      ? t('anomaly.noUnresolved', 'Semua anomali sudah tertangani.')
+      : filter === 'SELESAI_DIVALIDASI'
+        ? t('anomaly.noResolved', 'Belum ada anomali yang selesai divalidasi.')
+        : t('anomaly.noAnomalyNormal', 'Tidak ada anomali terdeteksi — operasional parkir berjalan normal.');
 
   // Mengembalikan elemen JSX halaman log anomali
   return (
@@ -171,25 +197,30 @@ export default function AnomalyLogsPage() {
           </div>
         </div>
 
-        {/* Baris tab tombol penyaring status anomali */}
+        {/* Baris tab tombol penyaring khusus status penanganan insiden anomali */}
         <div className="flex flex-wrap gap-1 bg-surface-container/80 p-1 rounded-lg border border-outline-variant/50 self-start">
-          {['ALL', 'BELUM_DITANGANI', 'SELESAI_DIVALIDASI'].map(f => (
+          {[
+            { id: 'ALL_ANOMALIES', label: t('anomaly.tabAllAnomalies', 'Semua Anomali'), count: anomalyOnlyLogs.length },
+            { id: 'BELUM_DITANGANI', label: t('anomaly.tabUnresolved', 'Belum Ditangani'), count: unresolvedAnomalyCount },
+            { id: 'SELESAI_DIVALIDASI', label: t('anomaly.tabResolved', 'Selesai Divalidasi'), count: resolvedAnomalyCount },
+          ].map(tab => (
             <button
               type="button"
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`h-8 px-3.5 rounded-md text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
-                filter === f
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`h-8 px-3.5 rounded-md text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                filter === tab.id
                   ? 'spct-seg-active border font-semibold'
                   : 'border border-transparent text-text-muted hover:text-on-surface hover:bg-surface-container-high'
               }`}
             >
-              {f === 'ALL' ? t('common.all', 'Semua Log') : f === 'BELUM_DITANGANI' ? t('anomaly.tabUnresolved', 'Belum Ditangani') : t('anomaly.tabResolved', 'Selesai Divalidasi')}
+              <span>{tab.label}</span>
+              <span className="font-mono text-[11px] tabular-nums opacity-75">({tab.count})</span>
             </button>
           ))}
         </div>
 
-        {/* Daftar kartu rekaman anomali */}
+        {/* Daftar kartu rekaman insiden anomali */}
         {isLoading && anomalies.length === 0 ? (
           <div className="py-16 flex items-center justify-center gap-2 text-text-muted font-mono text-xs">
             <Loader2 className="w-5 h-5 animate-spin text-emerald-500" strokeWidth={2} aria-hidden="true" />
@@ -200,7 +231,8 @@ export default function AnomalyLogsPage() {
           {/* Looping untuk merender masing-masing kartu anomali */}
           {filtered.map(anomaly => {
             const cfg = SEVERITY_CONFIG[anomaly.severity] || SEVERITY_CONFIG.WARNING;
-            const resolved = anomaly.status === 'SELESAI_DIVALIDASI' || anomaly.severity === 'INFO';
+            // Menentukan apakah anomali telah selesai divalidasi oleh petugas
+            const resolved = anomaly.status === 'SELESAI_DIVALIDASI';
             const SevIcon = cfg.Icon;
             return (
               <div key={anomaly.id} className={`dashboard-card rounded-xl border p-5 transition-colors ${cfg.cls} ${resolved ? 'opacity-65' : ''}`}>
@@ -271,7 +303,7 @@ export default function AnomalyLogsPage() {
         {!isLoading && filtered.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-text-muted gap-2.5">
             <CheckCircle2 className="w-10 h-10 text-emerald-500/80" strokeWidth={1.6} aria-hidden="true" />
-            <p className="font-mono text-xs">{t('anomaly.noAnomaly','Tidak ada anomali ditemukan.')}</p>
+            <p className="font-mono text-xs text-center">{emptyStateMessage}</p>
           </div>
         )}
       </div>

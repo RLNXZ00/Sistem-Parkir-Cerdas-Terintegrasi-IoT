@@ -96,6 +96,12 @@ export const translations = {
     'dash.unitSuffix': 'Unit', // Satuan jumlah perangkat kamera/sensor
     'dash.clickCardSim': 'Klik kartu untuk uji simulasi', // Lencana petunjuk klik kartu kamera
     'dash.clickNodeSim': 'Klik node untuk uji simulasi', // Lencana petunjuk klik node sensor
+    'dash.sensorHistoryBtn': 'Riwayat Sensor', // Tombol pembuka modal riwayat aktivitas sensor normal
+    'dash.sensorHistoryTitle': 'Riwayat Aktivitas Sensor IoT', // Judul modal riwayat sensor normal
+    'dash.sensorHistorySubtitle': 'Catatan deteksi kendaraan masuk dan keluar normal dari sensor ultrasonik.', // Subjudul modal riwayat sensor
+    'dash.sensorHistoryNormal': 'Aktivitas Normal', // Lencana status untuk log sensor normal
+    'dash.sensorHistoryEmpty': 'Belum ada catatan riwayat aktivitas sensor.', // Pesan kosong riwayat sensor
+    'dash.sensorHistoryCount': 'catatan aktivitas normal', // Label jumlah catatan di footer modal riwayat sensor
     'dash.activeAlertsTitle': 'Peringatan Aktif', // Judul panel kartu Active Alerts
     'dash.alertsCount': 'Peringatan', // Label hitungan jumlah peringatan
     'dash.loadingLogs': 'Memuat log...', // Pesan loading panel Active Alerts
@@ -223,8 +229,12 @@ export const translations = {
     // === [KHUSUS DASHBOARD PETUGAS LAPANGAN] Frasa halaman Log Anomali (AnomalyLogsPage.jsx) ===
     'anomaly.title': 'Daftar Insiden & Log Anomali IoT', // Judul halaman penanganan anomali
     'anomaly.subtitle': 'Periksa laporan sensor, penyerobotan slot, dan hasil verifikasi lapangan.', // Subjudul anomali
+    'anomaly.tabAllAnomalies': 'Semua Anomali', // Tab utama seluruh log anomali (tanpa INFO normal)
     'anomaly.tabUnresolved': 'Belum Ditangani', // Tab anomali berstatus aktif
     'anomaly.tabResolved': 'Selesai Divalidasi', // Tab anomali yang telah diselesaikan
+    'anomaly.noAnomalyNormal': 'Tidak ada anomali terdeteksi — operasional parkir berjalan normal.', // Pesan kosong saat semua anomali nihil
+    'anomaly.noUnresolved': 'Semua anomali sudah tertangani.', // Pesan kosong pada tab belum ditangani
+    'anomaly.noResolved': 'Belum ada anomali yang selesai divalidasi.', // Pesan kosong pada tab selesai divalidasi
     'anomaly.resolveBtn': 'Validasi Selesai', // Tombol penyelesaian investigasi
     'anomaly.filterSeverity': 'Filter Keparahan', // Label penyaring tingkat urgensi
     'anomaly.severityCritical': 'Kritis', // Tingkat keparahan kritis
@@ -424,6 +434,12 @@ export const translations = {
     'dash.unitSuffix': 'Units', // Hardware unit suffix
     'dash.clickCardSim': 'Click card to test simulation', // Hint badge for interactive camera cards
     'dash.clickNodeSim': 'Click node to test simulation', // Hint badge for interactive sensor nodes
+    'dash.sensorHistoryBtn': 'Sensor History', // Button to open normal sensor activity history modal
+    'dash.sensorHistoryTitle': 'IoT Sensor Activity History', // Normal sensor history modal title
+    'dash.sensorHistorySubtitle': 'Normal vehicle arrival and departure logs recorded by ultrasonic sensors.', // Normal sensor history modal subtitle
+    'dash.sensorHistoryNormal': 'Normal Activity', // Status badge for normal sensor events
+    'dash.sensorHistoryEmpty': 'No normal sensor activity records yet.', // Empty state for sensor history
+    'dash.sensorHistoryCount': 'normal activity records', // Footer count label in sensor history modal
     'dash.activeAlertsTitle': 'Active Alerts', // Active Alerts panel title
     'dash.alertsCount': 'Alerts', // Alert count suffix
     'dash.loadingLogs': 'Loading logs...', // Loading logs text
@@ -551,8 +567,12 @@ export const translations = {
     // === [FIELD OFFICER DASHBOARD ONLY] Anomaly Logs (AnomalyLogsPage.jsx) labels ===
     'anomaly.title': 'Incident List & IoT Anomaly Logs', // Incident log title
     'anomaly.subtitle': 'Check sensor reports, slot poaching, and field verification.', // Incident log subtitle
+    'anomaly.tabAllAnomalies': 'All Anomalies', // Main tab for all anomaly records (excluding normal INFO)
     'anomaly.tabUnresolved': 'Unresolved', // Unresolved anomalies tab
     'anomaly.tabResolved': 'Resolved & Validated', // Resolved anomalies tab
+    'anomaly.noAnomalyNormal': 'No anomalies detected — parking operations are running normally.', // Empty state when no anomalies exist
+    'anomaly.noUnresolved': 'All anomalies have been handled.', // Empty state for unresolved tab
+    'anomaly.noResolved': 'No validated anomaly history yet.', // Empty state for resolved tab
     'anomaly.resolveBtn': 'Complete Validation', // Complete validation button
     'anomaly.filterSeverity': 'Filter Severity', // Filter severity label
     'anomaly.severityCritical': 'Critical', // Critical severity label

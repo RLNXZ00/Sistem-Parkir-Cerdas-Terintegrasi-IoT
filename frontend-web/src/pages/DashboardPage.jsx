@@ -10,6 +10,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import QRCode from 'qrcode';
 // Import ikon SVG standar modern (Lucide / Figma standard) agar konsisten tanpa ikon generik
 import {
+  Activity,
   AlertCircle,
   AlertTriangle,
   Bike,
@@ -19,6 +20,8 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  History,
+  Info,
   Layers,
   Loader2,
   Map as MapIcon,
@@ -94,6 +97,8 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   // Inisialisasi state selectedSlotId untuk menyimpan ID slot yang diklik agar pop-up kamera pemantau terbuka
   const [selectedSlotId, setSelectedSlotId] = useState(null);
+  // Inisialisasi state showSensorHistoryModal untuk mengontrol tampilan pop-up Riwayat Aktivitas Sensor IoT normal
+  const [showSensorHistoryModal, setShowSensorHistoryModal] = useState(false);
   // Inisialisasi state status koneksi siaran langsung kamera Edge ALPR untuk Monitor Gerbang Langsung & modal slot
   const [slotCamAlprStatus, setSlotCamAlprStatus] = useState({ online: false, streamUrl: null, state: 'OFFLINE', activeCameraId: null });
   // Inisialisasi state penanda galat stream MJPEG dan versi cache-buster untuk muat ulang feed kamera
@@ -345,6 +350,14 @@ export default function DashboardPage() {
   const sensorOnline = sensorList.filter(s => s.statusSensor?.toUpperCase() === 'ON').length;
   // Menghitung jumlah anomali yang berstatus BELUM_DITANGANI
   const logBelumDitangani = logs.filter(l => l.statusResolusi === 'BELUM_DITANGANI').length;
+  // Menyaring log aktivitas sensor parkir normal (INFO non-anomali) untuk ditampilkan di modal Riwayat Sensor
+  const sensorActivityLogs = logs.filter(
+    l =>
+      l.tingkatKeparahan === 'INFO' &&
+      l.jenisKejadian !== 'ANOMALI_PENYEROBOTAN_SLOT' &&
+      l.jenisKejadian !== 'SENSOR_OFFLINE_TIMEOUT' &&
+      l.jenisKejadian !== 'KENDARAAN_BEDA_DIMENSI'
+  );
 
   // Fungsi pembantu untuk mencari status sensor berdasarkan ID slot
   const getSensorStatus = (idSlot) => {
@@ -895,9 +908,21 @@ export default function DashboardPage() {
                     </span>
                     <span>{t('dash.sensorIotStatus', 'Status Sensor IoT')} · {t('dash.floor', 'Lantai')} {lantaiTerpilih} · {jenisAktif === 'MOBIL' ? t('dash.car', 'Mobil') : t('dash.motorcycle', 'Motor')}</span>
                   </h3>
-                  <span className="inline-flex items-center text-[11px] text-text-muted bg-surface-container border border-outline-variant/50 px-2.5 py-0.5 rounded-full shrink-0">
-                    {t('dash.clickNodeSim', 'Klik node untuk uji simulasi')}
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <span className="inline-flex items-center text-[11px] text-text-muted bg-surface-container border border-outline-variant/50 px-2.5 py-0.5 rounded-full shrink-0">
+                      {t('dash.clickNodeSim', 'Klik node untuk uji simulasi')}
+                    </span>
+                    {/* Tombol pembuka pop-up Riwayat Aktivitas Sensor IoT normal */}
+                    <button
+                      type="button"
+                      onClick={() => setShowSensorHistoryModal(true)}
+                      className="spct-btn-secondary h-7 px-2.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
+                    >
+                      <History className="w-3.5 h-3.5 spct-tone-sky" strokeWidth={1.9} aria-hidden="true" />
+                      <span>{t('dash.sensorHistoryBtn', 'Riwayat Sensor')}</span>
+                      <span className="font-mono text-[10px] tabular-nums opacity-75">({sensorActivityLogs.length})</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 w-full">
                   {visibleSensors.map(s => {
@@ -1336,6 +1361,107 @@ export default function DashboardPage() {
                 type="button"
                 onClick={closeSlotCameraModal}
                 className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
+              >
+                {lang === 'en' ? 'Close' : 'Tutup'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Pop-up Riwayat Aktivitas Sensor IoT Normal (INFO) */}
+      {showSensorHistoryModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSensorHistoryModal(false);
+          }}
+        >
+          <div className="bg-surface w-full max-w-2xl rounded-2xl border border-outline-variant/60 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+            {/* Header Modal Riwayat Aktivitas Sensor */}
+            <div className="px-5 py-4 border-b border-outline-variant/50 bg-surface-container-low flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/25 spct-tone-sky flex items-center justify-center shrink-0">
+                  <History className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-on-surface truncate">
+                    {t('dash.sensorHistoryTitle', 'Riwayat Aktivitas Sensor IoT')}
+                  </h3>
+                  <p className="text-xs text-on-surface-variant truncate">
+                    {t('dash.sensorHistorySubtitle', 'Catatan deteksi kendaraan masuk dan keluar normal dari sensor ultrasonik.')}
+                  </p>
+                </div>
+              </div>
+              {/* Tombol tutup modal di pojok kanan atas */}
+              <button
+                type="button"
+                onClick={() => setShowSensorHistoryModal(false)}
+                aria-label={lang === 'en' ? 'Close sensor history' : 'Tutup riwayat sensor'}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Daftar scrollable log aktivitas sensor parkir normal adaptif mode terang & gelap */}
+            <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-2.5 bg-background">
+              {sensorActivityLogs.length === 0 ? (
+                <div className="py-14 flex flex-col items-center justify-center gap-2.5 text-text-muted">
+                  <History className="w-9 h-9 text-sky-500/60" strokeWidth={1.6} aria-hidden="true" />
+                  <p className="font-mono text-xs text-center">
+                    {t('dash.sensorHistoryEmpty', 'Belum ada catatan riwayat aktivitas sensor.')}
+                  </p>
+                </div>
+              ) : (
+                sensorActivityLogs.map((log) => {
+                  const slotKode = log.slotTerkait?.idSlot ? log.slotTerkait.idSlot.replace(/^M(\d+)/, 'B$1') : '-';
+                  const waktuStr = log.waktuKejadian ? new Date(log.waktuKejadian).toLocaleTimeString('id-ID') : '-';
+                  return (
+                    <div
+                      key={log.idLog}
+                      className="dashboard-card rounded-xl border border-l-[3px] border-l-sky-500 px-4 py-3.5 flex items-start gap-3 transition-colors"
+                    >
+                      <div className="mt-0.5 shrink-0">
+                        <Info className="w-4 h-4 spct-tone-sky" strokeWidth={2} aria-hidden="true" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border spct-badge-cyan">
+                            INFO
+                          </span>
+                          <span className="text-on-surface font-semibold font-mono text-xs">SLOT {slotKode}</span>
+                          <span className="text-text-muted text-xs">· {translateLogEventType(log.jenisKejadian, lang)}</span>
+                        </div>
+                        <p className="text-xs sm:text-[13px] text-on-surface leading-relaxed mb-2">
+                          {translateLogDetail(log.catatanDetail, lang)}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-text-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                            <span>{waktuStr}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-medium spct-tone-sky">
+                            <Activity className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                            <span>{t('dash.sensorHistoryNormal', 'Aktivitas Normal')}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer Modal Riwayat Sensor */}
+            <div className="px-5 py-3.5 border-t border-outline-variant/50 bg-surface-container-low flex items-center justify-between gap-2 shrink-0">
+              <span className="font-mono text-xs text-text-muted tabular-nums">
+                {sensorActivityLogs.length} {t('dash.sensorHistoryCount', 'catatan aktivitas normal')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSensorHistoryModal(false)}
+                className="spct-btn-secondary h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
               >
                 {lang === 'en' ? 'Close' : 'Tutup'}
               </button>
