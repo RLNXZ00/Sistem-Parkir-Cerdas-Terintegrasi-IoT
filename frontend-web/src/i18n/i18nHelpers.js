@@ -34,19 +34,29 @@ export function translateLogEventType(jenisKejadian, lang = 'id') {
   return String(jenisKejadian).replace(/_/g, ' ');
 }
 
-// Fungsi pembantu translateLogDetail untuk menerjemahkan pesan log dinamis backend (Slot, Sensor, Anomali) ke bahasa Inggris
+// Fungsi pembantu translateLogDetail untuk memformat dan menerjemahkan pesan log dinamis backend (ID / EN) agar mudah dipahami petugas
 export function translateLogDetail(detail, lang = 'id') {
   // Jika teks detail kosong, kembalikan fallback default sesuai bahasa aktif
   if (!detail) {
     return lang === 'en' ? 'No additional details.' : 'Tidak ada catatan tambahan.';
   }
-  // Jika bahasa aktif adalah Indonesia, kembalikan teks asli tanpa modifikasi
+
+  // Normalisasi prefix slot motor M menjadi B agar konsisten dengan denah
+  let normalized = String(detail).replace(/\bM(\d+-\d+)\b/g, 'B$1');
+
+  // Sederhanakan pesan anomali lama dari database yang masih menyebut istilah teknis 'status DB=KOSONG' agar mudah dipahami petugas
+  normalized = normalized.replace(
+    /ANOMALI!\s*Slot ([^:]+):\s*status DB=KOSONG tetapi sensor mendeteksi kendaraan\.\s*Kemungkinan penyerobotan atau salah parkir\./gi,
+    'Terdeteksi kendaraan di Slot $1 padahal slot ini seharusnya kosong. Harap periksa kemungkinan salah parkir atau penyerobotan slot.'
+  );
+
+  // Jika bahasa aktif adalah Indonesia, kembalikan teks yang sudah disederhanakan
   if (lang !== 'en') {
-    return detail;
+    return normalized;
   }
 
-  // Inisialisasi salinan string detail dan ubah prefix slot motor M menjadi B agar konsisten dengan denah
-  let translated = String(detail).replace(/\bM(\d+-\d+)\b/g, 'B$1');
+  // Inisialisasi salinan string detail untuk diterjemahkan ke Bahasa Inggris
+  let translated = normalized;
 
   // Terjemahkan pola log: kendaraan yang dialokasikan telah tiba
   translated = translated.replace(
@@ -60,10 +70,10 @@ export function translateLogDetail(detail, lang = 'id') {
     'Slot $1: vehicle left. Status is now VACANT.'
   );
 
-  // Terjemahkan pola log: anomali penyerobotan slot saat status DB masih KOSONG
+  // Terjemahkan pola log: anomali kendaraan terdeteksi di slot kosong (versi baru yang ramah petugas)
   translated = translated.replace(
-    /ANOMALI! Slot ([^:]+): status DB=KOSONG tetapi sensor mendeteksi kendaraan\. Kemungkinan penyerobotan atau salah parkir\./gi,
-    'Anomaly on slot $1: marked VACANT in the database, but the sensor detects a vehicle.'
+    /Terdeteksi kendaraan di Slot ([^\s]+) padahal slot ini seharusnya kosong\.\s*Harap periksa kemungkinan salah parkir atau penyerobotan slot\./gi,
+    'Vehicle detected in Slot $1 even though this slot should be empty. Please check for wrong parking or unauthorized occupancy.'
   );
 
   // Terjemahkan pola log: sensor ultrasonik terputus / OFFLINE
