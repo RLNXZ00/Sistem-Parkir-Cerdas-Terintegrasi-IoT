@@ -93,8 +93,6 @@ export default function AnomalyLogsPage() {
           time: new Date(log.waktuKejadian).toLocaleTimeString('id-ID'),
           // Deskripsi detail insiden dari sensor
           desc: log.catatanDetail,
-          // Nomor plat kendaraan yang terdeteksi berada di slot
-          plate: log.slotTerkait?.kendaraanAktif?.platNomor || 'UNKNOWN',
           // Status resolusi anomali saat ini
           status: log.statusResolusi
         }));
@@ -250,7 +248,6 @@ export default function AnomalyLogsPage() {
                       </div>
                       <p className="text-sm text-on-surface mb-2.5 leading-relaxed">{translateLogDetail(anomaly.desc, lang)}</p>
                       <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-text-muted">
-                        <span>{t('anomaly.plate','Plat')}: <span className="spct-tone-sky font-medium">{anomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : anomaly.plate}</span></span>
                         <span>{t('anomaly.time','Waktu')}: {anomaly.time}</span>
                         {anomaly.jenisAnomali && anomaly.jenisAnomali !== '-' && (
                           <span>{t('anomaly.category','Kategori')}: <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded-md border border-outline-variant/50">{translateAnomalyCategory(anomaly.jenisAnomali, lang)}</span></span>
@@ -356,7 +353,9 @@ export default function AnomalyLogsPage() {
                     <CarFront className="w-5 h-5 text-rose-400" strokeWidth={1.8} aria-hidden="true" />
                   </div>
                   <span className="mt-2.5 text-xs font-mono text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded-md border border-rose-500/25">
-                    OCR: {selectedAnomaly.plate === 'UNKNOWN' ? (lang === 'en' ? 'UNKNOWN' : 'TIDAK DIKETAHUI') : selectedAnomaly.plate}
+                    {lang === 'en'
+                      ? `Slot ${selectedAnomaly.slot} Sensor · Vehicle Detected`
+                      : `Sensor Slot ${selectedAnomaly.slot} · Terdeteksi Kendaraan`}
                   </span>
                 </div>
                 <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 bg-black/60 px-2.5 py-1 rounded-md text-[10px] font-mono text-slate-300 border border-white/10">
