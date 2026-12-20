@@ -44,13 +44,17 @@ export function translateLogDetail(detail, lang = 'id') {
   // Normalisasi prefix slot motor M menjadi B agar konsisten dengan denah
   let normalized = String(detail).replace(/\bM(\d+-\d+)\b/g, 'B$1');
 
-  // Sederhanakan pesan anomali lama dari database yang masih menyebut istilah teknis 'status DB=KOSONG' agar mudah dipahami petugas
+  // Sederhanakan pesan anomali lama dari database (format 'status DB=KOSONG' maupun versi panjang) menjadi 1 kalimat ringkas
   normalized = normalized.replace(
-    /ANOMALI!\s*Slot ([^:]+):\s*status DB=KOSONG tetapi sensor mendeteksi kendaraan\.\s*Kemungkinan penyerobotan atau salah parkir\./gi,
-    'Terdeteksi kendaraan di Slot $1 padahal slot ini seharusnya kosong. Harap periksa kemungkinan salah parkir atau penyerobotan slot.'
+    /ANOMALI!\s*Slot [^:]+:\s*status DB=KOSONG tetapi sensor mendeteksi kendaraan\.\s*Kemungkinan penyerobotan atau salah parkir\./gi,
+    'Ada kendaraan di slot kosong, harap periksa lokasi.'
+  );
+  normalized = normalized.replace(
+    /Terdeteksi kendaraan di Slot [^\s]+ padahal slot ini seharusnya kosong\.\s*Harap periksa kemungkinan salah parkir atau penyerobotan slot\./gi,
+    'Ada kendaraan di slot kosong, harap periksa lokasi.'
   );
 
-  // Jika bahasa aktif adalah Indonesia, kembalikan teks yang sudah disederhanakan
+  // Jika bahasa aktif adalah Indonesia, kembalikan teks yang sudah diringkas
   if (lang !== 'en') {
     return normalized;
   }
@@ -70,10 +74,10 @@ export function translateLogDetail(detail, lang = 'id') {
     'Slot $1: vehicle left. Status is now VACANT.'
   );
 
-  // Terjemahkan pola log: anomali kendaraan terdeteksi di slot kosong (versi baru yang ramah petugas)
+  // Terjemahkan pola log: anomali kendaraan terdeteksi di slot kosong (versi ringkas)
   translated = translated.replace(
-    /Terdeteksi kendaraan di Slot ([^\s]+) padahal slot ini seharusnya kosong\.\s*Harap periksa kemungkinan salah parkir atau penyerobotan slot\./gi,
-    'Vehicle detected in Slot $1 even though this slot should be empty. Please check for wrong parking or unauthorized occupancy.'
+    /Ada kendaraan di slot kosong,\s*harap periksa lokasi\./gi,
+    'Vehicle detected in an empty slot, please check.'
   );
 
   // Terjemahkan pola log: sensor ultrasonik terputus / OFFLINE
