@@ -1107,6 +1107,27 @@ html.light-theme .border-outline-variant\/70 {
   border-color: #cbd5e1 !important;
 }
 
+/* Pertahankan warna garis aksen kiri kartu log (INFO, WARNING, CRITICAL) di mode terang termasuk saat hover */
+html.light-theme .border-l-sky-500,
+html.light-theme .dashboard-card.border-l-sky-500:hover {
+  border-left-color: #0284c7 !important;
+}
+
+html.light-theme .border-l-amber-500,
+html.light-theme .dashboard-card.border-l-amber-500:hover {
+  border-left-color: #d97706 !important;
+}
+
+html.light-theme .border-l-rose-500,
+html.light-theme .dashboard-card.border-l-rose-500:hover {
+  border-left-color: #e11d48 !important;
+}
+
+/* Permukaan container transparan agar tidak berubah abu-abu gelap saat mode terang */
+html.light-theme .bg-surface-container\/50 {
+  background-color: #f8fafc !important;
+}
+
 html.light-theme .divide-outline-variant\/40 > :not([hidden]) ~ :not([hidden]) {
   border-color: #e2e8f0 !important;
 }
