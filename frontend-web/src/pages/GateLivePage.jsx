@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka halaman aplikasi web
 import AppLayout from '../components/AppLayout';
+// Import komponen panel konfirmasi Payment Gateway QRIS OLED untuk petugas gerbang keluar
+import QrisExitConfirmationCard from '../components/QrisExitConfirmationCard';
 // Import hook useLanguage untuk dukungan internasionalisasi teks
 import { useLanguage } from '../context/LanguageContext';
 // Import fungsi helper penerjemahan arah gerbang dan hasil deteksi OCR
@@ -442,6 +444,12 @@ export default function GateLivePage() {
             </button>
           </div>
         </div>
+
+        {/* Panel Konfirmasi Payment Gateway QRIS Gerbang Keluar (OLED + Pembukaan Palang) */}
+        <QrisExitConfirmationCard
+          compact={false}
+          onPaymentConfirmed={() => fetchAll(false)}
+        />
 
         {/* Grid 4 kamera ANPR gerbang masuk dan keluar */}
         {isLoading && kameraList.length === 0 ? (
