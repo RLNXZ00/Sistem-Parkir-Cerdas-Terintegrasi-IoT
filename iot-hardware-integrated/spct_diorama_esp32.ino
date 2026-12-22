@@ -103,6 +103,7 @@ const char* NAMA_GERBANG[4] = {
 
 Servo servos[4];                                    // Array 4 objek penggerak servo
 bool gerbangTerbuka[4]            = {false, false, false, false}; // Status buka/tutup tiap palang
+bool servoMenungguResetOled[4]    = {false, false, false, false}; // Penanda reset OLED ke tampilan awal begitu palang selesai menutup
 int sudutSekarang[4]              = {180, 180, 0, 0};             // Posisi sudut aktual servo saat ini
 int sudutTarget[4]                = {180, 180, 0, 0};             // Posisi sudut target yang dituju servo
 unsigned long waktuGerakServo     = 0;                            // Timestamp langkah gerak servo terakhir
@@ -132,6 +133,9 @@ Adafruit_SSD1306 oled(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1); // Objek layar OL
 bool oledSiap[4]           = {false, false, false, false};     // Status kesiapan inisialisasi masing-masing OLED
 bool oledPerluUpdate[4]    = {true, true, true, true};         // Flag penanda layar OLED perlu digambar ulang
 bool oledPakaiKustom[4]    = {false, false, false, false};     // Flag apakah OLED menampilkan pesan dinamis dari MQTT
+bool oledModeQr[4]         = {false, false, false, false};     // Flag apakah OLED sedang menampilkan QR Code QRIS pembayaran
+int  oledQrSize[4]         = {0, 0, 0, 0};                     // Ukuran sisi matriks QR Code (misal 25 atau 29 modul)
+String oledQrHex[4]        = {"", "", "", ""};                 // Data bit-packed heksadesimal matriks QR Code dari backend
 String oledLine1[4]        = {"", "", "", ""};                 // Teks baris 1 dinamis (plat / PARKIR PENUH / status)
 String oledLine2[4]        = {"", "", "", ""};                 // Teks baris 2 dinamis (slot tujuan / tarif)
 String oledLine3[4]        = {"", "", "", ""};                 // Teks baris 3 dinamis (instruksi singkat)
@@ -229,9 +233,22 @@ void pilihKanalOLED(uint8_t kanal) {
   Wire.endTransmission();
 }
 
+// Method hexNibble untuk mengonversi satu karakter heksadesimal (0-9, A-F) menjadi nilai 4-bit (0..15)
+uint8_t hexNibble(char c) {
+  if (c >= '0' && c <= '9') return (uint8_t)(c - '0');
+  if (c >= 'A' && c <= 'F') return (uint8_t)(c - 'A' + 10);
+  if (c >= 'a' && c <= 'f') return (uint8_t)(c - 'a' + 10);
+  return 0;
+}
+
 // Method setPesanOled untuk menetapkan teks dinamis 3 baris pada layar OLED gerbang tertentu
 void setPesanOled(int idx, const String& l1, const String& l2, const String& l3) {
   if (idx < 0 || idx > 3) return;
+
+  // Keluar dari mode QRIS setiap kali pesan teks standar dikirim
+  oledModeQr[idx] = false;
+  oledQrSize[idx] = 0;
+  oledQrHex[idx]  = "";
 
   // Jika seluruh baris dikosongkan, kembalikan layar ke tampilan default status palang
   if (l1.length() == 0 && l2.length() == 0 && l3.length() == 0) {
@@ -248,7 +265,35 @@ void setPesanOled(int idx, const String& l1, const String& l2, const String& l3)
   oledPerluUpdate[idx] = true;
 }
 
-// Method renderOledGerbang untuk menggambar tampilan status pada salah satu layar OLED SSD1306
+// Method setQrOled untuk menampilkan QR Code QRIS pembayaran beserta info plat & nominal pada layar OLED gerbang keluar
+void setQrOled(int idx, int qrSize, const String& qrHex, const String& l1, const String& l2, const String& l3) {
+  if (idx < 0 || idx > 3) return;
+  if (qrSize < 21 || qrSize > 58 || qrHex.length() == 0) {
+    setPesanOled(idx, l1, l2, l3);
+    return;
+  }
+
+  oledModeQr[idx]      = true;
+  oledPakaiKustom[idx] = true;
+  oledQrSize[idx]      = qrSize;
+  oledQrHex[idx]       = qrHex;
+  oledLine1[idx]       = l1;
+  oledLine2[idx]       = l2;
+  oledLine3[idx]       = l3;
+  oledPerluUpdate[idx] = true;
+}
+
+// Method setOledTampilanAwal untuk mengembalikan layar OLED ke tampilan standby awal setelah palang tertutup
+void setOledTampilanAwal(int idx) {
+  if (idx < 0 || idx > 3) return;
+  if (idx == 2 || idx == 3) {
+    setPesanOled(idx, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+  } else {
+    setPesanOled(idx, "Selamat Datang", "SPCT IoT", "SIAP DIGUNAKAN");
+  }
+}
+
+// Method renderOledGerbang untuk menggambar tampilan status atau QR Code QRIS pada salah satu layar OLED SSD1306
 void renderOledGerbang(int idx) {
   if (idx < 0 || idx > 3 || !oledSiap[idx]) return;
 
@@ -257,6 +302,65 @@ void renderOledGerbang(int idx) {
 
   oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
+
+  // Mode khusus Payment Gateway QRIS: sisi kiri QR Code berlatar putih (quiet zone), sisi kanan info plat & tarif
+  if (oledModeQr[idx] && oledQrSize[idx] > 0 && oledQrHex[idx].length() > 0) {
+    int qrSize = oledQrSize[idx];
+    // Gunakan skala 2x2 piksel per modul untuk QR <= 29x29 agar sangat tajam & mudah dipindai kamera HP
+    int scale = (qrSize <= 29) ? 2 : 1;
+    int qrPx = qrSize * scale;
+    int quiet = (qrPx + 6 <= SCREEN_HEIGHT) ? 3 : ((qrPx + 4 <= SCREEN_HEIGHT) ? 2 : 1);
+    int boxSize = min(SCREEN_HEIGHT, qrPx + (quiet * 2));
+    int boxX = 0;
+    int boxY = max(0, (SCREEN_HEIGHT - boxSize) / 2);
+
+    // Menggambar latar putih (quiet zone) untuk kontras tinggi pembacaan QR Code
+    oled.fillRect(boxX, boxY, boxSize, boxSize, SSD1306_WHITE);
+
+    // Menggambar tiap modul gelap QR Code dari data heksadesimal bit-packed row-major
+    const String& hex = oledQrHex[idx];
+    int hexLen = hex.length();
+    for (int y = 0; y < qrSize; y++) {
+      for (int x = 0; x < qrSize; x++) {
+        int bitIdx = (y * qrSize) + x;
+        int byteIdx = bitIdx >> 3;
+        int hexPos = byteIdx << 1;
+        if (hexPos + 1 >= hexLen) continue;
+        uint8_t b = (hexNibble(hex.charAt(hexPos)) << 4) | hexNibble(hex.charAt(hexPos + 1));
+        int bitPos = 7 - (bitIdx & 7);
+        if ((b >> bitPos) & 1) {
+          oled.fillRect(boxX + quiet + (x * scale), boxY + quiet + (y * scale), scale, scale, SSD1306_BLACK);
+        }
+      }
+    }
+
+    // Panel informasi transaksi pada sisi kanan layar OLED (mulai dari kanan bingkai QR hingga piksel 127)
+    int infoX = boxX + boxSize + 4;
+    if (infoX < 120) {
+      int maxChars = max(1, (SCREEN_WIDTH - infoX) / 6);
+      oled.setTextSize(1);
+      oled.setCursor(infoX, 1);
+      oled.print("QRIS");
+      oled.setCursor(121, 1);
+      oled.print(mqtt.connected() ? "M" : "X");
+      oled.drawLine(infoX, 11, 127, 11, SSD1306_WHITE);
+
+      // Baris 1: Nomor plat kendaraan
+      oled.setCursor(infoX, 16);
+      oled.print(oledLine1[idx].substring(0, maxChars));
+
+      // Baris 2: Nominal tarif parkir
+      oled.setCursor(infoX, 32);
+      oled.print(oledLine2[idx].substring(0, maxChars));
+
+      // Baris 3: Instruksi singkat pemindaian QRIS
+      oled.setCursor(infoX, 48);
+      oled.print(oledLine3[idx].substring(0, maxChars));
+    }
+
+    oled.display();
+    return;
+  }
 
   // Header baris atas: nama gerbang + indikator singkat status MQTT ("M" = Online, "X" = Offline)
   oled.setTextSize(1);
@@ -377,12 +481,20 @@ void setStatusGerbang(int idx, bool buka, unsigned long autoCloseMs = 0) {
 
   // constrain() memastikan nilai -90 pada SUDUT_NAIK otomatis dikonversi menjadi 0 deg
   int targetBaru = constrain(buka ? SUDUT_NAIK[idx] : SUDUT_TURUN[idx], 0, 180);
+  bool sebelumnyaTerbuka = gerbangTerbuka[idx];
 
   // Atur jadwal penutupan otomatis jika gerbang dibuka dengan parameter autoCloseMs > 0
   if (buka && autoCloseMs > 0) {
     waktuTutupOtomatis[idx] = millis() + autoCloseMs;
-  } else if (!buka) {
+    servoMenungguResetOled[idx] = false;
+  } else if (buka) {
+    servoMenungguResetOled[idx] = false;
+  } else {
     waktuTutupOtomatis[idx] = 0;
+    // Tandai agar OLED kembali ke tampilan awal begitu palang selesai menutup penuh
+    if (sebelumnyaTerbuka) {
+      servoMenungguResetOled[idx] = true;
+    }
   }
 
   if (gerbangTerbuka[idx] == buka && sudutTarget[idx] == targetBaru) return;
@@ -399,6 +511,14 @@ void setStatusGerbang(int idx, bool buka, unsigned long autoCloseMs = 0) {
     sudutSekarang[idx] = max(sudutSekarang[idx] - LANGKAH_DERAJAT, sudutTarget[idx]);
     servos[idx].write(sudutSekarang[idx]);
   }
+}
+
+// Method publikasikanEventGerbangTertutup untuk memberitahu backend bahwa palang servo telah tertutup penuh
+void publikasikanEventGerbangTertutup(int gateIndex1Based) {
+  char eventJson[96];
+  snprintf(eventJson, sizeof(eventJson), "{\"event\":\"GATE_CLOSED\",\"gate\":%d}", gateIndex1Based);
+  mqtt.publish(topicEvent.c_str(), eventJson);
+  Serial.printf("[MQTT EVENT] Publish %s -> %s\n", topicEvent.c_str(), eventJson);
 }
 
 // Method updateAutoCloseServo untuk menutup palang otomatis saat durasi buka telah terlewati
@@ -425,6 +545,16 @@ void updateGerakServo() {
     } else if (sudutSekarang[i] > sudutTarget[i]) {
       sudutSekarang[i] = max(sudutSekarang[i] - LANGKAH_DERAJAT, sudutTarget[i]);
       servos[i].write(sudutSekarang[i]);
+    }
+
+    // Setelah palang selesai mencapai posisi tertutup, kembalikan layar OLED ke tampilan awal & lapor ke backend
+    if (servoMenungguResetOled[i] && !gerbangTerbuka[i] && sudutSekarang[i] == sudutTarget[i]) {
+      servoMenungguResetOled[i] = false;
+      setOledTampilanAwal(i);
+      if (mqtt.connected()) {
+        publikasikanEventGerbangTertutup(i + 1);
+      }
+      Serial.printf("[GATE CLOSED] %s tertutup penuh -> OLED kembali ke tampilan awal.\n", NAMA_GERBANG[i]);
     }
   }
 }
@@ -571,14 +701,22 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     updateOutputMkhDariDashboard();
   }
 
-  // 3. Perintah teks OLED dinamis per gerbang: {"oled":1,"line1":"...","line2":"...","line3":"..."}
+  // 3. Perintah OLED dinamis per gerbang: mode TEXT (3 baris) atau mode QRIS (bitmap QR Code + info transaksi)
   if (punyaJsonKey(pesan, "oled")) {
     int nomorOled = ekstrakJsonInt(pesan, "oled", 0) - 1;
+    String modeOled = ekstrakJsonString(pesan, "mode");
+    modeOled.toUpperCase();
     String l1 = ekstrakJsonString(pesan, "line1");
     String l2 = ekstrakJsonString(pesan, "line2");
     String l3 = ekstrakJsonString(pesan, "line3");
     if (nomorOled >= 0 && nomorOled <= 3) {
-      setPesanOled(nomorOled, l1, l2, l3);
+      if (modeOled == "QRIS" && punyaJsonKey(pesan, "qrHex")) {
+        int qrSize = ekstrakJsonInt(pesan, "qrSize", 25);
+        String qrHex = ekstrakJsonString(pesan, "qrHex");
+        setQrOled(nomorOled, qrSize, qrHex, l1, l2, l3);
+      } else {
+        setPesanOled(nomorOled, l1, l2, l3);
+      }
     }
   }
 
@@ -729,8 +867,8 @@ void setup() {
 
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
-  mqtt.setKeepAlive(30);   // Deteksi putus jaringan lebih cepat agar auto-reconnect responsif
-  mqtt.setBufferSize(1024); // Kapasitas buffer 1024 byte agar payload OLED/LED/Telemetri aman
+  mqtt.setKeepAlive(30);    // Deteksi putus jaringan lebih cepat agar auto-reconnect responsif
+  mqtt.setBufferSize(1536); // Kapasitas buffer 1536 byte agar payload QRIS bitmap OLED & telemetri aman
 }
 
 void loop() {
