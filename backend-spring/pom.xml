@@ -69,6 +69,13 @@
 			<artifactId>org.eclipse.paho.client.mqttv3</artifactId>
 			<version>1.2.5</version>
 		</dependency>
+
+		<!-- Google ZXing Core untuk pembangkitan matriks QR Code QRIS standar ISO/IEC 18004 (OLED & Web) -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
 	</dependencies>
 
 	<build>

@@ -55,6 +55,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 // Kelas layanan publik IotDioramaService sebagai jembatan MQTT ESP32, pengelola mode FULL_APP <-> IOT_DIORAMA, dan logika Auto-Full
 @Service // Menandai kelas ini sebagai komponen Spring Service
@@ -114,6 +116,9 @@ public class IotDioramaService
     @Autowired(required = false)
     private SimpMessagingTemplate messagingTemplate; // Pengirim broadcast WebSocket ke Dashboard Web
 
+    @Autowired
+    private PaymentGatewayQrisService paymentGatewayQrisService; // Layanan pembangkit QRIS EMVCo & bitmap QR Code OLED
+
     // Konfigurasi properti awal dari application.properties
     @Value("${spct.iot.mode:FULL_APP}")
     private String configuredMode;
@@ -145,6 +150,12 @@ public class IotDioramaService
         t.setDaemon(true);
         return t;
     });
+    // Penjadwal ringan untuk mengembalikan OLED ke tampilan awal secara otomatis saat durasi buka palang berakhir
+    private final ScheduledExecutorService oledResetScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "spct-oled-reset-scheduler");
+        t.setDaemon(true);
+        return t;
+    });
     // Lock cepat khusus array state in-memory (telemetri & debounce) agar thread callback MQTT tidak pernah tertahan query DB
     private final Object stateLock = new Object();
     // Lock terpisah khusus operasi query database Auto-Full agar tidak memblokir telemetri MQTT
@@ -172,6 +183,8 @@ public class IotDioramaService
     private final String[] oledTextTerakhir = new String[] { "STANDBY", "STANDBY", "STANDBY", "STANDBY" };
     private final String[] lastOledSignature = new String[] { "", "", "", "" };
     private final long[] oledCustomUntilMs = new long[] { 0L, 0L, 0L, 0L };
+    // Penanda apakah layar OLED pada gerbang 1..4 sedang menampilkan QR Code QRIS menunggu konfirmasi petugas
+    private final boolean[] oledQrAktif = new boolean[] { false, false, false, false };
 
     // Pelacak debounce 2 siklus berturut-turut per sensor fisik (indeks 0..3)
     private final boolean[] prevRawTerdeteksi = new boolean[] { false, false, false, false };
@@ -182,8 +195,10 @@ public class IotDioramaService
     private volatile LocalDateTime lastTelemetryAt = null;
     // Cache event gerbang masuk terakhir untuk dibaca Kiosk Masuk (GET /api/iot/last-entry)
     private volatile Map<String, Object> lastEntryEvent = buatEmptyEntryEvent();
-    // Cache sesi pembayaran keluar aktif untuk dibaca Kiosk Keluar (GET /api/iot/pending-exit)
+    // Cache sesi pembayaran keluar aktif untuk dibaca Kiosk Keluar & Dashboard Petugas (GET /api/iot/pending-exit)
     private volatile Map<String, Object> pendingExitSession = buatEmptyPendingExit();
+    // Cache transaksi keluar QRIS terakhir yang baru dikonfirmasi petugas agar Kiosk Keluar langsung beralih ke layar sukses
+    private volatile Map<String, Object> lastConfirmedExit = null;
     // Cache daftar status LED terakhir yang dikirim untuk mencegah duplikasi publikasi MQTT berlebihan
     private String lastPublishedLedsSignature = "";
 
@@ -239,8 +254,9 @@ public class IotDioramaService
     @PreDestroy
     public void destroy()
     {
-        // Hentikan eksekutor event background
+        // Hentikan eksekutor event background dan penjadwal reset OLED
         eventExecutor.shutdownNow();
+        oledResetScheduler.shutdownNow();
         // Tutup koneksi client MQTT bila masih aktif
         if (mqttClient != null)
         {
@@ -557,6 +573,27 @@ public class IotDioramaService
             {
                 sinkronkanLedDanOledKeEsp32();
             }
+            // Jika ada sesi pembayaran QRIS yang sedang menunggu konfirmasi, kirim ulang QR Code ke layar OLED keluar
+            kirimUlangQrisJikaAdaSesiAktif();
+            return;
+        }
+
+        // Saat ESP32 melaporkan palang gerbang selesai menutup (GATE_CLOSED), kembalikan layar OLED gerbang ke tampilan awal
+        if ("GATE_CLOSED".equalsIgnoreCase(eventName))
+        {
+            Object gateClosedObj = json.get("gate");
+            int gateClosed = (gateClosedObj instanceof Number numClosed) ? numClosed.intValue() : -1;
+            if (gateClosed >= 1 && gateClosed <= 4)
+            {
+                int idxClosed = gateClosed - 1;
+                servoTerbuka[idxClosed] = false;
+                sudutServoDeg[idxClosed] = (idxClosed < 2) ? 180 : 0;
+                oledQrAktif[idxClosed] = false;
+                oledCustomUntilMs[idxClosed] = 0L;
+                lastOledSignature[idxClosed] = "";
+                System.out.println("[IOT-EVENT] Palang Gate " + gateClosed + " telah tertutup -> mengembalikan OLED ke tampilan awal.");
+                kembalikanOledKeTampilanAwal(gateClosed);
+            }
             return;
         }
 
@@ -722,10 +759,103 @@ public class IotDioramaService
         // Hitung durasi parkir dalam menit hingga waktu keluar riil saat ini menggunakan rumus resmi TransaksiPembayaranService
         LocalDateTime waktuMasuk = transaksi.getWaktuMasuk();
         long durasiMenit = Math.max(0L, Duration.between(waktuMasuk, LocalDateTime.now()).toMinutes());
-        BigDecimal nominalTagihan = transaksiPembayaranService.hitungTarif((int) durasiMenit);
-        String idSlot = transaksi.getSlotDipilih() != null ? transaksi.getSlotDipilih().getIdSlot() : "-";
 
-        // Selalu siapkan pendingExitSession (termasuk Grace Period) agar Kiosk Keluar menampilkan panel 'Simulasi Exit'
+        // Bangun sesi pembayaran QRIS lengkap beserta bitmap QR Code lalu tampilkan langsung pada layar OLED gerbang keluar
+        bangunDanTampilkanSesiQrisKeluar(transaksi, gate, jenis, durasiMenit, null);
+    }
+
+    // =====================================================================
+    // Payment Gateway QRIS: Inisiasi, Kirim ke OLED, Konfirmasi Petugas, & Pembatalan
+    // =====================================================================
+
+    // Method inisiasiPembayaranQrisKeluar untuk dipanggil setelah kamera ANPR Kiosk berhasil memindai plat kendaraan keluar
+    public Map<String, Object> inisiasiPembayaranQrisKeluar(String platNomor, JenisKendaraan jenisKendaraan, Integer durasiMenitOpsional)
+    {
+        if (platNomor == null || platNomor.isBlank())
+        {
+            return Map.of(
+                "status", "GAGAL",
+                "pesan", "Nomor plat kendaraan wajib diisi untuk menampilkan QRIS pembayaran."
+            );
+        }
+
+        JenisKendaraan jenisFilter = jenisKendaraan != null ? jenisKendaraan : JenisKendaraan.MOBIL;
+        // Validasi keberadaan plat nomor aktif di database agar sesuai gerbang keluar
+        Map<String, Object> cekDb = deteksiPlatService.cekPlatAktifDiDatabase(platNomor, jenisFilter);
+        if (!Boolean.TRUE.equals(cekDb.get("ditemukan")))
+        {
+            return Map.of(
+                "status", String.valueOf(cekDb.getOrDefault("status", "KENDARAAN_TIDAK_DITEMUKAN")),
+                "pesan", String.valueOf(cekDb.getOrDefault("pesan", "Kendaraan tidak ditemukan pada daftar parkir aktif."))
+            );
+        }
+
+        // Mengambil entitas transaksi aktif BELUM_LUNAS dari PostgreSQL
+        String platResmi = String.valueOf(cekDb.getOrDefault("platNomor", platNomor));
+        String platTanpaSpasi = platResmi.replace(" ", "");
+        TransaksiParkir transaksi = transaksiParkirRepository
+            .findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(platResmi, StatusPembayaran.BELUM_LUNAS)
+            .or(() -> transaksiParkirRepository.findFirstByKendaraan_PlatNomorAndStatusPembayaranOrderByWaktuMasukDesc(
+                platTanpaSpasi, StatusPembayaran.BELUM_LUNAS))
+            .orElse(null);
+
+        if (transaksi == null)
+        {
+            return Map.of(
+                "status", "KENDARAAN_TIDAK_DITEMUKAN",
+                "pesan", "Transaksi parkir aktif untuk plat " + platResmi + " tidak ditemukan."
+            );
+        }
+
+        // Menentukan kategori gerbang keluar (Gate 3 = Keluar Mobil, Gate 4 = Keluar Motor)
+        JenisKendaraan jenisAktual = transaksi.getKendaraan() != null && transaksi.getKendaraan().getJenisKendaraan() != null
+            ? transaksi.getKendaraan().getJenisKendaraan()
+            : jenisFilter;
+        int gate = (jenisAktual == JenisKendaraan.MOTOR) ? 4 : 3;
+
+        // Menghitung durasi parkir menit (gunakan simulasi jika dikirim > 0, atau selisih waktu riil sekarang)
+        LocalDateTime waktuMasuk = transaksi.getWaktuMasuk();
+        long durasiMenit = (durasiMenitOpsional != null && durasiMenitOpsional > 0)
+            ? durasiMenitOpsional.longValue()
+            : Math.max(0L, Duration.between(waktuMasuk, LocalDateTime.now()).toMinutes());
+
+        // Membangkitkan QR Code QRIS dinamis dan mendorongnya ke layar OLED gerbang keluar serta Web Dashboard Petugas
+        Map<String, Object> sesi = bangunDanTampilkanSesiQrisKeluar(transaksi, gate, jenisAktual, durasiMenit, durasiMenitOpsional);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "SUKSES");
+        resp.put("session", sesi);
+        resp.put("oledQrSent", sesi.get("oledQrSent"));
+        resp.put("pesan", "QR Code QRIS untuk " + platResmi + " telah ditampilkan di OLED Gerbang Keluar " + gate + ". Menunggu konfirmasi petugas.");
+        return resp;
+    }
+
+    // Method pembantu bangunDanTampilkanSesiQrisKeluar untuk menyusun sesi keluar QRIS, menampilkan QR ke OLED, dan broadcast WebSocket
+    private Map<String, Object> bangunDanTampilkanSesiQrisKeluar(
+        TransaksiParkir transaksi,
+        int gate,
+        JenisKendaraan jenis,
+        long durasiMenit,
+        Integer durasiSimulasiOpsional)
+    {
+        String platResmi = transaksi.getKendaraan() != null ? transaksi.getKendaraan().getPlatNomor() : "-";
+        String idSlot = transaksi.getSlotDipilih() != null ? transaksi.getSlotDipilih().getIdSlot() : "-";
+        LocalDateTime waktuMasuk = transaksi.getWaktuMasuk();
+
+        // Hitung nominal tagihan resmi menggunakan rumus tunggal TransaksiPembayaranService (Single Source of Truth)
+        BigDecimal nominalTagihan = transaksiPembayaranService.hitungTarif((int) durasiMenit);
+
+        // Bangkitkan paket QRIS lengkap (EMVCo payload + compact QR bitmap untuk OLED SSD1306 128x64)
+        Map<String, Object> paketQris = paymentGatewayQrisService.buatPaketPembayaranQris(
+            platResmi, jenis.name(), idSlot, nominalTagihan
+        );
+        int qrSize = ((Number) paketQris.get("qrSize")).intValue();
+        String qrHex = String.valueOf(paketQris.get("qrHex"));
+
+        // Kirim QR Code QRIS ke layar OLED gerbang keluar terkait via MQTT /cmd
+        boolean oledQrSent = kirimPerintahOledQris(gate, qrSize, qrHex, platResmi, nominalTagihan);
+
+        // Susun objek sesi keluar aktif yang dibaca serentak oleh Kiosk Keluar & Dashboard Web Petugas
         String sessionId = UUID.randomUUID().toString();
         Map<String, Object> session = new LinkedHashMap<>();
         session.put("sessionId", sessionId);
@@ -736,18 +866,217 @@ public class IotDioramaService
         session.put("scanError", null);
         session.put("scanEventId", null);
         session.put("gate", gate);
+        session.put("idKamera", DIORAMA_GATES[gate - 1]);
         session.put("platNomor", platResmi);
         session.put("jenisKendaraan", jenis.name());
         session.put("idSlot", idSlot);
         session.put("waktuMasuk", waktuMasuk != null ? waktuMasuk.toString() : null);
         session.put("durasiMenit", durasiMenit);
+        session.put("durasiSimulasi", durasiSimulasiOpsional);
         session.put("nominalTagihan", nominalTagihan);
         session.put("statusPembayaran", "BELUM_LUNAS");
-        session.put("pesan", "Plat " + platResmi + " terdeteksi di gerbang keluar. Silakan atur Simulasi Exit dan proses pembayaran di Kiosk.");
-        this.pendingExitSession = session;
+        session.put("paymentGatewayStatus", "MENUNGGU_KONFIRMASI_PETUGAS");
+        session.put("metodePembayaran", MetodePembayaran.QRIS.name());
+        session.put("qrisInvoiceId", paketQris.get("qrisInvoiceId"));
+        session.put("merchantName", paketQris.get("merchantName"));
+        session.put("merchantCity", paketQris.get("merchantCity"));
+        session.put("merchantNmid", paketQris.get("merchantNmid"));
+        session.put("qrisPayload", paketQris.get("qrisPayload"));
+        session.put("qrisCompactPayload", paketQris.get("qrisCompactPayload"));
+        session.put("qrSize", qrSize);
+        session.put("qrHex", qrHex);
+        session.put("oledQrActive", true);
+        session.put("oledQrSent", oledQrSent);
+        session.put("createdAt", LocalDateTime.now().toString());
+        session.put("pesan", "QR Code QRIS untuk " + platResmi + " (" + formatRupiahRingkas(nominalTagihan)
+            + ") tampil di OLED Gerbang Keluar " + gate + ". Silakan scan QRIS lalu tunggu konfirmasi petugas.");
 
-        // Kirim informasi plat & instruksi proses pembayaran ke layar OLED gerbang keluar
-        kirimOledSementara(gate, platResmi, "SLOT: " + idSlot, "PROSES DI KIOSK", 15000);
+        this.pendingExitSession = session;
+        kirimEventPaymentGatewayWebSocket("QRIS_DISPLAYED", session);
+        System.out.println("[PAYMENT-QRIS] QRIS " + paketQris.get("qrisInvoiceId") + " untuk " + platResmi
+            + " (" + formatRupiahRingkas(nominalTagihan) + ") dikirim ke OLED Gate " + gate + " (size=" + qrSize + "x" + qrSize + ", mqtt=" + oledQrSent + ").");
+        return session;
+    }
+
+    // Method konfirmasiPembayaranQrisOlehPetugas untuk melunasi sesi QRIS setelah petugas memverifikasi pembayaran pengendara
+    public Map<String, Object> konfirmasiPembayaranQrisOlehPetugas(String sessionId, String namaPetugas, Integer durasiMenitOpsional)
+    {
+        Map<String, Object> currentSession = this.pendingExitSession;
+        if (currentSession == null || !Boolean.TRUE.equals(currentSession.get("active")))
+        {
+            return Map.of(
+                "status", "TIDAK_ADA_SESI",
+                "servoOpened", false,
+                "pesan", "Tidak ada sesi pembayaran QRIS gerbang keluar yang sedang menunggu konfirmasi."
+            );
+        }
+
+        String activeSessionId = String.valueOf(currentSession.get("sessionId"));
+        if (sessionId != null && !sessionId.isBlank() && !activeSessionId.equals(sessionId))
+        {
+            return Map.of(
+                "status", "SESI_KEDALUWARSA",
+                "servoOpened", false,
+                "pesan", "Sesi pembayaran QRIS tidak cocok atau sudah selesai dikonfirmasi."
+            );
+        }
+
+        String platNomor = String.valueOf(currentSession.get("platNomor"));
+        String jenisStr = String.valueOf(currentSession.get("jenisKendaraan"));
+        JenisKendaraan jenis = "MOTOR".equalsIgnoreCase(jenisStr) ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL;
+        int gate = (currentSession.get("gate") instanceof Number num) ? num.intValue() : (jenis == JenisKendaraan.MOTOR ? 4 : 3);
+        String petugasLabel = (namaPetugas != null && !namaPetugas.isBlank()) ? namaPetugas.trim() : "Petugas Lapangan";
+
+        // Gunakan durasi simulasi yang dikirim saat konfirmasi atau yang tersimpan di sesi jika ada
+        Integer durasiFinal = durasiMenitOpsional;
+        if (durasiFinal == null && currentSession.get("durasiSimulasi") instanceof Number numDur)
+        {
+            durasiFinal = numDur.intValue();
+        }
+
+        // Karena petugas telah memverifikasi pembayaran QRIS pengendara, kirimkan nominal pelunasan mencukupi ke service inti
+        BigDecimal tagihanSesi = currentSession.get("nominalTagihan") instanceof BigDecimal bd
+            ? bd
+            : BigDecimal.valueOf(currentSession.get("nominalTagihan") instanceof Number n ? n.longValue() : 0L);
+        BigDecimal saldoLunasQris = tagihanSesi.max(BigDecimal.valueOf(100000));
+
+        // Eksekusi pelunasan resmi & pembebasan slot parkir melalui DeteksiPlatService dengan kanal MetodePembayaran.QRIS
+        HasilDeteksiKeluarDto hasilKeluar = deteksiPlatService.prosesKendaraanKeluar(
+            platNomor,
+            saldoLunasQris,
+            durasiFinal,
+            jenis,
+            MetodePembayaran.QRIS
+        );
+
+        if (!"SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
+        {
+            return Map.of(
+                "status", hasilKeluar.getStatus(),
+                "platNomor", platNomor,
+                "servoOpened", false,
+                "pesan", hasilKeluar.getPesan() != null ? hasilKeluar.getPesan() : "Gagal mengonfirmasi pembayaran QRIS."
+            );
+        }
+
+        // Buka palang servo gerbang keluar, ganti tampilan OLED menjadi LUNAS, dan jadwalkan kembali ke tampilan awal saat palang tertutup
+        bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya(), true);
+
+        boolean isGratis = hasilKeluar.getTotalBiaya() == null || hasilKeluar.getTotalBiaya().compareTo(BigDecimal.ZERO) == 0;
+        Map<String, Object> confirmed = new LinkedHashMap<>();
+        confirmed.put("status", "SUKSES");
+        confirmed.put("sessionId", activeSessionId);
+        confirmed.put("qrisInvoiceId", currentSession.get("qrisInvoiceId"));
+        confirmed.put("gate", gate);
+        confirmed.put("platNomor", hasilKeluar.getPlatNomor());
+        confirmed.put("jenisKendaraan", jenis.name());
+        confirmed.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
+        confirmed.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
+        confirmed.put("durasiJam", hasilKeluar.getDurasiJam());
+        confirmed.put("totalBiaya", hasilKeluar.getTotalBiaya());
+        confirmed.put("nominalTagihan", hasilKeluar.getTotalBiaya());
+        confirmed.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+        confirmed.put("metodePembayaran", MetodePembayaran.QRIS.name());
+        confirmed.put("confirmedBy", petugasLabel);
+        confirmed.put("confirmedAt", LocalDateTime.now().toString());
+        confirmed.put("servoOpened", true);
+        confirmed.put("autoCloseMs", servoAutoCloseMs);
+        confirmed.put("pesan", isGratis
+            ? "Dikonfirmasi oleh " + petugasLabel + " (Grace Period Rp 0) — Palang Gerbang " + gate + " Terbuka!"
+            : "Pembayaran QRIS Lunas dikonfirmasi oleh " + petugasLabel + " — Palang Gerbang " + gate + " Terbuka!");
+
+        this.lastConfirmedExit = confirmed;
+        kirimEventPaymentGatewayWebSocket("QRIS_CONFIRMED", confirmed);
+        return confirmed;
+    }
+
+    // Method kirimUlangQrisKeOled untuk mengirim ulang bitmap QR Code QRIS aktif ke OLED gerbang keluar via MQTT
+    public Map<String, Object> kirimUlangQrisKeOled()
+    {
+        Map<String, Object> currentSession = this.pendingExitSession;
+        if (currentSession == null || !Boolean.TRUE.equals(currentSession.get("active")))
+        {
+            return Map.of(
+                "status", "TIDAK_ADA_SESI",
+                "oledQrSent", false,
+                "pesan", "Tidak ada sesi pembayaran QRIS yang sedang aktif."
+            );
+        }
+
+        int gate = (currentSession.get("gate") instanceof Number num) ? num.intValue() : 3;
+        int qrSize = (currentSession.get("qrSize") instanceof Number numSize) ? numSize.intValue() : 0;
+        String qrHex = currentSession.get("qrHex") != null ? String.valueOf(currentSession.get("qrHex")) : "";
+        String plat = String.valueOf(currentSession.getOrDefault("platNomor", "-"));
+        BigDecimal nominal = currentSession.get("nominalTagihan") instanceof BigDecimal bd
+            ? bd
+            : BigDecimal.valueOf(currentSession.get("nominalTagihan") instanceof Number n ? n.longValue() : 0L);
+
+        if (qrSize <= 0 || qrHex.isBlank())
+        {
+            return Map.of(
+                "status", "GAGAL",
+                "oledQrSent", false,
+                "pesan", "Data bitmap QR Code tidak tersedia pada sesi aktif."
+            );
+        }
+
+        lastOledSignature[gate - 1] = "";
+        boolean sent = kirimPerintahOledQris(gate, qrSize, qrHex, plat, nominal);
+        return Map.of(
+            "status", "SUKSES",
+            "gate", gate,
+            "oledQrSent", sent,
+            "mqttConnected", isMqttConnected(),
+            "pesan", sent
+                ? "QR Code QRIS berhasil dikirim ulang ke OLED Gerbang " + gate + "."
+                : "Perintah dicatat, namun broker MQTT sedang tidak terhubung."
+        );
+    }
+
+    // Method batalkanSesiQrisKeluar untuk membatalkan sesi QRIS aktif dan langsung mengembalikan OLED keluar ke tampilan awal
+    public Map<String, Object> batalkanSesiQrisKeluar()
+    {
+        Map<String, Object> currentSession = this.pendingExitSession;
+        int gate = (currentSession != null && currentSession.get("gate") instanceof Number num) ? num.intValue() : 3;
+        this.pendingExitSession = buatEmptyPendingExit();
+
+        if (gate >= 1 && gate <= 4)
+        {
+            oledQrAktif[gate - 1] = false;
+            oledCustomUntilMs[gate - 1] = 0L;
+            lastOledSignature[gate - 1] = "";
+            kembalikanOledKeTampilanAwal(gate);
+        }
+
+        kirimEventPaymentGatewayWebSocket("QRIS_CANCELLED", this.pendingExitSession);
+        return Map.of(
+            "status", "SUKSES",
+            "gate", gate,
+            "pesan", "Sesi pembayaran QRIS dibatalkan dan layar OLED Gerbang " + gate + " dikembalikan ke tampilan awal."
+        );
+    }
+
+    // Method getStatusPaymentGatewayQris untuk mengembalikan sesi QRIS aktif beserta ringkasan konfirmasi terakhir
+    public Map<String, Object> getStatusPaymentGatewayQris()
+    {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("mode", this.modeAktif);
+        result.put("mqttConnected", isMqttConnected());
+        result.put("servoAutoCloseMs", this.servoAutoCloseMs);
+        result.put("session", this.pendingExitSession);
+        result.put("lastConfirmedExit", this.lastConfirmedExit);
+        return result;
+    }
+
+    // Method pembantu kirimUlangQrisJikaAdaSesiAktif saat ESP32 baru kembali online (ESP_ONLINE)
+    private void kirimUlangQrisJikaAdaSesiAktif()
+    {
+        Map<String, Object> currentSession = this.pendingExitSession;
+        if (currentSession != null && Boolean.TRUE.equals(currentSession.get("active"))
+            && currentSession.get("qrHex") != null && !String.valueOf(currentSession.get("qrHex")).isBlank())
+        {
+            kirimUlangQrisKeOled();
+        }
     }
 
     // =====================================================================
@@ -867,26 +1196,55 @@ public class IotDioramaService
     // Method bukaPalangKeluarSetelahLunas untuk membuka servo gerbang keluar, menampilkan OLED lunas/gratis, dan mematikan LED HIJAU
     public void bukaPalangKeluarSetelahLunas(JenisKendaraan jenis, String platNomor, BigDecimal totalBiaya)
     {
-        if (!MODE_IOT_DIORAMA.equals(modeAktif))
+        bukaPalangKeluarSetelahLunas(jenis, platNomor, totalBiaya, false);
+    }
+
+    // Overload bukaPalangKeluarSetelahLunas dengan opsi paksaKirimHardware agar konfirmasi QRIS tetap membuka palang saat MQTT aktif
+    public void bukaPalangKeluarSetelahLunas(JenisKendaraan jenis, String platNomor, BigDecimal totalBiaya, boolean paksaKirimHardware)
+    {
+        int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
+        int idx = gate - 1;
+        // Selalu tutup sesi pending exit & matikan penguncian QRIS meskipun broker MQTT sedang terputus
+        this.pendingExitSession = buatEmptyPendingExit();
+        this.oledQrAktif[idx] = false;
+
+        boolean isDiorama = MODE_IOT_DIORAMA.equals(modeAktif);
+        if (!isDiorama && !(paksaKirimHardware && isMqttConnected()))
         {
             return;
         }
-        int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
+
         boolean isGratis = (totalBiaya == null || totalBiaya.compareTo(BigDecimal.ZERO) == 0);
-        this.pendingExitSession = buatEmptyPendingExit();
         // Prioritaskan pengiriman perintah servo BUKA pertama kali agar palang keluar langsung terangkat
         kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
+        // Ganti tampilan QR Code di OLED menjadi status LUNAS selama palang terbuka
         kirimOledSementara(
             gate,
             platNomor != null ? platNomor : "KELUAR",
             isGratis ? "GRATIS - KELUAR" : "LUNAS - HATI2",
             "SILAKAN KELUAR",
-            5000
+            servoAutoCloseMs
         );
-        lastPublishedLedsSignature = "";
-        sinkronkanAutoFullDiorama();
-        sinkronkanLedDanOledKeEsp32();
-        sinkronkanStatusStabilDariDb();
+
+        // Jadwalkan pemulihan tampilan OLED ke tampilan awal sebagai fallback apabila event GATE_CLOSED tertunda
+        oledResetScheduler.schedule(() -> {
+            if (!oledQrAktif[idx])
+            {
+                servoTerbuka[idx] = false;
+                sudutServoDeg[idx] = 0;
+                oledCustomUntilMs[idx] = 0L;
+                lastOledSignature[idx] = "";
+                kembalikanOledKeTampilanAwal(gate);
+            }
+        }, servoAutoCloseMs + 700L, TimeUnit.MILLISECONDS);
+
+        if (isDiorama)
+        {
+            lastPublishedLedsSignature = "";
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+            sinkronkanStatusStabilDariDb();
+        }
     }
 
     // =====================================================================
@@ -919,6 +1277,7 @@ public class IotDioramaService
             // Kembalikan seluruh slot filler diorama menjadi KOSONG & tutup sesi exit fisik
             int cleared = bersihkanSlotFillerDiorama(null);
             this.pendingExitSession = buatEmptyPendingExit();
+            Arrays.fill(oledQrAktif, false);
             this.fullMobil = false;
             this.fullMotor = false;
             kirimBatchLedMqtt(new String[] { LED_OFF, LED_OFF, LED_OFF, LED_OFF });
@@ -1004,11 +1363,13 @@ public class IotDioramaService
             Arrays.fill(prevRawTerdeteksi, false);
             Arrays.fill(statusStabilTerkirim, "KOSONG");
             Arrays.fill(oledCustomUntilMs, 0L);
+            Arrays.fill(oledQrAktif, false);
             this.fullMobil = false;
             this.fullMotor = false;
         }
 
         this.pendingExitSession = buatEmptyPendingExit();
+        this.lastConfirmedExit = null;
         this.lastEntryEvent = buatEmptyEntryEvent();
         this.lastPublishedLedsSignature = "";
         Arrays.fill(this.lastOledSignature, "");
@@ -1269,11 +1630,35 @@ public class IotDioramaService
     private void perbaruiOledDefaultKeluar(int gate)
     {
         int idx = gate - 1;
-        if (System.currentTimeMillis() < oledCustomUntilMs[idx])
+        // Jangan menimpa layar OLED gerbang keluar saat QR Code QRIS sedang ditampilkan menunggu konfirmasi petugas
+        if (oledQrAktif[idx] || System.currentTimeMillis() < oledCustomUntilMs[idx])
         {
             return;
         }
         kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+    }
+
+    // Method kembalikanOledKeTampilanAwal untuk memulihkan layar OLED ke tampilan awal standar begitu palang tertutup
+    private void kembalikanOledKeTampilanAwal(int gate)
+    {
+        if (gate < 1 || gate > 4) return;
+        int idx = gate - 1;
+        oledQrAktif[idx] = false;
+        oledCustomUntilMs[idx] = 0L;
+        lastOledSignature[idx] = "";
+
+        if (gate == 1)
+        {
+            perbaruiOledKapasitasMasuk(1, JenisKendaraan.MOBIL, "B1-01", "B1-02", this.fullMobil);
+        }
+        else if (gate == 2)
+        {
+            perbaruiOledKapasitasMasuk(2, JenisKendaraan.MOTOR, "M1-01", "M1-02", this.fullMotor);
+        }
+        else
+        {
+            kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+        }
     }
 
     // Method sinkronkanStatusStabilDariDb untuk menyamakan cache debounce awal sensor dengan status database saat ini
@@ -1401,10 +1786,11 @@ public class IotDioramaService
         String l1 = line1 != null ? line1 : "";
         String l2 = line2 != null ? line2 : "";
         String l3 = line3 != null ? line3 : "";
-        String sig = l1 + "|" + l2 + "|" + l3;
+        String sig = "TEXT|" + l1 + "|" + l2 + "|" + l3;
 
         int idx = gate - 1;
-        oledTextTerakhir[idx] = sig;
+        oledQrAktif[idx] = false;
+        oledTextTerakhir[idx] = l1 + "|" + l2 + "|" + l3;
         if (sig.equals(lastOledSignature[idx]))
         {
             return;
@@ -1412,6 +1798,7 @@ public class IotDioramaService
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("oled", gate);
+        payload.put("mode", "TEXT");
         payload.put("line1", l1);
         payload.put("line2", l2);
         payload.put("line3", l3);
@@ -1419,6 +1806,39 @@ public class IotDioramaService
         {
             lastOledSignature[idx] = sig;
         }
+    }
+
+    // Method kirimPerintahOledQris untuk mengirim matriks QR Code QRIS nyata beserta info plat & nominal ke OLED SSD1306 128x64
+    private boolean kirimPerintahOledQris(int gate, int qrSize, String qrHex, String platNomor, BigDecimal nominalTagihan)
+    {
+        if (gate < 1 || gate > 4) return false;
+        int idx = gate - 1;
+        String platText = (platNomor != null && !platNomor.isBlank()) ? platNomor.trim() : "QRIS";
+        String nominalText = (nominalTagihan == null || nominalTagihan.compareTo(BigDecimal.ZERO) == 0)
+            ? "Rp0"
+            : formatRupiahRingkas(nominalTagihan);
+
+        // Kunci OLED pada mode QRIS hingga petugas mengonfirmasi pembayaran atau membatalkan sesi
+        oledQrAktif[idx] = true;
+        oledCustomUntilMs[idx] = Long.MAX_VALUE;
+        oledTextTerakhir[idx] = "QRIS|" + platText + "|" + nominalText;
+        String sig = "QRIS|" + qrSize + "|" + qrHex + "|" + platText + "|" + nominalText;
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("oled", gate);
+        payload.put("mode", "QRIS");
+        payload.put("qrSize", qrSize);
+        payload.put("qrHex", qrHex);
+        payload.put("line1", platText);
+        payload.put("line2", nominalText);
+        payload.put("line3", "SCAN QRIS");
+
+        boolean sent = kirimMqttCmd(payload);
+        if (sent)
+        {
+            lastOledSignature[idx] = sig;
+        }
+        return sent;
     }
 
     // Method kirimMqttCmd untuk menserialisasi objek map menjadi JSON lalu mempublikasikannya ke topik /cmd
@@ -1586,8 +2006,31 @@ public class IotDioramaService
         empty.put("durasiMenit", 0);
         empty.put("nominalTagihan", BigDecimal.ZERO);
         empty.put("statusPembayaran", null);
+        empty.put("paymentGatewayStatus", null);
+        empty.put("metodePembayaran", null);
+        empty.put("qrisInvoiceId", null);
+        empty.put("merchantName", null);
+        empty.put("merchantCity", null);
+        empty.put("merchantNmid", null);
+        empty.put("qrisPayload", null);
+        empty.put("qrisCompactPayload", null);
+        empty.put("qrSize", 0);
+        empty.put("qrHex", null);
+        empty.put("oledQrActive", false);
+        empty.put("oledQrSent", false);
         empty.put("pesan", null);
         return empty;
+    }
+
+    // Method kirimEventPaymentGatewayWebSocket untuk menyiarkan perubahan status QRIS ke Dashboard Web Petugas secara real-time
+    private void kirimEventPaymentGatewayWebSocket(String eventType, Map<String, Object> data)
+    {
+        if (messagingTemplate == null) return;
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("event", eventType);
+        payload.put("timestamp", LocalDateTime.now().toString());
+        payload.put("data", data);
+        messagingTemplate.convertAndSend("/topic/payment-gateway", payload);
     }
 
     private void kirimPembaruanDenahWebSocket(String idSlot, String statusBaru, String tingkatKeparahan)
