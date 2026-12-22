@@ -357,7 +357,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Jika muncul sessionId baru dari tombol fisik gerbang keluar, langsung tampilkan panel 'Simulasi Exit'
+        // Jika muncul sessionId baru dari tombol fisik gerbang keluar, langsung tampilkan panel 'Simulasi Exit' & status QRIS OLED
         if (data.sessionId && data.sessionId !== activeSessionIdRef.current) {
           activeSessionIdRef.current = data.sessionId;
           setErrorMsg(null);
@@ -368,7 +368,10 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             platNomor: data.platNomor,
             idSlot: data.idSlot || null,
             sessionId: data.sessionId,
+            qrisInvoiceId: data.qrisInvoiceId || null,
+            nominalTagihan: data.nominalTagihan ?? null,
             gate: data.gate || (isMotor ? 4 : 3),
+            oledQrSent: Boolean(data.oledQrSent),
             fromIotDiorama: true,
           });
         }
@@ -390,6 +393,46 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       clearInterval(intervalId);
     };
   }, [isIotDiorama, jenis, navigate]);
+
+  // Hook useEffect untuk memantau konfirmasi pembayaran QRIS dari Dashboard Petugas agar Kiosk otomatis pindah ke /exit/success
+  useEffect(() => {
+    const activeSid = detectedPlate?.sessionId;
+    if (!activeSid) return undefined;
+
+    let isMounted = true;
+    const pollOfficerConfirm = async () => {
+      try {
+        const res = await fetch('/api/iot/payment-gateway/qris/active', { cache: 'no-store' });
+        if (!res.ok || !isMounted) return;
+        const payload = await res.json();
+        const confirmed = payload?.lastConfirmedExit;
+
+        // Jika petugas sudah mengonfirmasi pembayaran QRIS untuk sesi aktif ini, langsung arahkan ke halaman sukses
+        if (confirmed && confirmed.sessionId === activeSid && confirmed.sessionId !== completedSessionIdRef.current) {
+          completedSessionIdRef.current = activeSid;
+          navigate('/exit/success', {
+            state: {
+              data: {
+                ...confirmed,
+                totalBiaya: confirmed.totalBiaya ?? confirmed.nominalTagihan ?? 0,
+              },
+              jenisKendaraan: jenis,
+              fromIotDiorama: true,
+            },
+          });
+        }
+      } catch {
+        // Abaikan gangguan jaringan sementara saat polling konfirmasi petugas
+      }
+    };
+
+    pollOfficerConfirm();
+    const timer = setInterval(pollOfficerConfirm, 800);
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+    };
+  }, [detectedPlate?.sessionId, jenis, navigate]);
 
   // Deklarasi fungsi asinkron handleConfirmIotPayment untuk mengirim konfirmasi pembayaran Card Reader / QRIS ke backend
   const handleConfirmIotPayment = async () => {
@@ -477,9 +520,50 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     }
   };
 
+  // Fungsi pembantu inisiasiQrisKeOled untuk mengirim QR Code QRIS ke layar OLED gerbang keluar setelah ANPR memindai plat
+  const inisiasiQrisKeOled = useCallback(async (platNomor, durasiOverride = null) => {
+    try {
+      const res = await fetch('/api/iot/payment-gateway/qris/init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platNomor,
+          jenisKendaraan: jenis,
+          durasiMenit: durasiOverride && durasiOverride > 0 ? durasiOverride : null,
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (data?.status === 'SUKSES' && data?.session) {
+        activeSessionIdRef.current = data.session.sessionId;
+        setPendingExit(data.session);
+        return data.session;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }, [jenis]);
+
   const ubahDurasiSimulasi = (nilaiDurasi) => {
-    setDurasiSimulasi(Number(nilaiDurasi));
-    localStorage.setItem('spct_exit_durasi_simulasi', String(nilaiDurasi));
+    const durasiBaru = Number(nilaiDurasi);
+    setDurasiSimulasi(durasiBaru);
+    localStorage.setItem('spct_exit_durasi_simulasi', String(durasiBaru));
+    // Jika plat keluar sudah terdeteksi, perbarui nominal & QR Code QRIS di OLED secara otomatis
+    if (detectedPlate?.platNomor) {
+      inisiasiQrisKeOled(detectedPlate.platNomor, durasiBaru).then((sesi) => {
+        if (sesi) {
+          setDetectedPlate((prev) => prev ? {
+            ...prev,
+            sessionId: sesi.sessionId,
+            qrisInvoiceId: sesi.qrisInvoiceId,
+            nominalTagihan: sesi.nominalTagihan,
+            gate: sesi.gate,
+            oledQrSent: Boolean(sesi.oledQrSent),
+          } : prev);
+        }
+      });
+    }
   };
 
   const toggleScanMode = (mode) => {
@@ -738,10 +822,19 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             setIsScanning(false);
             return;
           }
+          const platResmi = cekDb.platNomor || platHasil;
+          // Otomatis tampilkan QR Code QRIS pembayaran ke layar OLED gerbang keluar & Dashboard Petugas
+          setScanStatusText('MENAMPILKAN QRIS KE OLED...');
+          const sesiQris = await inisiasiQrisKeOled(platResmi, Number(durasiSimulasi));
           setDetectedPlate({
-            platNomor: cekDb.platNomor || platHasil,
-            idSlot: cekDb.idSlot || null,
+            platNomor: platResmi,
+            idSlot: cekDb.idSlot || sesiQris?.idSlot || null,
             confidence: alprRes.confidence ?? 0.95,
+            sessionId: sesiQris?.sessionId || null,
+            qrisInvoiceId: sesiQris?.qrisInvoiceId || null,
+            nominalTagihan: sesiQris?.nominalTagihan ?? null,
+            gate: sesiQris?.gate || (isMotor ? 4 : 3),
+            oledQrSent: Boolean(sesiQris?.oledQrSent),
           });
           setIsScanning(false);
           return;
@@ -1009,6 +1102,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   onClick={() => {
                     if (detectedPlate?.sessionId) {
                       dismissedSessionIdRef.current = detectedPlate.sessionId;
+                      fetch('/api/iot/payment-gateway/qris/cancel', { method: 'POST' }).catch(() => {});
                     }
                     setDetectedPlate(null);
                     setPendingExit(null);
@@ -1021,6 +1115,33 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   <span>Scan Ulang</span>
                 </button>
               </div>
+
+              {/* Indikator Payment Gateway QRIS aktif di layar OLED gerbang keluar menunggu konfirmasi petugas */}
+              {detectedPlate?.sessionId && (
+                <div className="bg-emerald-500/[0.08] border border-emerald-500/30 rounded-xl px-4 py-3 flex items-start gap-3 text-left">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <QrCodeIcon className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-emerald-300">
+                        QRIS Tampil di OLED Gerbang {detectedPlate.gate || (isMotor ? 4 : 3)}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-white tabular-nums">
+                        Rp {Number(detectedPlate.nominalTagihan ?? pendingExit?.nominalTagihan ?? 0).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-relaxed">
+                      Silakan pindai QR Code QRIS pada layar OLED gerbang keluar untuk membayar. Setelah pembayaran berhasil, petugas akan mengonfirmasi untuk membuka palang secara otomatis.
+                    </p>
+                    {detectedPlate.qrisInvoiceId && (
+                      <span className="text-[10px] font-mono text-slate-400">
+                        Invoice: {detectedPlate.qrisInvoiceId}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Panel Simulasi Exit (Saldo E-Wallet & Durasi Parkir) inline */}
               <div className="bg-[#0b1016] border border-white/[0.08] rounded-xl p-4 flex flex-col gap-3">
