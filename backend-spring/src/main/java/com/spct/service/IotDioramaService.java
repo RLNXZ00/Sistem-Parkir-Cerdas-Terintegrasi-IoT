@@ -1202,17 +1202,19 @@ public class IotDioramaService
     // Overload bukaPalangKeluarSetelahLunas dengan opsi paksaKirimHardware agar konfirmasi QRIS tetap membuka palang saat MQTT aktif
     public void bukaPalangKeluarSetelahLunas(JenisKendaraan jenis, String platNomor, BigDecimal totalBiaya, boolean paksaKirimHardware)
     {
+        int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
+        int idx = gate - 1;
+        // Selalu tutup sesi pending exit & matikan penguncian QRIS meskipun broker MQTT sedang terputus
+        this.pendingExitSession = buatEmptyPendingExit();
+        this.oledQrAktif[idx] = false;
+
         boolean isDiorama = MODE_IOT_DIORAMA.equals(modeAktif);
         if (!isDiorama && !(paksaKirimHardware && isMqttConnected()))
         {
             return;
         }
-        int gate = (jenis == JenisKendaraan.MOTOR) ? 4 : 3;
-        int idx = gate - 1;
-        boolean isGratis = (totalBiaya == null || totalBiaya.compareTo(BigDecimal.ZERO) == 0);
-        this.pendingExitSession = buatEmptyPendingExit();
-        this.oledQrAktif[idx] = false;
 
+        boolean isGratis = (totalBiaya == null || totalBiaya.compareTo(BigDecimal.ZERO) == 0);
         // Prioritaskan pengiriman perintah servo BUKA pertama kali agar palang keluar langsung terangkat
         kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
         // Ganti tampilan QR Code di OLED menjadi status LUNAS selama palang terbuka
