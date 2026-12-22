@@ -1,5 +1,7 @@
 package com.spct.controller; // Nama package modul pengontrol REST API sistem SPCT IoT
 
+// Import enum JenisKendaraan untuk inisiasi sesi QRIS gerbang keluar
+import com.spct.model.JenisKendaraan;
 // Import kelas layanan IotDioramaService untuk orkestrasi MQTT, mode simulasi, dan kontrol diorama
 import com.spct.service.IotDioramaService;
 // Import anotasi dan tipe HTTP Spring Web Framework
@@ -185,5 +187,92 @@ public class IotDioramaController
                 "pesan", ex.getMessage()
             ));
         }
+    }
+
+    // =====================================================================
+    // Endpoint Payment Gateway QRIS -> OLED Gerbang Keluar & Konfirmasi Petugas
+    // =====================================================================
+
+    // Method GET /api/iot/payment-gateway/qris/active untuk membaca sesi QRIS aktif dan status konfirmasi terakhir
+    @GetMapping("/payment-gateway/qris/active")
+    public ResponseEntity<Map<String, Object>> getActiveQrisPayment()
+    {
+        return ResponseEntity.ok(iotDioramaService.getStatusPaymentGatewayQris());
+    }
+
+    // Method POST /api/iot/payment-gateway/qris/init untuk menampilkan QR Code QRIS di OLED setelah ANPR memindai plat keluar
+    @PostMapping("/payment-gateway/qris/init")
+    public ResponseEntity<Map<String, Object>> initQrisExitPayment(@RequestBody Map<String, Object> body)
+    {
+        String platNomor = body != null && body.get("platNomor") != null ? String.valueOf(body.get("platNomor")) : null;
+        String jenisStr = body != null && body.get("jenisKendaraan") != null ? String.valueOf(body.get("jenisKendaraan")) : "MOBIL";
+        JenisKendaraan jenis = "MOTOR".equalsIgnoreCase(jenisStr) ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL;
+
+        Integer durasiMenit = null;
+        if (body != null && body.get("durasiMenit") instanceof Number numDurasi)
+        {
+            durasiMenit = numDurasi.intValue();
+        }
+
+        Map<String, Object> result = iotDioramaService.inisiasiPembayaranQrisKeluar(platNomor, jenis, durasiMenit);
+        String status = String.valueOf(result.getOrDefault("status", "GAGAL"));
+        if ("KENDARAAN_TIDAK_DITEMUKAN".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(result);
+        }
+        if ("JENIS_KENDARAAN_MISMATCH".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(result);
+        }
+        if (!"SUKSES".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.badRequest().body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // Method POST /api/iot/payment-gateway/qris/confirm untuk konfirmasi pembayaran QRIS oleh petugas dan pembukaan palang gerbang keluar
+    @PostMapping("/payment-gateway/qris/confirm")
+    public ResponseEntity<Map<String, Object>> confirmQrisExitByOfficer(@RequestBody(required = false) Map<String, Object> body)
+    {
+        String sessionId = body != null && body.get("sessionId") != null ? String.valueOf(body.get("sessionId")) : null;
+        String namaPetugas = body != null && body.get("namaPetugas") != null ? String.valueOf(body.get("namaPetugas")) : "Petugas Lapangan";
+
+        Integer durasiMenit = null;
+        if (body != null && body.get("durasiMenit") instanceof Number numDurasi)
+        {
+            durasiMenit = numDurasi.intValue();
+        }
+
+        Map<String, Object> result = iotDioramaService.konfirmasiPembayaranQrisOlehPetugas(sessionId, namaPetugas, durasiMenit);
+        String status = String.valueOf(result.getOrDefault("status", "GAGAL"));
+        if ("TIDAK_ADA_SESI".equalsIgnoreCase(status) || "SESI_KEDALUWARSA".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.badRequest().body(result);
+        }
+        if (!"SUKSES".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // Method POST /api/iot/payment-gateway/qris/resend-oled untuk mengirim ulang tampilan QR Code QRIS aktif ke layar OLED
+    @PostMapping("/payment-gateway/qris/resend-oled")
+    public ResponseEntity<Map<String, Object>> resendQrisToOled()
+    {
+        Map<String, Object> result = iotDioramaService.kirimUlangQrisKeOled();
+        if (!"SUKSES".equalsIgnoreCase(String.valueOf(result.get("status"))))
+        {
+            return ResponseEntity.badRequest().body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // Method POST /api/iot/payment-gateway/qris/cancel untuk membatalkan sesi QRIS aktif dan mengembalikan OLED ke tampilan awal
+    @PostMapping("/payment-gateway/qris/cancel")
+    public ResponseEntity<Map<String, Object>> cancelQrisExitSession()
+    {
+        return ResponseEntity.ok(iotDioramaService.batalkanSesiQrisKeluar());
     }
 }
