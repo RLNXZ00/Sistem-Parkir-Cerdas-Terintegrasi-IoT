@@ -394,6 +394,46 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     };
   }, [isIotDiorama, jenis, navigate]);
 
+  // Hook useEffect untuk memantau konfirmasi pembayaran QRIS dari Dashboard Petugas agar Kiosk otomatis pindah ke /exit/success
+  useEffect(() => {
+    const activeSid = detectedPlate?.sessionId;
+    if (!activeSid) return undefined;
+
+    let isMounted = true;
+    const pollOfficerConfirm = async () => {
+      try {
+        const res = await fetch('/api/iot/payment-gateway/qris/active', { cache: 'no-store' });
+        if (!res.ok || !isMounted) return;
+        const payload = await res.json();
+        const confirmed = payload?.lastConfirmedExit;
+
+        // Jika petugas sudah mengonfirmasi pembayaran QRIS untuk sesi aktif ini, langsung arahkan ke halaman sukses
+        if (confirmed && confirmed.sessionId === activeSid && confirmed.sessionId !== completedSessionIdRef.current) {
+          completedSessionIdRef.current = activeSid;
+          navigate('/exit/success', {
+            state: {
+              data: {
+                ...confirmed,
+                totalBiaya: confirmed.totalBiaya ?? confirmed.nominalTagihan ?? 0,
+              },
+              jenisKendaraan: jenis,
+              fromIotDiorama: true,
+            },
+          });
+        }
+      } catch {
+        // Abaikan gangguan jaringan sementara saat polling konfirmasi petugas
+      }
+    };
+
+    pollOfficerConfirm();
+    const timer = setInterval(pollOfficerConfirm, 800);
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+    };
+  }, [detectedPlate?.sessionId, jenis, navigate]);
+
   // Deklarasi fungsi asinkron handleConfirmIotPayment untuk mengirim konfirmasi pembayaran Card Reader / QRIS ke backend
   const handleConfirmIotPayment = async () => {
     // Cegah pengiriman ganda apabila sesi kosong atau proses pembayaran sedang berjalan
