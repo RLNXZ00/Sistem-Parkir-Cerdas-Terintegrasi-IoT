@@ -35,6 +35,8 @@ import {
 } from 'lucide-react';
 // Import komponen AppLayout sebagai kerangka tata letak halaman standar SPCT
 import AppLayout from '../components/AppLayout';
+// Import komponen konfirmasi Payment Gateway QRIS OLED (tampil otomatis saat kendaraan keluar siap dibayar)
+import QrisExitConfirmationCard from '../components/QrisExitConfirmationCard';
 // Import komponen denah parkir 2D arsitektural presisi tinggi
 import ParkingFloorPlan from '../components/ParkingFloorPlan';
 // Import hook useLanguage dari konteks bahasa untuk internasionalisasi label dan teks
@@ -636,6 +638,12 @@ export default function DashboardPage() {
             </span>
           </div>
         </div>
+
+        {/* Panel Live Konfirmasi Payment Gateway QRIS (muncul instan saat ANPR keluar memindai kendaraan) */}
+        <QrisExitConfirmationCard
+          compact={true}
+          onPaymentConfirmed={() => fetchAll()}
+        />
 
         {/* =====================================================================
             [DASHBOARD PETUGAS] BAGIAN 2: BARIS 6 KARTU KPI RINGKAS (SLOT, KAMERA, SENSOR, ALERT)
