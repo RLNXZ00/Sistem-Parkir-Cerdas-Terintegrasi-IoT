@@ -357,23 +357,21 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Jika muncul sessionId baru dari tombol fisik gerbang keluar, langsung tampilkan panel 'Simulasi Exit' & status QRIS OLED
+        // Jika muncul sessionId baru dari tombol fisik gerbang keluar, langsung pindah ke layar pembayaran QR Code (/exit/payment)
         if (data.sessionId && data.sessionId !== activeSessionIdRef.current) {
           activeSessionIdRef.current = data.sessionId;
           setErrorMsg(null);
           setIotPaymentError(null);
           setIotPaymentSuccess(null);
-          setScanMode('ALPR');
-          setDetectedPlate({
-            platNomor: data.platNomor,
-            idSlot: data.idSlot || null,
-            sessionId: data.sessionId,
-            qrisInvoiceId: data.qrisInvoiceId || null,
-            nominalTagihan: data.nominalTagihan ?? null,
-            gate: data.gate || (isMotor ? 4 : 3),
-            oledQrSent: Boolean(data.oledQrSent),
-            fromIotDiorama: true,
+          navigate('/exit/payment', {
+            state: {
+              session: data,
+              jenisKendaraan: jenis,
+              durasiSimulasi,
+              saldo,
+            },
           });
+          return;
         }
 
         // Simpan data sesi keluar aktif untuk referensi pembayaran
@@ -823,20 +821,22 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             return;
           }
           const platResmi = cekDb.platNomor || platHasil;
-          // Otomatis tampilkan QR Code QRIS pembayaran ke layar OLED gerbang keluar & Dashboard Petugas
-          setScanStatusText('MENAMPILKAN QRIS KE OLED...');
+          // Otomatis inisiasi QR Code QRIS (Scan HP + Midtrans + OLED) lalu langsung pindah ke layar pembayaran /exit/payment
+          setScanStatusText('MENYIAPKAN QR PEMBAYARAN...');
           const sesiQris = await inisiasiQrisKeOled(platResmi, Number(durasiSimulasi));
-          setDetectedPlate({
-            platNomor: platResmi,
-            idSlot: cekDb.idSlot || sesiQris?.idSlot || null,
-            confidence: alprRes.confidence ?? 0.95,
-            sessionId: sesiQris?.sessionId || null,
-            qrisInvoiceId: sesiQris?.qrisInvoiceId || null,
-            nominalTagihan: sesiQris?.nominalTagihan ?? null,
-            gate: sesiQris?.gate || (isMotor ? 4 : 3),
-            oledQrSent: Boolean(sesiQris?.oledQrSent),
-          });
           setIsScanning(false);
+          if (sesiQris?.sessionId) {
+            navigate('/exit/payment', {
+              state: {
+                session: sesiQris,
+                jenisKendaraan: jenis,
+                durasiSimulasi,
+                saldo,
+              },
+            });
+            return;
+          }
+          setErrorMsg('Gagal menyiapkan sesi pembayaran QRIS di server SPCT.');
           return;
         }
 
@@ -857,7 +857,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // SKENARIO 2: MODE SIMULASI VIRTUAL (ANTREAN FIFO DARI PARKIRAN)
+    // SKENARIO 2: MODE SIMULASI VIRTUAL (ANTREAN FIFO -> LANGSUNG PINDAH KE UI QR CODE /exit/payment)
     // ─────────────────────────────────────────────────────────────────
     if (!kendaraanTerdepan && antrean.length === 0) {
       setErrorMsg('Tidak ada kendaraan di dalam area parkir.');
@@ -865,49 +865,31 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       return;
     }
 
-    setScanStatusText('MEMPROSES KELUAR...');
-    const platKeluar = kendaraanTerdepan ? kendaraanTerdepan.platNomor : 'QUEUE';
-    // Mengurai saldo simulasi menjadi bilangan bulat non-negatif agar tidak pernah terkirim null/NaN ke backend
-    const saldoNumerik = parseSaldoRupiah(saldo);
+    setScanStatusText('MENYIAPKAN QR PEMBAYARAN...');
+    const platKeluar = kendaraanTerdepan ? kendaraanTerdepan.platNomor : null;
+    if (!platKeluar) {
+      setErrorMsg('Tidak ada plat kendaraan aktif yang siap diproses keluar.');
+      setIsScanning(false);
+      return;
+    }
 
     try {
-      const response = await fetch('/api/gate/keluar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          platNomor: platKeluar,
-          jenisKendaraan: jenis,
-          saldoEwallet: saldoNumerik,
-          durasiMenit: Number(durasiSimulasi)
-        })
-      });
-
-      const data = await response.json().catch(() => ({}));
-      console.log('Response dari Backend (Exit):', data);
-
-      // Tangani transaksi gagal saldo kurang dan tampilkan layar /exit/failed lengkap dengan rincian saldo & tagihan
-      const tagihanAktual = data?.totalBiaya !== undefined ? Number(data.totalBiaya) : 0;
-      if (response.status === 402 || data?.status === 'SALDO_KURANG' || (tagihanAktual > 0 && saldoNumerik < tagihanAktual)) {
-        navigate('/exit/failed', {
+      const sesiQris = await inisiasiQrisKeOled(platKeluar, Number(durasiSimulasi));
+      setIsScanning(false);
+      if (sesiQris?.sessionId) {
+        navigate('/exit/payment', {
           state: {
-            data,
+            session: sesiQris,
             jenisKendaraan: jenis,
-            saldo: saldoNumerik,
             durasiSimulasi,
-          }
+            saldo,
+          },
         });
         return;
       }
-
-      if (!response.ok || (data?.status && data.status !== 'SUKSES')) {
-        setErrorMsg(data?.pesan || data?.pesanKeterangan || `Server error: ${response.status}`);
-        setIsScanning(false);
-        return;
-      }
-
-      navigate('/exit/success', { state: { data, jenisKendaraan: jenis } });
+      setErrorMsg(`Gagal menyiapkan QR pembayaran untuk plat ${platKeluar}. Pastikan backend terbaru aktif.`);
     } catch (error) {
-      console.error('Gagal terhubung ke server:', error);
+      console.error('Gagal menyiapkan QR keluar:', error);
       setErrorMsg('Gagal terhubung ke server SPCT.');
       setIsScanning(false);
     }
