@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPCT://PAYMENT-TERMINAL — Midtrans Sandbox QRIS &amp; OLED Monitor</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0d1421;
+      --surface-2: #111b2d;
+      --border: #1e2d45;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --sky: #38bdf8;
+      --mono: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace;
+      --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 18px;
+      line-height: 1.45;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header gaya window terminal */
+    .term-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+    .title-wrap h1 {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+    }
+    .title-wrap p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill .led { width: 7px; height: 7px; border-radius: 50%; background: #475569; }
+    .pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.1); }
+    .pill.ok .led { background: var(--emerald); }
+    .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); }
+    .pill.warn .led { background: var(--amber); }
+    .pill.err { color: #fda4af; border-color: rgba(244,63,94,0.35); background: rgba(244,63,94,0.1); }
+    .pill.err .led { background: var(--rose); }
+
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .api-bar label { color: var(--muted); }
+    .api-bar input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      width: 240px;
+    }
+
+    /* Grid utama 2 kolom: Kiri Payment & OLED, Kanan Console Log */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-head h2 {
+      font-family: var(--mono);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+    }
+
+    /* Area QR Midtrans + Preview OLED 128x64 */
+    .visual-row {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .visual-row { grid-template-columns: 1fr; }
+    }
+    .qr-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      border: 2px solid #cbd5e1;
+      gap: 6px;
+    }
+    .qr-box img, .qr-box canvas {
+      width: 192px;
+      height: 192px;
+      object-fit: contain;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .qr-tabs {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .qr-tab {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      cursor: pointer;
+    }
+    .qr-tab.active {
+      background: #065f46;
+      border-color: #065f46;
+      color: #ffffff;
+    }
+    .qr-url-caption {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: #0f172a;
+      word-break: break-all;
+      text-align: center;
+      text-decoration: none;
+    }
+    .qr-url-caption:hover { text-decoration: underline; }
+    .qr-box .placeholder {
+      color: #475569;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .oled-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .oled-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--sky);
+      display: flex;
+      justify-content: space-between;
+    }
+    .oled-bezel {
+      background: #020408;
+      border: 2px solid #26354d;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+    }
+    canvas#oledCanvas {
+      width: 256px;
+      height: 128px;
+      image-rendering: pixelated;
+      background: #000000;
+    }
+
+    /* Grid info transaksi */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kv {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .kv .k {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kv .v {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 3px;
+      word-break: break-all;
+    }
+    .kv.price {
+      grid-column: span 2;
+      border-color: rgba(16,185,129,0.35);
+      background: rgba(16,185,129,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kv.price .v {
+      font-size: 22px;
+      color: #34d399;
+    }
+
+    /* Tombol terminal */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, a.btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled), a.btn:hover { background: #192840; border-color: #35507a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: rgba(16,185,129,0.18);
+      border-color: rgba(16,185,129,0.5);
+      color: #6ee7b7;
+    }
+    .btn-primary:hover:not(:disabled) { background: rgba(16,185,129,0.28); }
+    .btn-sky {
+      background: rgba(56,189,248,0.14);
+      border-color: rgba(56,189,248,0.45);
+      color: #7dd3fc;
+    }
+    .btn-danger {
+      background: rgba(244,63,94,0.14);
+      border-color: rgba(244,63,94,0.45);
+      color: #fda4af;
+    }
+
+    /* Panel Trigger Uji Manual (saat standby tanpa kamera ALPR) */
+    .sim-box {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sim-box h3 {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .sim-controls select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      min-width: 180px;
+    }
+
+    /* Konsol stdout real-time */
+    .console-body {
+      background: #04070c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 410px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-ts { color: #64748b; margin-right: 6px; }
+    .tag-INFO { color: #94a3b8; }
+    .tag-MIDTRANS { color: #38bdf8; }
+    .tag-OLED { color: #c084fc; }
+    .tag-SETTLED { color: #34d399; font-weight: 700; }
+    .tag-WARN { color: #fbbf24; }
+    .tag-ERR { color: #fb7185; }
+
+    .banner {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+    .banner.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fcd34d; }
+    .banner.err { background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.4); color: #fda4af; }
+
+    .receipt-box {
+      background: var(--surface-2);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .receipt-box .r-title {
+      color: #34d399;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Header Terminal -->
+    <header class="term-header">
+      <div class="brand">
+        <div class="dots" aria-hidden="true">
+          <span class="dot r"></span>
+          <span class="dot y"></span>
+          <span class="dot g"></span>
+        </div>
+        <div class="title-wrap">
+          <h1>SPCT://PAYMENT-TERMINAL</h1>
+          <p>Terminal Mandiri Midtrans Sandbox QRIS Auto-Settlement &amp; Monitor OLED SSD1306</p>
+        </div>
+      </div>
+      <div class="status-strip">
+        <span id="pillBackend" class="pill"><span class="led"></span>BACKEND: WAIT</span>
+        <span id="pillMidtrans" class="pill"><span class="led"></span>MIDTRANS: WAIT</span>
+        <span id="pillMqtt" class="pill"><span class="led"></span>MQTT/OLED: WAIT</span>
+        <span id="pillMode" class="pill"><span class="led"></span>MODE: -</span>
+      </div>
+    </header>
+
+    <!-- Pengaturan Alamat Backend -->
+    <div class="api-bar">
+      <label for="backendUrlInput">$ BACKEND_API=</label>
+      <input id="backendUrlInput" type="text" value="http://localhost:8081" />
+      <button type="button" id="btnApplyApi">Terapkan URL</button>
+      <span style="color: var(--muted); margin-left: auto;">Polling: 1.0s (Backend auto-poll Midtrans tiap 2.0s)</span>
+    </div>
+
+    <!-- Banner Pesan Aksi -->
+    <div id="actionBanner" class="banner"></div>
+
+    <!-- Grid Utama 2 Kolom -->
+    <main class="main-grid">
+      <!-- Kolom Kiri: Sesi Pembayaran QRIS & Preview OLED -->
+      <section class="card">
+        <div class="card-head">
+          <h2>&gt;_ SESI PEMBAYARAN GERBANG KELUAR</h2>
+          <span id="pillSessionState" class="pill">STANDBY</span>
+        </div>
+
+        <!-- Visual QR Midtrans + Preview OLED 128x64 -->
+        <div class="visual-row">
+          <div class="qr-box" id="qrBox">
+            <div class="placeholder">MENUNGGU SCAN ANPR<br/>GERBANG KELUAR</div>
+          </div>
+
+          <div class="oled-panel">
+            <div class="oled-label">
+              <span>PREVIEW OLED SSD1306 (128×64)</span>
+              <span id="oledGateLabel">GATE 3/4</span>
+            </div>
+            <div class="oled-bezel">
+              <canvas id="oledCanvas" width="128" height="64"></canvas>
+            </div>
+            <span id="oledSubInfo" style="font-family: var(--mono); font-size: 11px; color: var(--muted);">
+              Standby: Sampai Jumpa / Hati-hati dijalan
+            </span>
+          </div>
+        </div>
+
+        <!-- Rincian Transaksi -->
+        <div class="kv-grid">
+          <div class="kv price">
+            <div>
+              <div class="k">TOTAL TAGIHAN QRIS</div>
+              <div id="valNominal" class="v">Rp 0</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="k">PROVIDER / STATUS</div>
+              <div id="valProvider" style="font-family: var(--mono); font-size: 12px; color: var(--sky); margin-top: 3px;">STANDBY</div>
+            </div>
+          </div>
+          <div class="kv">
+            <div class="k">PLAT NOMOR</div>
+            <div id="valPlat" class="v">-</div>
+          </div>
+          <div class="kv">
+            <div class="k">GERBANG &amp; SLOT</div>
+            <div id="valGateSlot" class="v">-</div>
+          </div>
+          <div class="kv">
+            <div class="k">DURASI PARKIR</div>
+            <div id="valDurasi" class="v">-</div>
+          </div>
+          <div class="kv">
+            <div class="k">ORDER ID / INVOICE</div>
+            <div id="valInvoice" class="v" style="font-size: 12px;">-</div>
+          </div>
+        </div>
+
+        <!-- Tombol Kontrol Midtrans Sandbox & OLED -->
+        <div class="btn-row">
+          <button type="button" id="btnCopyQr" class="btn-sky" disabled>Salin URL QR Simulator</button>
+          <a id="btnOpenSim" class="btn btn-primary" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noreferrer">Buka Midtrans Simulator ↗</a>
+          <button type="button" id="btnCheckNow" disabled>Cek Status Midtrans</button>
+          <button type="button" id="btnResendOled" disabled>Kirim Ulang OLED</button>
+          <button type="button" id="btnOverrideConfirm" class="btn-primary" disabled>Override Lunas &amp; Buka Palang</button>
+          <button type="button" id="btnCancelSession" class="btn-danger" disabled>Batalkan &amp; Reset OLED</button>
+        </div>
+
+        <!-- Panel Trigger Uji Cepat Langsung dari Terminal -->
+        <div class="sim-box">
+          <h3>&gt;_ UJI CEPAT TANPA KAMERA ALPR (MASUK &amp; KELUAR QRIS)</h3>
+          <div class="sim-controls">
+            <button type="button" id="btnSimEntry" class="btn-sky">+ Simulasi Masuk Mobil</button>
+            <select id="selectParked">
+              <option value="">-- Memuat kendaraan aktif... --</option>
+            </select>
+            <select id="selectDurasi">
+              <option value="60">Simulasi 1 Jam (Rp 5.000)</option>
+              <option value="600">Simulasi 10 Jam (Rp 9.000)</option>
+              <option value="800">Simulasi 14 Jam (Rp 10.000)</option>
+              <option value="0">Durasi Real-Time DB</option>
+            </select>
+            <button type="button" id="btnTriggerQris" class="btn-primary">Trigger QRIS Keluar</button>
+            <button type="button" id="btnRefreshParked">Muat Antrean</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Live Terminal Log & Struk Terakhir -->
+      <section class="card">
+        <div class="card-head">
+          <h2>&gt;_ LIVE PAYMENT CONSOLE LOG</h2>
+          <button type="button" id="btnClearLog" style="padding: 4px 9px; font-size: 11px;">Clear</button>
+        </div>
+
+        <div id="consoleLog" class="console-body" aria-live="polite"></div>
+
+        <div id="receiptBox" class="receipt-box" style="display: none;">
+          <div class="r-title">✓ TRANSAKSI LUNAS TERAKHIR</div>
+          <div id="receiptLine1"></div>
+          <div id="receiptLine2" style="color: var(--muted);"></div>
+          <div id="receiptLine3" style="color: #6ee7b7;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Menentukan alamat default backend: gunakan origin saat dibuka lewat Spring Boot (:8081), atau fallback http://localhost:8081
+    const defaultApi = (window.location.protocol.startsWith('http') && window.location.port === '8081')
+      ? window.location.origin
+      : (localStorage.getItem('spct_terminal_api') || 'http://localhost:8081');
+
+    let API_BASE = defaultApi.replace(/\/+$/, '');
+    const backendUrlInput = document.getElementById('backendUrlInput');
+    backendUrlInput.value = API_BASE;
+
+    // State pelacakan perubahan agar log terminal hanya mencetak event penting tanpa spam
+    let lastSessionId = null;
+    let lastConfirmedId = null;
+    let lastBackendOk = null;
+    let currentSession = null;
+    let currentState = null;
+    let activeQrTab = 'PHONE'; // 'PHONE' (Scan kamera HP nyata) atau 'MIDTRANS' (QR Simulator Midtrans)
+
+    const consoleEl = document.getElementById('consoleLog');
+    const bannerEl = document.getElementById('actionBanner');
+    let bannerTimer = null;
+
+    function nowClock() {
+      return new Date().toLocaleTimeString('id-ID', { hour12: false });
+    }
+
+    function appendLog(tag, message) {
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="log-ts">[${nowClock()}]</span><span class="tag-${tag}">[${tag}]</span> ${escapeHtml(message)}`;
+      consoleEl.appendChild(div);
+      while (consoleEl.children.length > 120) {
+        consoleEl.removeChild(consoleEl.firstChild);
+      }
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function showBanner(type, text) {
+      bannerEl.className = `banner show ${type}`;
+      bannerEl.textContent = text;
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => { bannerEl.className = 'banner'; }, 7000);
+    }
+
+    function formatRupiah(n) {
+      return 'Rp ' + Math.max(0, Number(n) || 0).toLocaleString('id-ID');
+    }
+
+    function formatDurasi(menit) {
+      const m = Math.max(0, Number(menit) || 0);
+      if (m < 60) return `${m} menit`;
+      const j = Math.floor(m / 60);
+      const s = m % 60;
+      return s > 0 ? `${j} jam ${s} mnt` : `${j} jam`;
+    }
+
+    // Menggambar preview pixel-perfect layar OLED SSD1306 128x64 sesuai logika spct_diorama_esp32.ino
+    function drawOledPreview(session, mqttConnected) {
+      const canvas = document.getElementById('oledCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, 128, 64);
+
+      if (session && session.active && session.qrSize > 0 && session.qrHex) {
+        const qrSize = Number(session.qrSize);
+        const scale = qrSize <= 29 ? 2 : 1;
+        const qrPx = qrSize * scale;
+        const quiet = (qrPx + 6 <= 64) ? 3 : ((qrPx + 4 <= 64) ? 2 : 1);
+        const boxSize = Math.min(64, qrPx + quiet * 2);
+        const boxX = 0;
+        const boxY = Math.max(0, Math.floor((64 - boxSize) / 2));
+
+        // Latar putih quiet zone
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(boxX, boxY, boxSize, boxSize);
+
+        // Modul hitam QR Code dari string hex bit-packed
+        ctx.fillStyle = '#000000';
+        const hex = String(session.qrHex);
+        for (let y = 0; y < qrSize; y++) {
+          for (let x = 0; x < qrSize; x++) {
+            const bitIdx = y * qrSize + x;
+            const byteIdx = bitIdx >> 3;
+            const hexPos = byteIdx << 1;
+            if (hexPos + 1 >= hex.length) continue;
+            const byteVal = parseInt(hex.slice(hexPos, hexPos + 2), 16);
+            const bitPos = 7 - (bitIdx & 7);
+            if ((byteVal >> bitPos) & 1) {
+              ctx.fillRect(boxX + quiet + x * scale, boxY + quiet + y * scale, scale, scale);
+            }
+          }
+        }
+
+        // Info sisi kanan layar OLED
+        const infoX = boxX + boxSize + 4;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '8px monospace';
+        ctx.fillText('QRIS', infoX, 9);
+        ctx.fillText(mqttConnected ? 'M' : 'X', 120, 9);
+        ctx.fillRect(infoX, 11, 128 - infoX, 1);
+        ctx.fillText(String(session.platNomor || '-').slice(0, 10), infoX, 24);
+        ctx.fillText('Rp' + Number(session.nominalTagihan || 0).toLocaleString('id-ID'), infoX, 40);
+        ctx.fillText('SCAN QRIS', infoX, 55);
+      } else {
+        // Tampilan standby awal OLED gerbang keluar
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '8px monospace';
+        ctx.fillText('KELUAR MOBIL/MOTOR', 2, 9);
+        ctx.fillText(mqttConnected ? 'M' : 'X', 120, 9);
+        ctx.fillRect(0, 11, 128, 1);
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('Sampai Jumpa', 4, 30);
+        ctx.font = '8px monospace';
+        ctx.fillText('Hati-hati dijalan', 4, 45);
+        ctx.fillText('SPCT IoT', 4, 58);
+      }
+    }
+
+    function setPill(id, cls, text) {
+      const el = document.getElementById(id);
+      el.className = `pill ${cls}`;
+      el.innerHTML = `<span class="led"></span>${text}`;
+    }
+
+    // Menggambar QR Code siap pindai kamera HP (tajam berlatar putih, 100% identik dengan bitmap OLED)
+    function drawScannableQrToCanvas(canvas, qrSize, qrHex) {
+      const quiet = 3;
+      const totalModules = qrSize + quiet * 2;
+      const cell = Math.max(4, Math.floor(192 / totalModules));
+      const dim = totalModules * cell;
+      canvas.width = dim;
+      canvas.height = dim;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = '#000000';
+      const hex = String(qrHex || '');
+      for (let y = 0; y < qrSize; y++) {
+        for (let x = 0; x < qrSize; x++) {
+          const bitIdx = y * qrSize + x;
+          const byteIdx = bitIdx >> 3;
+          const hexPos = byteIdx << 1;
+          if (hexPos + 1 >= hex.length) continue;
+          const byteVal = parseInt(hex.slice(hexPos, hexPos + 2), 16);
+          const bitPos = 7 - (bitIdx & 7);
+          if ((byteVal >> bitPos) & 1) {
+            ctx.fillRect((quiet + x) * cell, (quiet + y) * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function renderQrBox(ses) {
+      const qrBox = document.getElementById('qrBox');
+      if (!ses || !ses.active) {
+        qrBox.dataset.renderKey = '';
+        qrBox.innerHTML = `<div class="placeholder">MENUNGGU SCAN ANPR<br/>GERBANG KELUAR</div>`;
+        return;
+      }
+
+      const qrImgUrl = ses.midtransQrImageUrl || '';
+      const scanUrl = ses.scanUrl || '';
+      const hasHex = ses.qrSize > 0 && ses.qrHex;
+      const effectiveTab = (activeQrTab === 'MIDTRANS' && qrImgUrl) ? 'MIDTRANS' : 'PHONE';
+      const renderKey = `${ses.sessionId}|${effectiveTab}|${qrImgUrl}|${ses.qrHex || ''}`;
+      if (qrBox.dataset.renderKey === renderKey) return;
+      qrBox.dataset.renderKey = renderKey;
+
+      const tabsHtml = qrImgUrl
+        ? `<div class="qr-tabs">
+             <button type="button" class="qr-tab ${effectiveTab === 'PHONE' ? 'active' : ''}" id="tabQrPhone">Scan HP</button>
+             <button type="button" class="qr-tab ${effectiveTab === 'MIDTRANS' ? 'active' : ''}" id="tabQrMidtrans">Midtrans</button>
+           </div>`
+        : '';
+
+      if (effectiveTab === 'MIDTRANS' && qrImgUrl) {
+        qrBox.innerHTML = `${tabsHtml}<img src="${escapeHtml(qrImgUrl)}" alt="Midtrans QRIS" /><span class="qr-url-caption">QR Midtrans Sandbox Simulator</span>`;
+      } else if (hasHex) {
+        qrBox.innerHTML = `${tabsHtml}<canvas id="scanQrCanvas"></canvas>${scanUrl ? `<a class="qr-url-caption" href="${escapeHtml(scanUrl)}" target="_blank" rel="noreferrer">${escapeHtml(scanUrl)}</a>` : ''}`;
+        drawScannableQrToCanvas(document.getElementById('scanQrCanvas'), Number(ses.qrSize), ses.qrHex);
+      } else {
+        qrBox.innerHTML = `<div class="placeholder">QR belum tersedia</div>`;
+      }
+
+      const tPhone = document.getElementById('tabQrPhone');
+      const tMid = document.getElementById('tabQrMidtrans');
+      if (tPhone) tPhone.onclick = () => { activeQrTab = 'PHONE'; renderQrBox(currentSession); };
+      if (tMid) tMid.onclick = () => { activeQrTab = 'MIDTRANS'; renderQrBox(currentSession); };
+    }
+
+    function renderUI(data) {
+      currentState = data;
+      const ses = data?.session?.active ? data.session : null;
+      currentSession = ses;
+
+      setPill('pillBackend', 'ok', 'BACKEND: ONLINE');
+      setPill(
+        'pillMidtrans',
+        data.midtransConfigured ? 'ok' : 'warn',
+        data.midtransConfigured ? 'MIDTRANS: SANDBOX AUTO' : 'MIDTRANS: KEY BELUM DIISI'
+      );
+      setPill(
+        'pillMqtt',
+        data.mqttConnected ? 'ok' : 'warn',
+        data.mqttConnected ? 'MQTT/OLED: CONNECTED' : 'MQTT/OLED: OFFLINE'
+      );
+      setPill('pillMode', 'ok', `MODE: ${data.mode || 'FULL_APP'}`);
+
+      drawOledPreview(ses, Boolean(data.mqttConnected));
+      renderQrBox(ses);
+
+      const isMidtrans = ses?.paymentProvider === 'MIDTRANS_SANDBOX';
+      const qrImgUrl = ses?.midtransQrImageUrl || '';
+
+      document.getElementById('btnCopyQr').disabled = !qrImgUrl;
+      document.getElementById('btnCheckNow').disabled = !isMidtrans;
+      document.getElementById('btnResendOled').disabled = !ses;
+      document.getElementById('btnOverrideConfirm').disabled = !ses;
+      document.getElementById('btnCancelSession').disabled = !ses;
+
+      if (ses) {
+        setPill('pillSessionState', 'warn', isMidtrans ? 'SCAN HP / MIDTRANS' : 'SIAP SCAN HP');
+        document.getElementById('oledGateLabel').textContent = `GATE ${ses.gate || 3} (${ses.idKamera || 'EXIT'})`;
+        document.getElementById('oledSubInfo').textContent = `Scan HP: ${ses.scanUrl || '-'} (QR ${ses.qrSize}x${ses.qrSize})`;
+        document.getElementById('valNominal').textContent = formatRupiah(ses.nominalTagihan);
+        document.getElementById('valProvider').textContent = isMidtrans
+          ? `MIDTRANS_SANDBOX (${String(ses.midtransTransactionStatus || 'pending').toUpperCase()})`
+          : (ses.paymentProvider || 'LOCAL_QRIS');
+        document.getElementById('valPlat').textContent = ses.platNomor || '-';
+        document.getElementById('valGateSlot').textContent = `Gate ${ses.gate || 3} (${ses.jenisKendaraan || '-'}) · Slot ${ses.idSlot || '-'}`;
+        document.getElementById('valDurasi').textContent = formatDurasi(ses.durasiMenit);
+        document.getElementById('valInvoice').textContent = ses.midtransOrderId || ses.qrisInvoiceId || '-';
+
+        if (ses.sessionId && ses.sessionId !== lastSessionId) {
+          lastSessionId = ses.sessionId;
+          appendLog('OLED', `Sesi keluar baru: ${ses.platNomor} (Gate ${ses.gate}, Slot ${ses.idSlot}, Tagihan ${formatRupiah(ses.nominalTagihan)})`);
+          if (ses.scanUrl) {
+            appendLog('OLED', `QR Scan Kamera HP siap: ${ses.scanUrl} (${ses.qrSize}x${ses.qrSize} modul, skala 2x2 di OLED)`);
+          }
+          if (isMidtrans) {
+            appendLog('MIDTRANS', `Order ${ses.midtransOrderId} dibuat (status=pending). Auto-polling settlement tiap 2 detik aktif.`);
+          } else if (ses.midtransError) {
+            appendLog('WARN', `Midtrans fallback ke lokal: ${ses.midtransError}`);
+          }
+        }
+      } else {
+        setPill('pillSessionState', '', 'STANDBY');
+        document.getElementById('oledGateLabel').textContent = 'GATE 3/4';
+        document.getElementById('oledSubInfo').textContent = `LAN IP terdeteksi: ${data.detectedLanIp || '127.0.0.1'}:8081`;
+        document.getElementById('valNominal').textContent = 'Rp 0';
+        document.getElementById('valProvider').textContent = 'STANDBY';
+        document.getElementById('valPlat').textContent = '-';
+        document.getElementById('valGateSlot').textContent = '-';
+        document.getElementById('valDurasi').textContent = '-';
+        document.getElementById('valInvoice').textContent = '-';
+        lastSessionId = null;
+      }
+
+      // Render struk transaksi lunas terakhir & catat log SETTLED otomatis
+      const conf = data?.lastConfirmedExit;
+      const receiptBox = document.getElementById('receiptBox');
+      if (conf && conf.sessionId) {
+        receiptBox.style.display = 'flex';
+        document.getElementById('receiptLine1').textContent =
+          `${conf.platNomor} (${conf.jenisKendaraan || '-'}) · ${formatRupiah(conf.totalBiaya)} · Metode: ${conf.metodePembayaran || 'QRIS'}`;
+        document.getElementById('receiptLine2').textContent =
+          `Slot dibebaskan: ${conf.idSlotDibebaskan || '-'} · Konfirmator: ${conf.confirmedBy || '-'}`;
+        document.getElementById('receiptLine3').textContent =
+          `Palang Gate ${conf.gate || 3} terbuka -> OLED otomatis kembali ke tampilan awal saat palang tertutup.`;
+
+        if (conf.sessionId !== lastConfirmedId) {
+          lastConfirmedId = conf.sessionId;
+          appendLog(
+            'SETTLED',
+            `LUNAS! ${conf.platNomor} (${formatRupiah(conf.totalBiaya)}) via ${conf.confirmedBy}. Palang Gate ${conf.gate} TERBUKA -> OLED auto-reset saat palang tutup.`
+          );
+          showBanner('ok', conf.pesan || `Pembayaran ${conf.platNomor} LUNAS — Palang terbuka otomatis!`);
+          fetchParkedVehicles();
+        }
+      }
+    }
+
+    async function pollGateway() {
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/qris/active`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (lastBackendOk !== true) {
+          lastBackendOk = true;
+          appendLog('INFO', `Terhubung ke Backend SPCT (${API_BASE}). MidtransConfigured=${data.midtransConfigured}, MQTT=${data.mqttConnected}.`);
+        }
+        renderUI(data);
+      } catch (err) {
+        if (lastBackendOk !== false) {
+          lastBackendOk = false;
+          appendLog('ERR', `Backend tidak terjangkau di ${API_BASE}: ${err.message}`);
+        }
+        setPill('pillBackend', 'err', 'BACKEND: OFFLINE');
+      }
+    }
+
+    async function fetchParkedVehicles() {
+      const sel = document.getElementById('selectParked');
+      try {
+        const res = await fetch(`${API_BASE}/api/gate/antrean-keluar`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const list = await res.json();
+        if (!Array.isArray(list) || list.length === 0) {
+          sel.innerHTML = '<option value="">(Tidak ada kendaraan parkir aktif)</option>';
+          return;
+        }
+        sel.innerHTML = list.map((v) => {
+          const val = `${v.platNomor}||${v.jenisKendaraan || 'MOBIL'}`;
+          return `<option value="${escapeHtml(val)}">${escapeHtml(v.platNomor)} (${escapeHtml(v.jenisKendaraan || 'MOBIL')} · Slot ${escapeHtml(v.idSlot || '-')})</option>`;
+        }).join('');
+      } catch {
+        sel.innerHTML = '<option value="">(Gagal memuat daftar kendaraan)</option>';
+      }
+    }
+
+    // Event Listeners tombol kontrol terminal
+    document.getElementById('btnApplyApi').addEventListener('click', () => {
+      API_BASE = backendUrlInput.value.trim().replace(/\/+$/, '') || 'http://localhost:8081';
+      localStorage.setItem('spct_terminal_api', API_BASE);
+      lastBackendOk = null;
+      appendLog('INFO', `Alamat backend diubah ke ${API_BASE}`);
+      pollGateway();
+      fetchParkedVehicles();
+    });
+
+    document.getElementById('btnCopyQr').addEventListener('click', async () => {
+      const url = currentSession?.midtransQrImageUrl || '';
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        appendLog('MIDTRANS', 'URL gambar QR Midtrans disalin ke clipboard (tempel di Midtrans Simulator -> QRIS).');
+        showBanner('ok', 'URL QR Midtrans disalin! Klik "Buka Midtrans Simulator" lalu tempel di kolom QR Code Image URL.');
+      } catch {
+        showBanner('warn', `Salin manual URL QR: ${url}`);
+      }
+    });
+
+    document.getElementById('btnCheckNow').addEventListener('click', async () => {
+      appendLog('MIDTRANS', 'Memeriksa status transaksi ke Midtrans Sandbox sekarang...');
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/midtrans/check-now`, { method: 'POST' });
+        const data = await res.json();
+        appendLog(data.status === 'SUKSES' ? 'SETTLED' : 'MIDTRANS', data.pesan || JSON.stringify(data));
+        showBanner(data.status === 'SUKSES' ? 'ok' : 'warn', data.pesan || 'Status diperiksa.');
+        pollGateway();
+      } catch (e) {
+        appendLog('ERR', `Gagal cek status Midtrans: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnResendOled').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/qris/resend-oled`, { method: 'POST' });
+        const data = await res.json();
+        appendLog('OLED', data.pesan || 'Perintah kirim ulang OLED dikirim.');
+        showBanner('ok', data.pesan || 'QR dikirim ulang ke OLED.');
+      } catch (e) {
+        appendLog('ERR', `Gagal kirim ulang OLED: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnOverrideConfirm').addEventListener('click', async () => {
+      if (!currentSession) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/qris/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: currentSession.sessionId,
+            namaPetugas: 'Terminal Payment Override'
+          })
+        });
+        const data = await res.json();
+        appendLog(data.status === 'SUKSES' ? 'SETTLED' : 'ERR', data.pesan || 'Override selesai.');
+        showBanner(data.status === 'SUKSES' ? 'ok' : 'err', data.pesan || 'Gagal override.');
+        pollGateway();
+      } catch (e) {
+        appendLog('ERR', `Gagal override lunas: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnCancelSession').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/qris/cancel`, { method: 'POST' });
+        const data = await res.json();
+        appendLog('WARN', data.pesan || 'Sesi QRIS dibatalkan & OLED di-reset.');
+        showBanner('warn', data.pesan || 'Sesi dibatalkan.');
+        pollGateway();
+      } catch (e) {
+        appendLog('ERR', `Gagal membatalkan sesi: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnTriggerQris').addEventListener('click', async () => {
+      const raw = document.getElementById('selectParked').value;
+      if (!raw) {
+        showBanner('warn', 'Belum ada kendaraan parkir aktif. Masuk dulu 1 kendaraan dari Kiosk Masuk / API.');
+        return;
+      }
+      const [platNomor, jenisKendaraan] = raw.split('||');
+      const durasiMenit = Number(document.getElementById('selectDurasi').value) || null;
+      appendLog('INFO', `Memicu QRIS keluar untuk ${platNomor} (${jenisKendaraan}, durasi=${durasiMenit || 'realtime'} mnt)...`);
+      try {
+        const res = await fetch(`${API_BASE}/api/iot/payment-gateway/qris/init`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platNomor, jenisKendaraan, durasiMenit })
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'SUKSES') {
+          appendLog('ERR', data.pesan || 'Gagal inisiasi QRIS.');
+          showBanner('err', data.pesan || 'Gagal inisiasi QRIS.');
+        } else {
+          showBanner('ok', data.pesan || 'QRIS berhasil dibuat & dikirim ke OLED.');
+        }
+        pollGateway();
+      } catch (e) {
+        appendLog('ERR', `Gagal memanggil /qris/init: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnSimEntry').addEventListener('click', async () => {
+      const randNum = Math.floor(1000 + Math.random() * 8999);
+      const plat = `AB ${randNum} QR`;
+      appendLog('INFO', `Simulasi mobil masuk: ${plat}...`);
+      try {
+        const res = await fetch(`${API_BASE}/api/gate/masuk`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platNomor: plat, jenisKendaraan: 'MOBIL' })
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'SUKSES') {
+          appendLog('INFO', `Mobil ${data.platNomor} masuk ke slot ${data.slotDialokasikan}.`);
+          showBanner('ok', `Mobil ${data.platNomor} masuk (Slot ${data.slotDialokasikan}). Sekarang klik "Trigger QRIS Keluar"!`);
+          await fetchParkedVehicles();
+        } else {
+          appendLog('ERR', data.pesanKeterangan || 'Gagal simulasi masuk.');
+          showBanner('err', data.pesanKeterangan || 'Gagal simulasi masuk.');
+        }
+      } catch (e) {
+        appendLog('ERR', `Gagal simulasi masuk: ${e.message}`);
+      }
+    });
+
+    document.getElementById('btnRefreshParked').addEventListener('click', fetchParkedVehicles);
+    document.getElementById('btnClearLog').addEventListener('click', () => { consoleEl.innerHTML = ''; });
+
+    // Inisialisasi awal
+    appendLog('INFO', 'SPCT://PAYMENT-TERMINAL siap. Menunggu koneksi ke Backend Spring Boot...');
+    drawOledPreview(null, false);
+    pollGateway();
+    fetchParkedVehicles();
+    setInterval(pollGateway, 1000);
+    setInterval(fetchParkedVehicles, 5000);
+  </script>
+</body>
+</html>
