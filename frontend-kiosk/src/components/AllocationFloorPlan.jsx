@@ -1,5 +1,5 @@
 // Komponen visualisasi denah alokasi slot parkir 2D presisi tinggi (berbasis skema arsitektural SketchUp)
-// Menampilkan pembatas dinding keliling, portal gerbang masuk di kanan, koridor jalan + marka kuning,
+// Menampilkan pembatas dinding keliling, portal gerbang masuk di kiri (terdekat dari slot 01), koridor jalan + marka kuning,
 // pasangan bay parkir dengan tiang beton & pembatas ban ganda (wheel-stop), sensor HC-SR04,
 // status keterisian seluruh slot secara real-time, serta lintasan rute modern dengan panah berjalan menuju slot tujuan.
 import { useId, useLayoutEffect, useRef, useState } from 'react';
@@ -392,6 +392,7 @@ export default function AllocationFloorPlan({
     laneY: 0,
     targetX: 0,
     endY: 0,
+    pathLen: 0,
     isTopRow: true,
     turnDir: -1,
   });
@@ -406,7 +407,7 @@ export default function AllocationFloorPlan({
 
   const isTargetOnTopRow = topSlots.some((s) => s.idSlot === targetSlot);
 
-  // Ukur posisi DOM presisi Gerbang Kanan -> Koridor -> Petak Slot Tujuan untuk membuat kurva rute & animasi panah
+  // Ukur posisi DOM presisi Gerbang Kiri -> Koridor -> Petak Slot Tujuan agar slot terdekat (01/09) paling dekat pintu masuk
   useLayoutEffect(() => {
     const computeRouteGeometry = () => {
       const container = canvasInnerRef.current;
@@ -423,7 +424,8 @@ export default function AllocationFloorPlan({
 
       if (cRect.width <= 0 || cRect.height <= 0) return;
 
-      const startX = gRect.left + 2 - cRect.left;
+      // Titik awal lintasan berada pada sisi kanan portal gerbang masuk yang terletak di sebelah kiri denah
+      const startX = gRect.right - 2 - cRect.left;
       const laneY = lRect.top + lRect.height * 0.5 - cRect.top;
       const targetX = tRect.left + tRect.width * 0.5 - cRect.left;
       const endY = isTargetOnTopRow
@@ -431,13 +433,14 @@ export default function AllocationFloorPlan({
         : (tRect.top + tRect.height * 0.38 - cRect.top);
       const turnDir = isTargetOnTopRow ? -1 : 1;
 
-      const dx = Math.max(0, startX - targetX);
+      // Jarak horizontal melaju dari kiri (gerbang masuk) ke kanan menuju kolom slot tujuan
+      const dx = Math.max(0, targetX - startX);
       const dy = Math.abs(endY - laneY);
       const radius = Math.min(20, dx * 0.45, dy * 0.45);
 
       let pathD = '';
       if (dx > 6 && radius > 3) {
-        const cornerApproachX = targetX + radius;
+        const cornerApproachX = targetX - radius;
         const cornerExitY = laneY + turnDir * radius;
         pathD = `M ${startX.toFixed(1)} ${laneY.toFixed(1)} L ${cornerApproachX.toFixed(1)} ${laneY.toFixed(1)} Q ${targetX.toFixed(1)} ${laneY.toFixed(1)} ${targetX.toFixed(1)} ${cornerExitY.toFixed(1)} L ${targetX.toFixed(1)} ${endY.toFixed(1)}`;
       } else {
@@ -452,6 +455,7 @@ export default function AllocationFloorPlan({
         laneY,
         targetX,
         endY,
+        pathLen: dx + dy,
         isTopRow: isTargetOnTopRow,
         turnDir,
       });
@@ -474,8 +478,15 @@ export default function AllocationFloorPlan({
   const zoneLabel = String(jenisKendaraan).toUpperCase() === 'MOTOR' ? 'Zona Motor' : 'Zona Mobil';
   const targetDisplayCode = formatSlotCode(targetSlot);
 
-  // Staggered phase untuk 5 panah chevron berjalan agar aliran arah gerak terlihat mulus berkesinambungan
-  const chevronOffsets = ['0s', '-0.48s', '-0.96s', '-1.44s', '-1.92s'];
+  // Sesuaikan jumlah dan durasi panah chevron berjalan dengan panjang lintasan agar slot dekat (B1-01) tidak menumpuk
+  const totalPathLen = routeGeo.pathLen || 240;
+  const chevronDurNum = Number(Math.max(1.15, Math.min(2.5, totalPathLen / 260)).toFixed(2));
+  const chevronDurStr = `${chevronDurNum}s`;
+  const chevronCount = totalPathLen < 180 ? 2 : totalPathLen < 340 ? 3 : totalPathLen < 520 ? 4 : 5;
+  const chevronOffsets = Array.from(
+    { length: chevronCount },
+    (_, i) => `${(-(i * (chevronDurNum / chevronCount))).toFixed(2)}s`
+  );
 
   return (
     <div className="w-full rounded-2xl border border-white/[0.09] bg-[#0c1016] shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden">
@@ -534,8 +545,22 @@ export default function AllocationFloorPlan({
       {/* Kanvas Denah 2D dengan Dukungan Scroll Horizontal di Layar Sangat Kecil */}
       <div className="overflow-x-auto p-3 sm:p-4">
         <div ref={canvasInnerRef} className="min-w-[660px] relative flex items-stretch">
-          {/* Bingkai Dinding Keliling Beton Area Parkir (Terbuka di sisi kanan menuju Ramp Gerbang) */}
-          <div className="flex-1 rounded-l-lg border-y-[5px] border-l-[5px] border-r-[3px] border-[#252e3a] bg-[#10151c] relative">
+          {/* Portal Ramp / Gerbang Masuk di Sisi Kiri agar Slot 01/09 Menjadi Slot Terdekat dari Pintu Masuk */}
+          <div className="w-8 sm:w-9 shrink-0 flex flex-col justify-center relative z-10">
+            <div
+              ref={gateRef}
+              className="h-16 sm:h-20 rounded-l-md border-y-[4px] border-l-[4px] bg-[#1a222d] border-sky-400/55 text-sky-300 flex flex-col items-center justify-center gap-1 relative"
+              title="Gerbang Masuk Basement"
+            >
+              <span aria-hidden="true" className="w-1 h-8 rounded-full bg-sky-400" />
+              <span className="font-mono text-[8px] font-bold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 leading-none">
+                GATE
+              </span>
+            </div>
+          </div>
+
+          {/* Bingkai Dinding Keliling Beton Area Parkir (Terbuka di sisi kiri menuju Ramp Gerbang Masuk) */}
+          <div className="flex-1 rounded-r-lg border-y-[5px] border-r-[5px] border-l-[3px] border-[#252e3a] bg-[#10151c] relative">
             {/* Tekstur grid halus arsitektural */}
             <div
               aria-hidden="true"
@@ -570,7 +595,7 @@ export default function AllocationFloorPlan({
                 ))}
               </div>
 
-              {/* KORIDOR JALAN TENGAH: Garis Marka Kuning + Jalur Manuver */}
+              {/* KORIDOR JALAN TENGAH: Garis Marka Kuning + Panah Mengarah ke Kanan dari Gerbang Kiri */}
               <div
                 ref={laneRef}
                 aria-label="Koridor Utama Kendaraan"
@@ -582,12 +607,12 @@ export default function AllocationFloorPlan({
                   className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 border-t border-dashed border-slate-600/55"
                 />
 
-                {/* Marka panah lalu lintas aspal redup agar tidak menyaingi jalur navigasi utama */}
+                {/* Marka panah lalu lintas aspal mengarah ke kanan dari pintu masuk kiri */}
                 {[0, 1, 2, 3].map((arrowIdx) => (
                   <div key={arrowIdx} className="relative z-10 flex items-center justify-center opacity-35" aria-hidden="true">
                     <svg viewBox="0 0 36 16" className="w-8 h-3.5 sm:w-9 sm:h-4">
                       <path
-                        d="M34 8 L10 8 M10 8 L16 3 M10 8 L16 13"
+                        d="M2 8 L26 8 M26 8 L20 3 M26 8 L20 13"
                         fill="none"
                         stroke="#facc15"
                         strokeWidth="2.2"
@@ -624,20 +649,6 @@ export default function AllocationFloorPlan({
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          {/* Portal Ramp / Gerbang Masuk di Sisi Kanan Sesuai Arsitektur SketchUp */}
-          <div className="w-8 sm:w-9 shrink-0 flex flex-col justify-center relative z-10">
-            <div
-              ref={gateRef}
-              className="h-16 sm:h-20 rounded-r-md border-y-[4px] border-r-[4px] bg-[#1a222d] border-sky-400/55 text-sky-300 flex flex-col items-center justify-center gap-1 relative"
-              title="Gerbang Masuk Basement"
-            >
-              <span aria-hidden="true" className="w-1 h-8 rounded-full bg-sky-400" />
-              <span className="font-mono text-[8px] font-bold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 leading-none">
-                GATE
-              </span>
             </div>
           </div>
 
@@ -704,12 +715,12 @@ export default function AllocationFloorPlan({
                     className="ksp-flowing-dashes"
                   />
 
-                  {/* 5 Panah Chevron Modern Berjalan Mengikuti Kurva Lintasan */}
+                  {/* Panah Chevron Modern Berjalan Mengikuti Kurva Lintasan (Kiri -> Kanan -> Slot Tujuan) */}
                   {chevronOffsets.map((beginOffset, idx) => (
                     <g key={idx}>
                       <animateMotion
                         path={routeGeo.pathD}
-                        dur="2.4s"
+                        dur={chevronDurStr}
                         begin={beginOffset}
                         repeatCount="indefinite"
                         rotate="auto"
@@ -719,7 +730,7 @@ export default function AllocationFloorPlan({
                         attributeName="opacity"
                         values="0;1;1;0.9;0"
                         keyTimes="0;0.08;0.78;0.92;1"
-                        dur="2.4s"
+                        dur={chevronDurStr}
                         begin={beginOffset}
                         repeatCount="indefinite"
                       />
