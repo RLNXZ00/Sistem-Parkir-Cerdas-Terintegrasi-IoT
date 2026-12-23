@@ -337,7 +337,7 @@ export default function NavigationPage() {
                   <NavigationRouteIcon className="w-4 h-4 text-emerald-400" />
                 </div>
                 <span className="text-sm font-medium text-white tracking-wide">
-                  Masuk dari gerbang kanan dan ikuti panah hijau menuju{' '}
+                  Masuk dari gerbang kiri dan ikuti panah hijau menuju{' '}
                   <span className="font-mono font-semibold text-emerald-300">{formatSlotDisplay(targetSlot)}</span>{' '}
                   <span className="text-xs font-mono text-slate-400">
                     (Lantai {targetLantai} · {bayRowHint})
