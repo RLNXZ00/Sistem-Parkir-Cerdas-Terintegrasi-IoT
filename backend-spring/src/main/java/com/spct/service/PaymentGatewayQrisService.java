@@ -11,15 +11,24 @@ import com.google.zxing.qrcode.encoder.QRCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-// Import utilitas Java untuk nominal desimal, waktu, koleksi map, dan ID unik
+// Import utilitas Java untuk nominal desimal, jaringan LAN, waktu, koleksi map, dan ID unik
 import java.math.BigDecimal;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.Enumeration;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Kelas layanan publik PaymentGatewayQrisService untuk membangkitkan payload QRIS dan bitmap QR Code bagi OLED ESP32 serta Web Dashboard
@@ -44,6 +53,14 @@ public class PaymentGatewayQrisService
     // Nomor Merchant PAN (Primary Account Number) QRIS dari application.properties
     @Value("${spct.payment.qris.merchant-pan:936005030000089824}")
     private String merchantPan;
+
+    // Port server Spring Boot untuk menyusun URL QR pendek yang bisa dipindai langsung dari HP
+    @Value("${server.port:8081}")
+    private int serverPort;
+
+    // Host/IP publik LAN opsional; bila kosong otomatis mendeteksi IP Wi-Fi fisik laptop
+    @Value("${spct.payment.qris.public-host:}")
+    private String configuredPublicHost;
 
     // =====================================================================
     // Method Utama: Bangkitkan Paket Data QRIS Dinamis & Bitmap OLED
@@ -70,16 +87,20 @@ public class PaymentGatewayQrisService
         // 1. Bangun payload EMVCo QRIS dinamis lengkap beserta checksum CRC-16/CCITT-FALSE (standar Bank Indonesia)
         String qrisPayloadEmvco = bangunPayloadEmvcoQris(invoiceId, nominalRupiah);
 
-        // 2. Bangun payload QRIS ringkas (< 42 karakter) agar selalu muat di QR Versi 2 (25x25) / Versi 3 (29x29) untuk OLED 128x64
-        String platRingkas = platBersih.replace(" ", "");
-        String qrisCompactPayload = "QRIS-SPCT|" + platRingkas + "|RP" + nominalRupiah + "|" + kodeUnik;
+        // 2. Bangun URL pendek berbasis IP Wi-Fi LAN (misal http://192.168.100.17:8081/p/A7K9M2, ~35 karakter)
+        //    agar QR Code di OLED SSD1306 (29x29 skala 2x2 px) dapat BENAR-BENAR DIPINDAI kamera HP!
+        String hostLan = deteksiHostLanUtama();
+        String scanUrl = "http://" + hostLan + ":" + serverPort + "/p/" + kodeUnik;
 
-        // 3. Encode payload ringkas menjadi matriks QR Code nyata (ISO/IEC 18004) menggunakan Google ZXing
-        QrBitmapResult bitmapOled = encodeMatriksQrKeHex(qrisCompactPayload);
+        // 3. Encode scanUrl menjadi matriks QR Code nyata (ISO/IEC 18004) menggunakan Google ZXing
+        QrBitmapResult bitmapOled = encodeMatriksQrKeHex(scanUrl);
 
-        // 4. Susun map hasil lengkap yang dikonsumsi oleh OLED ESP32, Dashboard Petugas Web, dan Terminal Kiosk
+        // 4. Susun map hasil lengkap yang dikonsumsi oleh OLED ESP32, Terminal Payment, dan Halaman Bayar HP
         Map<String, Object> paket = new LinkedHashMap<>();
         paket.put("qrisInvoiceId", invoiceId); // Nomor invoice unik transaksi QRIS
+        paket.put("shortCode", kodeUnik); // Kode pendek 6 karakter untuk URL /p/{code}
+        paket.put("scanUrl", scanUrl); // URL pendek siap pindai kamera HP (OLED & Terminal)
+        paket.put("detectedLanIp", hostLan); // Alamat IP Wi-Fi LAN laptop yang terdeteksi
         paket.put("merchantName", merchantName); // Nama merchant pengelola parkir
         paket.put("merchantCity", merchantCity); // Kota lokasi merchant parkir
         paket.put("merchantNmid", merchantNmid); // Nomor identitas NMID merchant
@@ -87,12 +108,95 @@ public class PaymentGatewayQrisService
         paket.put("jenisKendaraan", jenisKendaraan != null ? jenisKendaraan : "MOBIL"); // Kategori kendaraan
         paket.put("idSlot", slotBersih); // Kode slot parkir kendaraan
         paket.put("nominalTagihan", BigDecimal.valueOf(nominalRupiah)); // Nominal tagihan resmi dalam Rupiah
-        paket.put("qrisPayload", qrisPayloadEmvco); // String EMVCo QRIS penuh untuk arsip & tampilan web/kiosk
-        paket.put("qrisCompactPayload", qrisCompactPayload); // String QRIS ringkas yang dikodekan ke layar OLED fisik
-        paket.put("qrSize", bitmapOled.size()); // Dimensi sisi matriks QR Code (misal 25 atau 29 modul)
+        paket.put("qrisPayload", qrisPayloadEmvco); // String EMVCo QRIS penuh untuk arsip
+        paket.put("qrisCompactPayload", scanUrl); // URL pendek yang dikodekan langsung ke layar OLED fisik
+        paket.put("qrSize", bitmapOled.size()); // Dimensi sisi matriks QR Code (29x29 modul -> 58x58 px pada OLED)
         paket.put("qrHex", bitmapOled.hexBits()); // Data bit-packed heksadesimal matriks QR Code siap kirim via MQTT
         paket.put("generatedAt", LocalDateTime.now().toString()); // Stempel waktu pembuatan QRIS
         return paket;
+    }
+
+    // =====================================================================
+    // Deteksi Otomatis Alamat IPv4 Wi-Fi LAN Fisik (Anti WSL / VirtualBox / VPN)
+    // =====================================================================
+
+    // Record internal kandidat IPv4 beserta skor prioritas adapter fisik
+    private record IpCandidate(String ip, int priority) {}
+
+    // Method deteksiHostLanUtama untuk memilih host LAN terbaik (override properti atau IP Wi-Fi aktif)
+    public String deteksiHostLanUtama()
+    {
+        if (configuredPublicHost != null && !configuredPublicHost.isBlank())
+        {
+            return configuredPublicHost.trim();
+        }
+        List<String> candidates = deteksiDaftarIpLan();
+        return candidates.isEmpty() ? "127.0.0.1" : candidates.get(0);
+    }
+
+    // Method deteksiDaftarIpLan untuk mendeteksi seluruh IPv4 LAN fisik laptop terurut dari prioritas Wi-Fi tertinggi
+    public List<String> deteksiDaftarIpLan()
+    {
+        List<IpCandidate> candidates = new ArrayList<>();
+        try
+        {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements())
+            {
+                NetworkInterface iface = ifaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback() || iface.isVirtual()) continue;
+
+                String name = ((iface.getDisplayName() != null ? iface.getDisplayName() : "") + " " + iface.getName())
+                    .toLowerCase(Locale.ROOT);
+                boolean isVirtual = name.contains("vethernet") || name.contains("virtual")
+                    || name.contains("vmware") || name.contains("vbox") || name.contains("wsl")
+                    || name.contains("hyper-v") || name.contains("docker") || name.contains("radmin")
+                    || name.contains("zerotier") || name.contains("tailscale") || name.contains("hamachi")
+                    || name.contains("wireguard") || name.contains("bluetooth") || name.contains("tap")
+                    || name.contains("tun") || name.contains("npcap") || name.contains("loopback");
+
+                boolean isWifi = name.contains("wi-fi") || name.contains("wifi") || name.contains("wlan") || name.contains("wireless");
+                boolean isEthernet = name.contains("ethernet") || name.contains("eth") || name.contains("realtek") || name.contains("intel");
+
+                Enumeration<InetAddress> addrs = iface.getInetAddresses();
+                while (addrs.hasMoreElements())
+                {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress())
+                    {
+                        String ip = addr.getHostAddress();
+                        int score = 0;
+                        if (isVirtual) score -= 100;
+                        if (isWifi) score += 50;
+                        else if (isEthernet) score += 30;
+                        if (ip.startsWith("192.168.")) score += 25;
+                        else if (ip.startsWith("10.")) score += 15;
+                        else if (ip.startsWith("172.")) score += 5;
+
+                        candidates.add(new IpCandidate(ip, score));
+                    }
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+            // Fallback ke 127.0.0.1 bila enumerasi antarmuka jaringan gagal
+        }
+
+        candidates.sort(Comparator.comparingInt(IpCandidate::priority).reversed());
+        Set<String> uniqueIps = new LinkedHashSet<>();
+        for (IpCandidate c : candidates)
+        {
+            if (c.priority() > -50 || uniqueIps.isEmpty())
+            {
+                uniqueIps.add(c.ip());
+            }
+        }
+        if (uniqueIps.isEmpty())
+        {
+            uniqueIps.add("127.0.0.1");
+        }
+        return new ArrayList<>(uniqueIps);
     }
 
     // =====================================================================
