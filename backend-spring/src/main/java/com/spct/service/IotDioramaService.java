@@ -632,10 +632,7 @@ public class IotDioramaService
     // Method tanganiTombolMasuk untuk memproses permintaan masuk dari Push Button Gate 1 (Mobil) atau Gate 2 (Motor)
     private void tanganiTombolMasuk(int gate, JenisKendaraan jenis)
     {
-        // Perbarui status auto-full terbaru sebelum memeriksa slot fisik tersedia
-        sinkronkanAutoFullDiorama();
-
-        // Pastikan masih ada minimal satu dari 2 slot fisik diorama kategori terkait yang berstatus KOSONG
+        // Langsung cek 2 slot fisik diorama secara cepat (< 5 ms) tanpa menahan ALPR dengan query 96 slot auto-full
         if (!apakahAdaSlotFisikKosong(jenis))
         {
             kirimOledSementara(gate, "PARKIR PENUH", "SLOT: 0/2", "MOHON TUNGGU", 5000);
@@ -1179,7 +1176,7 @@ public class IotDioramaService
             return;
         }
         int gate = (jenis == JenisKendaraan.MOTOR) ? 2 : 1;
-        // Prioritaskan pengiriman perintah servo BUKA pertama kali agar palang terangkat secepat mungkin
+        // Prioritaskan pengiriman perintah servo BUKA paling pertama agar palang langsung terangkat (< 1 detik total)
         kirimPerintahServo(gate, "BUKA", servoAutoCloseMs);
         kirimOledSementara(
             gate,
@@ -1188,9 +1185,12 @@ public class IotDioramaService
             "SILAKAN MASUK",
             5000
         );
+        // Jalankan sinkronisasi auto-full 96 slot & LED di background worker agar tidak menahan respons Kiosk maupun servo
         lastPublishedLedsSignature = "";
-        sinkronkanAutoFullDiorama();
-        sinkronkanLedDanOledKeEsp32();
+        eventExecutor.submit(() -> {
+            sinkronkanAutoFullDiorama();
+            sinkronkanLedDanOledKeEsp32();
+        });
     }
 
     // Method bukaPalangKeluarSetelahLunas untuk membuka servo gerbang keluar, menampilkan OLED lunas/gratis, dan mematikan LED HIJAU
@@ -1240,10 +1240,13 @@ public class IotDioramaService
 
         if (isDiorama)
         {
+            // Jalankan sinkronisasi DB auto-full & LED di background agar servo keluar dan respons Kiosk langsung meluncur
             lastPublishedLedsSignature = "";
-            sinkronkanAutoFullDiorama();
-            sinkronkanLedDanOledKeEsp32();
-            sinkronkanStatusStabilDariDb();
+            eventExecutor.submit(() -> {
+                sinkronkanAutoFullDiorama();
+                sinkronkanLedDanOledKeEsp32();
+                sinkronkanStatusStabilDariDb();
+            });
         }
     }
 
@@ -1398,9 +1401,11 @@ public class IotDioramaService
     {
         if (MODE_IOT_DIORAMA.equals(modeAktif))
         {
-            // Sinkronkan auto-full dan tampilan LED/OLED tanpa menimpa cache edge-detection sensor fisik (mencegah spam anomali berulang)
-            sinkronkanAutoFullDiorama();
-            sinkronkanLedDanOledKeEsp32();
+            // Jalankan secara asinkron agar tidak memblokir perintah buka servo gerbang di alur transaksi masuk/keluar
+            eventExecutor.submit(() -> {
+                sinkronkanAutoFullDiorama();
+                sinkronkanLedDanOledKeEsp32();
+            });
         }
     }
 
