@@ -83,16 +83,16 @@ export default function ExitFailedPage() {
           <AlertCircleIcon className="w-8 h-8 text-rose-400" />
         </div>
 
-        {/* Judul tegas transaksi gagal & subjudul saldo kurang */}
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-rose-400">
+        {/* Judul tegas transaksi gagal beserta keterangan saldo tidak mencukupi */}
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-rose-400 uppercase">
           TRANSAKSI GAGAL
         </h1>
-        <span className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-mono font-semibold tracking-wider uppercase">
-          <WalletIcon className="w-3.5 h-3.5" />
+        <span className="mt-2 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs sm:text-sm font-mono font-bold tracking-wider uppercase">
+          <WalletIcon className="w-4 h-4 shrink-0" />
           SALDO TIDAK MENCUKUPI
         </span>
         <p className="text-xs sm:text-[13px] text-slate-300 mt-2.5 mb-5 max-w-sm leading-relaxed">
-          {data.pesan || 'Saldo e-wallet kurang dari total biaya parkir. Isi ulang saldo atau pakai metode pembayaran lain.'}
+          {data.pesan || 'Saldo tidak mencukupi untuk menyelesaikan pembayaran parkir. Silakan isi ulang saldo atau panggil petugas.'}
         </p>
 
         {/* Rincian plat nomor, saldo Anda, total biaya, kekurangan saldo, dan durasi */}

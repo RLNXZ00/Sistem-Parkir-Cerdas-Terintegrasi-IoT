@@ -51,11 +51,14 @@ export default function ExitSuccessPage() {
           <CheckCircleIcon className="w-8 h-8 text-emerald-400" />
         </div>
 
-        <h1 className="text-4xl font-bold tracking-tight text-emerald-400">
-          LUNAS
+        {/* Judul tegas transaksi berhasil beserta keterangan pembukaan palang */}
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-emerald-400 uppercase">
+          TRANSAKSI BERHASIL
         </h1>
-        <p className="text-sm font-medium text-slate-300 mt-1.5 mb-6">
-          Terima kasih, silakan lanjutkan perjalanan Anda
+        <p className="text-sm font-medium text-slate-300 mt-2 mb-6 max-w-sm leading-relaxed">
+          {data.totalBiaya === 0
+            ? 'Bebas biaya (Grace Period ≤ 10 menit) — Palang gerbang terbuka, terima kasih dan hati-hati di jalan.'
+            : 'Pembayaran lunas dan palang gerbang telah terbuka. Terima kasih, hati-hati di jalan.'}
         </p>
 
         {/* Rincian plat nomor & biaya */}
