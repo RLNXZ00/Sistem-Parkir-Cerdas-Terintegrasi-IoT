@@ -202,8 +202,10 @@ public class IotDioramaService
     private volatile Map<String, Object> lastEntryEvent = buatEmptyEntryEvent();
     // Cache sesi pembayaran keluar aktif untuk dibaca Kiosk Keluar & Dashboard Petugas (GET /api/iot/pending-exit)
     private volatile Map<String, Object> pendingExitSession = buatEmptyPendingExit();
-    // Cache transaksi keluar QRIS terakhir yang baru dikonfirmasi petugas agar Kiosk Keluar langsung beralih ke layar sukses
+    // Cache transaksi keluar QRIS/E-Money terakhir yang baru dilunasi agar Kiosk Keluar langsung beralih ke layar sukses
     private volatile Map<String, Object> lastConfirmedExit = null;
+    // Cache transaksi keluar E-Money terakhir yang gagal saldo kurang agar Kiosk Keluar langsung beralih ke layar gagal
+    private volatile Map<String, Object> lastFailedExit = null;
     // Cache daftar status LED terakhir yang dikirim untuk mencegah duplikasi publikasi MQTT berlebihan
     private String lastPublishedLedsSignature = "";
 
@@ -1234,6 +1236,7 @@ public class IotDioramaService
                     : "Pembayaran QRIS Lunas dikonfirmasi oleh " + petugasLabel + " — Palang Gerbang " + gate + " Terbuka!"));
 
             this.lastConfirmedExit = confirmed;
+            this.lastFailedExit = null;
             kirimEventPaymentGatewayWebSocket(autoSettled ? "QRIS_AUTO_SETTLED" : "QRIS_CONFIRMED", confirmed);
             return confirmed;
         }
@@ -1426,6 +1429,7 @@ public class IotDioramaService
         result.put("lanIpCandidates", paymentGatewayQrisService.deteksiDaftarIpLan());
         result.put("session", this.pendingExitSession);
         result.put("lastConfirmedExit", this.lastConfirmedExit);
+        result.put("lastFailedExit", this.lastFailedExit);
         return result;
     }
 
@@ -1484,9 +1488,13 @@ public class IotDioramaService
 
         if ("SALDO_KURANG".equalsIgnoreCase(hasilKeluar.getStatus()))
         {
-            // Servo tetap tertutup dan sesi tetap aktif agar pengendara dapat mengganti saldo/durasi di Simulasi Exit
+            // Servo tetap tertutup dan sesi tetap aktif agar pengendara dapat mengganti saldo/durasi atau membayar QRIS
             kirimOledSementara(gate, "SALDO KURANG", "TARIF " + formatRupiahRingkas(hasilKeluar.getTotalBiaya()), "COBA LAGI DI KIOSK", 6000);
             Map<String, Object> gagal = new LinkedHashMap<>();
+            gagal.put("eventId", "FAIL-" + System.currentTimeMillis());
+            gagal.put("sessionId", activeSessionId);
+            gagal.put("gate", gate);
+            gagal.put("jenisKendaraan", jenis.name());
             gagal.put("status", "SALDO_KURANG");
             gagal.put("platNomor", hasilKeluar.getPlatNomor());
             gagal.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
@@ -1494,19 +1502,27 @@ public class IotDioramaService
             gagal.put("durasiJam", hasilKeluar.getDurasiJam());
             gagal.put("totalBiaya", hasilKeluar.getTotalBiaya());
             gagal.put("nominalTagihan", hasilKeluar.getTotalBiaya());
+            gagal.put("saldoEwallet", saldoEwallet != null ? saldoEwallet : BigDecimal.ZERO);
             gagal.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+            gagal.put("metodePembayaran", metodeEnum.name());
             gagal.put("servoOpened", false);
+            gagal.put("failedAt", LocalDateTime.now().toString());
             gagal.put("pesan", hasilKeluar.getPesan());
+            this.lastFailedExit = gagal;
+            kirimEventPaymentGatewayWebSocket("EXIT_PAYMENT_FAILED", gagal);
             return gagal;
         }
 
         if ("SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
         {
             // Tutup sesi pending exit, buka palang servo keluar, dan matikan LED HIJAU slot setelah pembayaran lunas
-            bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya());
+            bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya(), true);
 
             boolean isGratis = hasilKeluar.getTotalBiaya() == null || hasilKeluar.getTotalBiaya().compareTo(BigDecimal.ZERO) == 0;
             Map<String, Object> sukses = new LinkedHashMap<>();
+            sukses.put("sessionId", activeSessionId);
+            sukses.put("gate", gate);
+            sukses.put("jenisKendaraan", jenis.name());
             sukses.put("status", "SUKSES");
             sukses.put("platNomor", hasilKeluar.getPlatNomor());
             sukses.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
@@ -1516,10 +1532,14 @@ public class IotDioramaService
             sukses.put("nominalTagihan", hasilKeluar.getTotalBiaya());
             sukses.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
             sukses.put("metodePembayaran", metodeEnum.name());
+            sukses.put("confirmedAt", LocalDateTime.now().toString());
             sukses.put("servoOpened", true);
             sukses.put("pesan", isGratis
                 ? "Gratis (Grace Period <= 10 menit) — Palang Servo Gerbang " + gate + " Terbuka!"
                 : "Pembayaran Lunas (" + metodeEnum.name() + ") — Palang Servo Gerbang " + gate + " Terbuka!");
+            this.lastConfirmedExit = sukses;
+            this.lastFailedExit = null;
+            kirimEventPaymentGatewayWebSocket("EXIT_PAYMENT_CONFIRMED", sukses);
             return sukses;
         }
 
@@ -1737,6 +1757,7 @@ public class IotDioramaService
 
         this.pendingExitSession = buatEmptyPendingExit();
         this.lastConfirmedExit = null;
+        this.lastFailedExit = null;
         this.lastEntryEvent = buatEmptyEntryEvent();
         this.lastPublishedLedsSignature = "";
         Arrays.fill(this.lastOledSignature, "");
