@@ -251,6 +251,19 @@ export default function ExitPaymentPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
+      // Jika durasi diubah ke gratis (Grace Period <= 10 menit / Rp 0), palang langsung terbuka & pindah ke /exit/success
+      if (res.ok && (data?.status === 'GRATIS_OTOMATIS' || data?.autoGracePeriod) && !navigatedSuccessRef.current) {
+        navigatedSuccessRef.current = true;
+        navigate('/exit/success', {
+          replace: true,
+          state: {
+            data: { ...(data.data || data), totalBiaya: 0 },
+            jenisKendaraan: jenis,
+            fromIotDiorama: true,
+          },
+        });
+        return;
+      }
       if (res.ok && data?.status === 'SUKSES' && data?.session) {
         setSession(data.session);
       } else {
