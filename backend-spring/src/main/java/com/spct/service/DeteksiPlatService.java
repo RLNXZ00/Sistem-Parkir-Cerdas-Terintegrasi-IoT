@@ -736,6 +736,35 @@ public class DeteksiPlatService
         return baseUrl;
     }
 
+    // Method ambilFrameAlprJpeg untuk mengambil 1 frame JPEG terbaru dari Edge ALPR memakai HttpClient keep-alive
+    public byte[] ambilFrameAlprJpeg(String laptopUrlOverride)
+    {
+        String frameUrl = resolveAlprBaseUrl(laptopUrlOverride) + "/api/alpr/frame";
+        try
+        {
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
+                .uri(java.net.URI.create(frameUrl))
+                .timeout(Duration.ofMillis(2500))
+                .GET()
+                .build();
+
+            java.net.http.HttpResponse<byte[]> response = alprStatusHttpClient.send(
+                request,
+                java.net.http.HttpResponse.BodyHandlers.ofByteArray()
+            );
+
+            if (response.statusCode() == 200 && response.body() != null && response.body().length > 0)
+            {
+                return response.body();
+            }
+        }
+        catch (Exception ignored)
+        {
+            // Abaikan error sementara agar pemanggil dapat mencoba ulang frame berikutnya
+        }
+        return null;
+    }
+
     // Method cekStatusMicroserviceAlpr untuk memeriksa status hidup dan URL siaran langsung Edge ALPR Microservice
     public Map<String, Object> cekStatusMicroserviceAlpr(String laptopUrlOverride)
     {
