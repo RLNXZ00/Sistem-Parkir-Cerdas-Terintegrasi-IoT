@@ -21,6 +21,9 @@ import {
   SlidersIcon,
 } from '../components/KioskIcons';
 
+// Import utilitas pencatat ID event keluar agar layar gerbang tidak memantul kembali ke halaman sukses
+import { markExitEventHandled } from '../utils/exitEventGuard';
+
 // Fungsi pembantu drawQrCanvas untuk menggambar matriks QR Code biner dari backend ke elemen <canvas> secara tajam
 function drawQrCanvas(canvas, qrSize, qrHex) {
   if (!canvas || !qrSize || !qrHex) return;
@@ -172,6 +175,8 @@ export default function ExitPaymentPage() {
         // Jika pembayaran lunas (via Scan HP / Midtrans Sandbox / Tap E-Money / Petugas), langsung pindah ke /exit/success
         if (confirmed && confirmed.sessionId === activeSid && !navigatedSuccessRef.current) {
           navigatedSuccessRef.current = true;
+          // Tandai ID sesi selesai pada guard persisten agar ExitScanPage tidak memproses ulang sesi ini
+          markExitEventHandled(confirmed.sessionId, activeSid);
           navigate('/exit/success', {
             replace: true,
             state: {
@@ -179,6 +184,7 @@ export default function ExitPaymentPage() {
                 ...confirmed,
                 totalBiaya: confirmed.totalBiaya ?? confirmed.nominalTagihan ?? 0,
               },
+              sessionId: confirmed.sessionId || activeSid,
               jenisKendaraan: jenis,
               fromIotDiorama: true,
             },
@@ -254,10 +260,16 @@ export default function ExitPaymentPage() {
       // Jika durasi diubah ke gratis (Grace Period <= 10 menit / Rp 0), palang langsung terbuka & pindah ke /exit/success
       if (res.ok && (data?.status === 'GRATIS_OTOMATIS' || data?.autoGracePeriod) && !navigatedSuccessRef.current) {
         navigatedSuccessRef.current = true;
+        // Ambil payload bebas biaya dan tandai seluruh ID event keluar agar tidak looping setelah 10 detik
+        const freeData = data.data || data;
+        const freeId = freeData?.sessionId || freeData?.graceEventId || data?.graceEventId || null;
+        markExitEventHandled(freeId, freeData?.sessionId, freeData?.graceEventId, data?.graceEventId, session?.sessionId);
         navigate('/exit/success', {
           replace: true,
           state: {
-            data: { ...(data.data || data), totalBiaya: 0 },
+            data: { ...freeData, totalBiaya: 0 },
+            graceEventId: freeId,
+            sessionId: freeData?.sessionId || freeId,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },
@@ -286,10 +298,13 @@ export default function ExitPaymentPage() {
       const data = await res.json().catch(() => ({}));
       if (data?.status === 'SUKSES' && !navigatedSuccessRef.current) {
         navigatedSuccessRef.current = true;
+        // Tandai ID sesi selesai pada guard persisten sebelum pindah ke layar sukses
+        markExitEventHandled(data?.sessionId, session?.sessionId);
         navigate('/exit/success', {
           replace: true,
           state: {
             data: { ...data, totalBiaya: data.totalBiaya ?? data.nominalTagihan ?? 0 },
+            sessionId: data?.sessionId || session?.sessionId || null,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },
@@ -322,10 +337,13 @@ export default function ExitPaymentPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.status === 'SUKSES') {
         navigatedSuccessRef.current = true;
+        // Catat ID sesi selesai pada guard persisten agar tidak memicu pengalihan ulang
+        markExitEventHandled(data?.sessionId, session?.sessionId);
         navigate('/exit/success', {
           replace: true,
           state: {
             data: { ...data, totalBiaya: 0 },
+            sessionId: data?.sessionId || session?.sessionId || null,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },
@@ -387,6 +405,8 @@ export default function ExitPaymentPage() {
 
       if (res.ok && data?.status === 'SUKSES') {
         navigatedSuccessRef.current = true;
+        // Catat ID sesi selesai pada guard persisten agar ExitScanPage tidak memproses ulang sesi lama
+        markExitEventHandled(data?.sessionId, session?.sessionId);
         navigate('/exit/success', {
           replace: true,
           state: {
@@ -394,6 +414,7 @@ export default function ExitPaymentPage() {
               ...data,
               totalBiaya: data?.totalBiaya ?? data?.nominalTagihan ?? 0,
             },
+            sessionId: data?.sessionId || session?.sessionId || null,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },
