@@ -328,6 +328,29 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           setErrorMsg(data.scanError);
         }
 
+        // Jika backend langsung membuka palang otomatis untuk Grace Period gratis (Rp 0), lewati UI payment & langsung ke /exit/success
+        if (
+          data?.autoGracePeriod &&
+          data?.graceEventId &&
+          data.graceEventId !== completedSessionIdRef.current
+        ) {
+          completedSessionIdRef.current = data.graceEventId;
+          const freeJenis = data.jenisKendaraan
+            ? String(data.jenisKendaraan).toUpperCase()
+            : (data.gate === 4 ? 'MOTOR' : jenis);
+          navigate('/exit/success', {
+            state: {
+              data: {
+                ...(data.graceExitData || data),
+                totalBiaya: 0,
+              },
+              jenisKendaraan: freeJenis,
+              fromIotDiorama: true,
+            },
+          });
+          return;
+        }
+
         // Jika tidak ada sesi keluar aktif di backend, tutup modal pembayaran (kecuali sedang tampil transisi sukses)
         if (!data || !data.active) {
           if (!completedSessionIdRef.current) {
@@ -532,6 +555,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       });
       if (!res.ok) return null;
       const data = await res.json().catch(() => null);
+      // Jika tarif Rp 0 (Grace Period <= 10 menit), backend langsung membuka palang otomatis tanpa layar QRIS
+      if (data?.status === 'GRATIS_OTOMATIS' || data?.autoGracePeriod) {
+        const freeData = data.data || data;
+        if (freeData?.sessionId) {
+          completedSessionIdRef.current = freeData.sessionId;
+        }
+        return {
+          autoGracePeriod: true,
+          data: freeData,
+        };
+      }
       if (data?.status === 'SUKSES' && data?.session) {
         activeSessionIdRef.current = data.session.sessionId;
         setPendingExit(data.session);
@@ -821,10 +855,20 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             return;
           }
           const platResmi = cekDb.platNomor || platHasil;
-          // Otomatis inisiasi QR Code QRIS (Scan HP + Midtrans + OLED) lalu langsung pindah ke layar pembayaran /exit/payment
-          setScanStatusText('MENYIAPKAN QR PEMBAYARAN...');
+          // Otomatis inisiasi sesi keluar: jika gratis (Rp 0) langsung ke /exit/success & buka palang, jika berbayar ke /exit/payment
+          setScanStatusText('MENYIAPKAN KELUAR...');
           const sesiQris = await inisiasiQrisKeOled(platResmi, Number(durasiSimulasi));
           setIsScanning(false);
+          if (sesiQris?.autoGracePeriod) {
+            navigate('/exit/success', {
+              state: {
+                data: { ...(sesiQris.data || {}), totalBiaya: 0 },
+                jenisKendaraan: jenis,
+                fromIotDiorama: true,
+              },
+            });
+            return;
+          }
           if (sesiQris?.sessionId) {
             navigate('/exit/payment', {
               state: {
@@ -876,6 +920,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     try {
       const sesiQris = await inisiasiQrisKeOled(platKeluar, Number(durasiSimulasi));
       setIsScanning(false);
+      // Jika gratis (Grace Period Rp 0), langsung ke layar sukses & buka palang tanpa menampilkan UI payment
+      if (sesiQris?.autoGracePeriod) {
+        navigate('/exit/success', {
+          state: {
+            data: { ...(sesiQris.data || {}), totalBiaya: 0 },
+            jenisKendaraan: jenis,
+            fromIotDiorama: true,
+          },
+        });
+        return;
+      }
       if (sesiQris?.sessionId) {
         navigate('/exit/payment', {
           state: {
