@@ -823,18 +823,30 @@ public class IotDioramaService
             ? durasiMenitOpsional.longValue()
             : Math.max(0L, Duration.between(waktuMasuk, LocalDateTime.now()).toMinutes());
 
-        // Membangkitkan QR Code QRIS dinamis dan mendorongnya ke layar OLED gerbang keluar serta Web Dashboard Petugas
+        // Membangkitkan sesi keluar: jika Grace Period Rp 0 langsung buka palang otomatis tanpa menampilkan QR Code
         Map<String, Object> sesi = bangunDanTampilkanSesiQrisKeluar(transaksi, gate, jenisAktual, durasiMenit, durasiMenitOpsional);
+
+        if (Boolean.TRUE.equals(sesi.get("autoGracePeriod")))
+        {
+            Map<String, Object> respGratis = new LinkedHashMap<>();
+            respGratis.put("status", "GRATIS_OTOMATIS");
+            respGratis.put("autoGracePeriod", true);
+            respGratis.put("servoOpened", Boolean.TRUE.equals(sesi.get("servoOpened")));
+            respGratis.put("data", sesi);
+            respGratis.put("pesan", sesi.getOrDefault("pesan",
+                "Gratis (Grace Period <= 10 menit) — Palang Gerbang " + gate + " Terbuka Otomatis!"));
+            return respGratis;
+        }
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("status", "SUKSES");
         resp.put("session", sesi);
         resp.put("oledQrSent", sesi.get("oledQrSent"));
-        resp.put("pesan", "QR Code QRIS untuk " + platResmi + " telah ditampilkan di OLED Gerbang Keluar " + gate + ". Menunggu konfirmasi petugas.");
+        resp.put("pesan", "QR Code QRIS untuk " + platResmi + " telah ditampilkan di OLED Gerbang Keluar " + gate + ". Menunggu pembayaran.");
         return resp;
     }
 
-    // Method pembantu bangunDanTampilkanSesiQrisKeluar untuk menyusun sesi keluar QRIS, menampilkan QR ke OLED, dan broadcast WebSocket
+    // Method pembantu bangunDanTampilkanSesiQrisKeluar untuk menyusun sesi keluar QRIS atau langsung membuka palang saat Grace Period Rp 0
     private Map<String, Object> bangunDanTampilkanSesiQrisKeluar(
         TransaksiParkir transaksi,
         int gate,
@@ -855,6 +867,12 @@ public class IotDioramaService
         {
             final String orderLama = String.valueOf(sesiLama.get("midtransOrderId"));
             eventExecutor.submit(() -> midtransQrisService.batalkanTransaksiMidtrans(orderLama));
+        }
+
+        // GRACE PERIOD (<= 10 MENIT / Rp 0): Langsung selesaikan transaksi bebas biaya dan buka palang tanpa tampilkan UI/OLED QRIS
+        if (nominalTagihan.compareTo(BigDecimal.ZERO) == 0)
+        {
+            return selesaikanKeluarGratisOtomatis(platResmi, gate, jenis, durasiSimulasiOpsional);
         }
 
         // Bangkitkan paket QRIS lengkap (EMVCo payload + compact QR bitmap untuk OLED SSD1306 128x64)
@@ -966,6 +984,66 @@ public class IotDioramaService
         System.out.println("[PAYMENT-QRIS] QRIS " + invoiceId + " (" + paymentProvider + ") untuk " + platResmi
             + " (" + formatRupiahRingkas(nominalTagihan) + ") dikirim ke OLED Gate " + gate + " (size=" + qrSize + "x" + qrSize + ", mqtt=" + oledQrSent + ").");
         return session;
+    }
+
+    // Method selesaikanKeluarGratisOtomatis untuk melunasi Grace Period (Rp 0) dan langsung membuka palang tanpa menampilkan UI payment
+    private Map<String, Object> selesaikanKeluarGratisOtomatis(
+        String platResmi,
+        int gate,
+        JenisKendaraan jenis,
+        Integer durasiSimulasiOpsional)
+    {
+        synchronized (midtransConfirmLock)
+        {
+            // Eksekusi transaksi keluar bebas biaya melalui service inti agar status GRACE_PERIOD_FREE & pembebasan slot terjaga
+            HasilDeteksiKeluarDto hasilKeluar = deteksiPlatService.prosesKendaraanKeluar(
+                platResmi,
+                BigDecimal.ZERO,
+                durasiSimulasiOpsional,
+                jenis,
+                MetodePembayaran.QRIS
+            );
+
+            // Langsung buka palang servo gerbang keluar & tampilkan GRATIS - KELUAR di OLED (tanpa QR Code)
+            bukaPalangKeluarSetelahLunas(jenis, platResmi, BigDecimal.ZERO, true);
+
+            String freeEventId = UUID.randomUUID().toString();
+            Map<String, Object> confirmed = new LinkedHashMap<>();
+            confirmed.put("status", "SUKSES");
+            confirmed.put("sessionId", freeEventId);
+            confirmed.put("autoGracePeriod", true);
+            confirmed.put("autoSettled", true);
+            confirmed.put("paymentProvider", "GRACE_PERIOD_FREE");
+            confirmed.put("gate", gate);
+            confirmed.put("platNomor", hasilKeluar.getPlatNomor() != null ? hasilKeluar.getPlatNomor() : platResmi);
+            confirmed.put("jenisKendaraan", jenis.name());
+            confirmed.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
+            confirmed.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
+            confirmed.put("durasiJam", hasilKeluar.getDurasiJam());
+            confirmed.put("totalBiaya", BigDecimal.ZERO);
+            confirmed.put("nominalTagihan", BigDecimal.ZERO);
+            confirmed.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+            confirmed.put("metodePembayaran", "GRACE_PERIOD_FREE");
+            confirmed.put("confirmedBy", "Sistem Otomatis (Grace Period <= 10 Menit)");
+            confirmed.put("confirmedAt", LocalDateTime.now().toString());
+            confirmed.put("servoOpened", true);
+            confirmed.put("autoCloseMs", servoAutoCloseMs);
+            confirmed.put("pesan", "Gratis (Grace Period <= 10 menit) — Palang Gerbang " + gate + " Terbuka Otomatis!");
+
+            // Simpan sinyal bebas biaya ke pendingExitSession (active=false) agar tombol fisik ESP32 langsung memindahkan Kiosk ke /exit/success
+            Map<String, Object> signal = buatEmptyPendingExit();
+            signal.put("autoGracePeriod", true);
+            signal.put("graceEventId", freeEventId);
+            signal.put("gate", gate);
+            signal.put("jenisKendaraan", jenis.name());
+            signal.put("graceExitData", confirmed);
+            this.pendingExitSession = signal;
+            this.lastConfirmedExit = confirmed;
+
+            kirimEventPaymentGatewayWebSocket("GRACE_PERIOD_AUTO_OPEN", confirmed);
+            System.out.println("[GRACE-FREE] " + platResmi + " keluar gratis (Rp 0) -> palang Gate " + gate + " langsung terbuka otomatis tanpa UI payment.");
+            return confirmed;
+        }
     }
 
     // Scheduler berkala tiap 2 detik untuk mendeteksi pelunasan otomatis Midtrans Sandbox (settlement -> auto-open palang!)
