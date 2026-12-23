@@ -49,21 +49,35 @@ const statusStyles = {
 };
 
 // Komponen pembantu CameraCard untuk merender siaran langsung MJPEG kamera gerbang dan HUD OCR
-function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVersion }) {
+function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVersion, laptopUrl }) {
   // Mengambil helper translasi t dan kode bahasa aktif lang dari LanguageContext
   const { t, lang } = useLanguage();
-  // State penanda apabila koneksi stream gambar MJPEG gagal dimuat agar jatuh kembali ke tampilan siaga
+  // State penanda apabila koneksi stream gambar MJPEG gagal dimuat agar dapat menyambung ulang otomatis
   const [streamError, setStreamError] = useState(false);
+  // Penghitung percobaan ulang otomatis stream MJPEG apabila jaringan Wi-Fi sempat tersendat
+  const [retryTick, setRetryTick] = useState(0);
 
   // Reset status galat stream setiap kali URL stream, status aktif, atau versi penyegaran berubah
   useEffect(() => {
     setStreamError(false);
-  }, [showLiveFeed, alprStatus?.online, alprStatus?.streamUrl, streamVersion]);
+  }, [showLiveFeed, alprStatus?.online, alprStatus?.streamUrl, alprStatus?.proxyStreamUrl, streamVersion]);
+
+  // Jika stream MJPEG terputus sementara saat ALPR masih online, sambung ulang otomatis setelah 1,5 detik
+  useEffect(() => {
+    if (!streamError || !showLiveFeed || !alprStatus?.online) return;
+    const timer = setTimeout(() => {
+      setStreamError(false);
+      setRetryTick(n => n + 1);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [streamError, showLiveFeed, alprStatus?.online]);
 
   // Evaluasi boolean apakah perangkat kamera berstatus mati (OFF) di basis data
   const isOffline = kamera.statusKamera === 'OFF';
+  // Tentukan sumber stream same-origin proxy (/api/gate/alpr-video-feed) agar bebas Mixed Content di HTTPS
+  const baseStreamEndpoint = `${API_BASE}${alprStatus?.proxyStreamUrl || '/api/gate/alpr-video-feed'}`;
   // Evaluasi boolean apakah siaran langsung MJPEG dari Edge ALPR layak ditampilkan di kartu ini
-  const isLiveVisible = !isOffline && showLiveFeed && Boolean(alprStatus?.online) && Boolean(alprStatus?.streamUrl) && !streamError;
+  const isLiveVisible = !isOffline && showLiveFeed && Boolean(alprStatus?.online) && !streamError;
   // Evaluasi boolean apakah kamera ini sedang aktif memindai plat pada sesi SCANNING
   const isScanningHere = isLiveVisible && alprStatus?.state === 'SCANNING' && alprStatus?.activeCameraId === kamera.idKamera;
   // Evaluasi boolean apakah deteksi plat terbaru dinyatakan BERHASIL
@@ -99,9 +113,12 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, streamVe
   const confTampil = hasDeteksi
     ? deteksiTerbaru?.confidenceScore
     : (platDariAlpr ? alprStatus?.lastDetection?.confidence : null);
-  // Menyusun URL MJPEG stream dengan parameter id kamera dan versi cache-buster
+  // Menyusun URL MJPEG stream same-origin proxy dengan parameter id kamera, override IP bila ada, dan cache-buster
+  const laptopParam = laptopUrl && laptopUrl.trim()
+    ? `&laptopUrl=${encodeURIComponent(laptopUrl.trim())}`
+    : '';
   const liveFeedSrc = isLiveVisible
-    ? `${alprStatus.streamUrl}?cam=${encodeURIComponent(kamera.idKamera)}&v=${streamVersion}`
+    ? `${baseStreamEndpoint}?cam=${encodeURIComponent(kamera.idKamera)}&v=${streamVersion}-${retryTick}${laptopParam}`
     : null;
 
   // Mengembalikan elemen JSX kartu visual kamera live OCR
@@ -229,6 +246,8 @@ export default function GateLivePage() {
   const [streamVersion, setStreamVersion] = useState(1);
   // Ref untuk melacak transisi status online Edge ALPR agar stream otomatis menyambung saat kamera dinyalakan
   const prevAlprOnlineRef = useRef(false);
+  // Ref penghitung kegagalan polling berturut-turut (anti-flicker: butuh 3x gagal berturut-turut sebelum dianggap OFFLINE)
+  const alprFailStreakRef = useRef(0);
 
   // Deklarasi fungsi memoize fetchKamera untuk mengambil data perangkat kamera dari backend
   const fetchKamera = useCallback(async () => {
@@ -273,20 +292,32 @@ export default function GateLivePage() {
         ? `?laptopUrl=${encodeURIComponent(overrideUrl.trim())}`
         : '';
       // Memanggil endpoint status ALPR di backend Spring Boot
-      const res = await fetch(`${API_BASE}/api/gate/alpr-status${query}`);
+      const res = await fetch(`${API_BASE}/api/gate/alpr-status${query}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        setAlprStatus(data);
-        // Jika layanan ALPR baru saja beralih dari mati ke menyala, perbarui versi stream agar feed langsung tampil
-        if (data.online && !prevAlprOnlineRef.current) {
-          setStreamVersion(v => v + 1);
+        if (data.online) {
+          alprFailStreakRef.current = 0;
+          setAlprStatus(data);
+          // Jika layanan ALPR baru saja beralih dari mati ke menyala, perbarui versi stream agar feed langsung tampil
+          if (!prevAlprOnlineRef.current) {
+            setStreamVersion(v => v + 1);
+          }
+          prevAlprOnlineRef.current = true;
+        } else {
+          // Terapkan histeresis anti-flicker: abaikan 1-2 kali jitter Wi-Fi sebelum memutus video stream
+          alprFailStreakRef.current += 1;
+          if (!prevAlprOnlineRef.current || alprFailStreakRef.current >= 3) {
+            prevAlprOnlineRef.current = false;
+            setAlprStatus(data);
+          }
         }
-        prevAlprOnlineRef.current = Boolean(data.online);
       }
     } catch {
-      // Jika backend tidak dapat dijangkau, tandai status ALPR sebagai offline
-      prevAlprOnlineRef.current = false;
-      setAlprStatus(prev => ({ ...prev, online: false, cameraOpen: false, state: 'OFFLINE' }));
+      alprFailStreakRef.current += 1;
+      if (!prevAlprOnlineRef.current || alprFailStreakRef.current >= 3) {
+        prevAlprOnlineRef.current = false;
+        setAlprStatus(prev => ({ ...prev, online: false, cameraOpen: false, state: 'OFFLINE' }));
+      }
     }
   }, [laptopUrl]);
 
@@ -308,9 +339,9 @@ export default function GateLivePage() {
     return () => clearInterval(interval);
   }, [fetchAll]);
 
-  // Hook useEffect khusus untuk polling cepat status hidup/mati kamera Edge ALPR setiap 3 detik
+  // Hook useEffect khusus untuk polling status hidup/mati kamera Edge ALPR setiap 4 detik (hemat bandwidth Wi-Fi)
   useEffect(() => {
-    const alprInterval = setInterval(() => fetchAlprStatus(), 3000);
+    const alprInterval = setInterval(() => fetchAlprStatus(), 4000);
     return () => clearInterval(alprInterval);
   }, [fetchAlprStatus]);
 
@@ -468,6 +499,7 @@ export default function GateLivePage() {
                 alprStatus={alprStatus}
                 showLiveFeed={shouldShowLiveFeed(kam)}
                 streamVersion={streamVersion}
+                laptopUrl={laptopUrl}
               />
             ))}
           </div>
