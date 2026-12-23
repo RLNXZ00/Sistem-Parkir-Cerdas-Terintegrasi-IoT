@@ -533,4 +533,27 @@ public class DeteksiPlatController
 
         return new ResponseEntity<>(body, headers, HttpStatus.OK);
     }
+
+    // =====================================================================
+    // Endpoint GET: Proxy Snapshot JPEG Cepat Same-Origin (Anti-Stuck HTTPS)
+    // =====================================================================
+
+    // Method GET proxyAlprFrame mengembalikan 1 frame JPEG terbaru dari Edge ALPR tanpa menahan koneksi MJPEG
+    @GetMapping("/alpr-frame")
+    public ResponseEntity<byte[]> proxyAlprFrame(
+        @RequestParam(required = false) String laptopUrl)
+    {
+        byte[] jpegBytes = deteksiPlatService.ambilFrameAlprJpeg(laptopUrl);
+        if (jpegBytes == null || jpegBytes.length == 0)
+        {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.IMAGE_JPEG);
+        headers.setContentLength(jpegBytes.length);
+        headers.setCacheControl("no-store, no-cache, must-revalidate, max-age=0");
+        headers.setPragma("no-cache");
+        return new ResponseEntity<>(jpegBytes, headers, HttpStatus.OK);
+    }
 }
