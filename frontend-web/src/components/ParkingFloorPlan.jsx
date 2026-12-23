@@ -520,9 +520,30 @@ export default function ParkingFloorPlan({
       {/* Kanvas Denah 2D dengan Pengguliran Horizontal Aman di Layar Kecil */}
       <div className="overflow-x-auto p-3 sm:p-4">
         <div className="min-w-[660px] relative flex items-stretch">
-          {/* Bingkai Dinding Keliling Beton Area Parkir (Buka di sisi kanan untuk ramp masuk) */}
+          {/* Portal Ramp / Gerbang Masuk di Sisi Kiri agar Slot 01/09 Menjadi Slot Terdekat dari Pintu Masuk */}
+          <div className="w-8 sm:w-9 shrink-0 flex flex-col justify-center">
+            <div
+              className={`h-16 sm:h-20 rounded-l-md border-y-[4px] border-l-[4px] flex flex-col items-center justify-center gap-1 relative ${
+                isLight
+                  ? 'bg-slate-300 border-slate-400 text-slate-700'
+                  : 'bg-[#1a222d] border-[#2e3846] text-slate-300'
+              }`}
+              title={lang === 'en' ? 'Basement Entry Ramp' : 'Akses Masuk Basement'}
+            >
+              {/* Palang barrier kecil */}
+              <span
+                aria-hidden="true"
+                className="w-1 h-8 rounded-full bg-amber-400/90"
+              />
+              <span className="font-mono text-[8px] font-bold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 leading-none">
+                GATE
+              </span>
+            </div>
+          </div>
+
+          {/* Bingkai Dinding Keliling Beton Area Parkir (Terbuka di sisi kiri untuk ramp masuk) */}
           <div
-            className={`flex-1 rounded-l-lg border-y-[5px] border-l-[5px] border-r-[3px] relative ${
+            className={`flex-1 rounded-r-lg border-y-[5px] border-r-[5px] border-l-[3px] relative ${
               isLight
                 ? 'border-slate-400 bg-[#edf1f7]'
                 : 'border-[#252e3a] bg-[#10151c]'
@@ -565,7 +586,7 @@ export default function ParkingFloorPlan({
                 ))}
               </div>
 
-              {/* KORIDOR JALAN TENGAH: Garis Marka Kuning + Panah Arah Kiri dari Gerbang Masuk */}
+              {/* KORIDOR JALAN TENGAH: Garis Marka Kuning + Panah Arah Kanan dari Gerbang Masuk Kiri */}
               <div
                 aria-label="Koridor Utama Kendaraan"
                 className={`relative h-12 sm:h-14 my-0.5 flex items-center justify-between px-6 border-y-2 ${
@@ -582,7 +603,7 @@ export default function ParkingFloorPlan({
                   }`}
                 />
 
-                {/* 4 Panah arah lalu lintas kuning mengarah ke kiri (dari gerbang kanan) persis SketchUp */}
+                {/* 4 Panah arah lalu lintas kuning mengarah ke kanan dari gerbang masuk kiri */}
                 {[0, 1, 2, 3].map((arrowIdx) => (
                   <div
                     key={arrowIdx}
@@ -591,7 +612,7 @@ export default function ParkingFloorPlan({
                   >
                     <svg viewBox="0 0 36 16" className="w-8 h-3.5 sm:w-9 sm:h-4">
                       <path
-                        d="M34 8 L10 8 M10 8 L16 3 M10 8 L16 13"
+                        d="M2 8 L26 8 M26 8 L20 3 M26 8 L20 13"
                         fill="none"
                         stroke={isLight ? '#d97706' : '#facc15'}
                         strokeWidth="2.4"
@@ -627,27 +648,6 @@ export default function ParkingFloorPlan({
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          {/* Portal Ramp / Gerbang Masuk di Sisi Kanan Sesuai Desain SketchUp */}
-          <div className="w-8 sm:w-9 shrink-0 flex flex-col justify-center">
-            <div
-              className={`h-16 sm:h-20 rounded-r-md border-y-[4px] border-r-[4px] flex flex-col items-center justify-center gap-1 relative ${
-                isLight
-                  ? 'bg-slate-300 border-slate-400 text-slate-700'
-                  : 'bg-[#1a222d] border-[#2e3846] text-slate-300'
-              }`}
-              title={lang === 'en' ? 'Basement Entry Ramp' : 'Akses Masuk Basement'}
-            >
-              {/* Palang barrier kecil */}
-              <span
-                aria-hidden="true"
-                className="w-1 h-8 rounded-full bg-amber-400/90"
-              />
-              <span className="font-mono text-[8px] font-bold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 leading-none">
-                GATE
-              </span>
             </div>
           </div>
         </div>
