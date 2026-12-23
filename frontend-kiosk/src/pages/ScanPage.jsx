@@ -496,26 +496,24 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
               </div>
             </div>
 
-            {/* Bilah status ringkas di bawah kamera tanpa tombol pindai manual */}
-            <div className="shrink-0 flex flex-col gap-2.5 px-2 pb-0.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-left">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                    {isScanning ? scanStatusText : (isDioramaFull ? 'PARKIR PENUH' : 'SILAKAN MAJU')}
-                  </h1>
-                  <p className="text-xs sm:text-[13px] text-slate-400 mt-0.5">
-                    {isScanning
-                      ? 'Tunggu sebentar, sistem sedang memeriksa plat nomor kendaraan Anda'
-                      : isDioramaFull
-                        ? `Kapasitas diorama ${isMotor ? 'Motor' : 'Mobil'} penuh (0/2 slot tersedia)`
-                        : 'Posisikan plat nomor kendaraan di depan kamera lalu tekan tombol fisik gerbang masuk'}
-                  </p>
-                </div>
+            {/* Bilah status ringkas rata tengah di bawah kamera tanpa tombol pindai manual */}
+            <div className="shrink-0 flex flex-col items-center gap-2.5 px-2 pb-1 text-center">
+              <div className="flex flex-col items-center text-center">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  {isScanning ? scanStatusText : (isDioramaFull ? 'PARKIR PENUH' : 'SILAKAN MAJU')}
+                </h1>
+                <p className="text-xs sm:text-[13px] text-slate-400 mt-0.5">
+                  {isScanning
+                    ? 'Tunggu sebentar, sistem sedang memeriksa plat nomor kendaraan Anda'
+                    : isDioramaFull
+                      ? `Kapasitas diorama ${isMotor ? 'Motor' : 'Mobil'} penuh (0/2 slot tersedia)`
+                      : 'Posisikan plat nomor kendaraan di depan kamera lalu tekan tombol fisik gerbang masuk'}
+                </p>
               </div>
 
               {/* Tampilan pesan galat ringkas apabila pemindaian kamera gagal */}
               {errorMsg && (
-                <div className="text-rose-200 bg-rose-500/[0.09] px-3.5 py-2.5 rounded-xl border border-rose-500/30 text-xs flex flex-wrap items-center justify-between gap-2.5">
+                <div className="w-full text-rose-200 bg-rose-500/[0.09] px-3.5 py-2.5 rounded-xl border border-rose-500/30 text-xs flex flex-wrap items-center justify-center gap-2.5 text-center">
                   <div className="flex items-center gap-2">
                     <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
                     <span className="font-medium leading-relaxed">{errorMsg}</span>
