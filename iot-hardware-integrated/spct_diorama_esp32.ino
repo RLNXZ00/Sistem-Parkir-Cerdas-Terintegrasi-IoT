@@ -46,10 +46,10 @@
 // =========================================================================
 // 1. KONFIGURASI WIFI & BROKER MQTT LOKAL (SESUAIKAN DENGAN JARINGAN AKTIF)
 // =========================================================================
-const char* WIFI_SSID   = "Basisdata.USD";       // Nama jaringan Wi-Fi lokal diorama
-const char* WIFI_PASS   = "@basisdata#";         // Kata sandi jaringan Wi-Fi lokal
+const char* WIFI_SSID   = "Kost Pandawa";        // Nama jaringan Wi-Fi lokal diorama
+const char* WIFI_PASS   = "KostPandawa4";        // Kata sandi jaringan Wi-Fi lokal
 
-const char* MQTT_BROKER = "172.23.80.35";        // Alamat IP Wi-Fi PC broker Mosquitto lokal
+const char* MQTT_BROKER = "192.168.100.17";      // Alamat IP Wi-Fi PC broker Mosquitto lokal
 const int   MQTT_PORT   = 1883;                  // Port standar protokol MQTT
 const char* BASE_TOPIC  = "esp32/parkir/proyek4"; // Prefix topik dasar MQTT diorama
 
@@ -89,9 +89,9 @@ const int PIN_BTN[4]   = {2, 16, 32, 4};   // Pin tombol INPUT_PULLUP: 2, 16 (RX
 const int SUDUT_TURUN[4] = {180, 180, 0,  0};  // Posisi palang TERTUTUP (mendatar)
 const int SUDUT_NAIK[4]  = {90,  90,  90, 90}; // Posisi palang TERBUKA (ke atas)
 
-// Gerak servo cepat & responsif (~120 ms untuk 90 derajat, tetap halus bebas lonjakan arus)
-const unsigned long INTERVAL_GERAK_SERVO_MS = 8;  // Jeda per langkah gerak servo (8 ms)
-const int LANGKAH_DERAJAT = 6;                    // Besar kenaikan/penurunan sudut per langkah (6 derajat)
+// Gerak servo ultra-responsif (~54 ms untuk 90 derajat, menyerupai palang parkir otomatis sungguhan)
+const unsigned long INTERVAL_GERAK_SERVO_MS = 6;  // Jeda per langkah gerak servo (6 ms)
+const int LANGKAH_DERAJAT = 10;                   // Besar kenaikan/penurunan sudut per langkah (10 derajat)
 
 // Label tampilan gerbang untuk ke-4 layar OLED dan log Serial
 const char* NAMA_GERBANG[4] = {
@@ -644,8 +644,8 @@ HasilSensor cekUltrasonik(int trigPin, int echoPin) {
   delayMicroseconds(10);
   digitalWrite(trigPin, LOW);
 
-  // Timeout 25.000 us (~425 cm) agar tidak memblokir loop terlalu lama
-  hasil.durasiUs = pulseIn(echoPin, HIGH, 25000);
+  // Timeout 6.000 us (~100 cm maks) agar sensor diorama bebas blocking & mqtt.loop() selalu instan
+  hasil.durasiUs = pulseIn(echoPin, HIGH, 6000);
 
   if (hasil.durasiUs == 0) {
     hasil.jarakCm = -1.0;
