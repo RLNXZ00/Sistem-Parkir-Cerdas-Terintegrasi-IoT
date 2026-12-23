@@ -225,7 +225,7 @@ public class IotDioramaController
         {
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(result);
         }
-        if (!"SUKSES".equalsIgnoreCase(status))
+        if (!"SUKSES".equalsIgnoreCase(status) && !"GRATIS_OTOMATIS".equalsIgnoreCase(status))
         {
             return ResponseEntity.badRequest().body(result);
         }
