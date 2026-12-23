@@ -109,6 +109,20 @@ public class DeteksiPlatService
     @Value("${alpr.microservice.timeout-ms:20000}")
     private int alprTimeoutMs;
 
+    // Instansi HttpClient tunggal reusable (HTTP/1.1 keep-alive) agar polling status tidak membuka TCP handshake baru tiap detik
+    private final java.net.http.HttpClient alprStatusHttpClient = java.net.http.HttpClient.newBuilder()
+        .version(java.net.http.HttpClient.Version.HTTP_1_1)
+        .connectTimeout(Duration.ofMillis(3000))
+        .build();
+
+    // Instansi ObjectMapper tunggal reusable untuk parsing JSON status ALPR
+    private final ObjectMapper alprStatusMapper = new ObjectMapper();
+
+    // Cache singkat status ALPR per URL (2 detik) untuk meredam burst polling dari Dashboard & Kiosk bersamaan
+    private final Map<String, Map<String, Object>> alprStatusCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Long> alprStatusCacheTime = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long ALPR_STATUS_CACHE_TTL_MS = 2000L;
+
     // =====================================================================
     // Method Helper: Normalisasi Format Plat Nomor TNKB Indonesia
     // =====================================================================
@@ -707,46 +721,59 @@ public class DeteksiPlatService
         }
     }
 
-    // Method cekStatusMicroserviceAlpr untuk memeriksa status hidup dan URL siaran langsung Edge ALPR Microservice
-    public Map<String, Object> cekStatusMicroserviceAlpr(String laptopUrlOverride)
+    // Method resolveAlprBaseUrl untuk menormalisasi alamat dasar Edge ALPR Microservice (dari override atau application.properties)
+    public String resolveAlprBaseUrl(String laptopUrlOverride)
     {
-        // Menentukan alamat base URL target dari parameter override atau konfigurasi application.properties
         String baseUrl = (laptopUrlOverride != null && !laptopUrlOverride.isBlank()) ? laptopUrlOverride.trim() : alprMicroserviceUrl;
-        // Menghapus garis miring penutup di akhir URL agar penggabungan path bersih
+        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://"))
+        {
+            baseUrl = "http://" + baseUrl;
+        }
         if (baseUrl.endsWith("/"))
         {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+        return baseUrl;
+    }
+
+    // Method cekStatusMicroserviceAlpr untuk memeriksa status hidup dan URL siaran langsung Edge ALPR Microservice
+    public Map<String, Object> cekStatusMicroserviceAlpr(String laptopUrlOverride)
+    {
+        // Menentukan alamat base URL target yang sudah dinormalisasi
+        String baseUrl = resolveAlprBaseUrl(laptopUrlOverride);
+
+        // Kembalikan hasil cache singkat apabila status untuk URL yang sama baru saja dicek (< 2 detik lalu)
+        Long lastCachedAt = alprStatusCacheTime.get(baseUrl);
+        Map<String, Object> cachedPayload = alprStatusCache.get(baseUrl);
+        if (lastCachedAt != null && cachedPayload != null && (System.currentTimeMillis() - lastCachedAt) < ALPR_STATUS_CACHE_TTL_MS)
+        {
+            return cachedPayload;
         }
 
         // Menyiapkan map respons JSON terurut untuk informasi koneksi dan alamat stream kamera
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("alprBaseUrl", baseUrl); // Alamat dasar microservice ALPR
-        result.put("streamUrl", baseUrl + "/api/alpr/video_feed"); // Alamat endpoint MJPEG live video stream
+        result.put("streamUrl", baseUrl + "/api/alpr/video_feed"); // Alamat endpoint MJPEG langsung (untuk Kiosk HTTP)
+        result.put("proxyStreamUrl", "/api/gate/alpr-video-feed"); // Alamat proxy same-origin bebas Mixed Content (untuk Dashboard HTTPS)
         result.put("snapshotUrl", baseUrl + "/api/alpr/frame"); // Alamat endpoint snapshot JPEG terbaru
 
         try
         {
-            // Membangun HttpClient ringan dengan batas waktu koneksi singkat (1.5 detik) agar dashboard tidak lag
-            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
-                .connectTimeout(Duration.ofMillis(1500))
-                .build();
-
-            // Membangun request HTTP GET ke endpoint status Edge ALPR Microservice
+            // Membangun request HTTP GET ke endpoint status Edge ALPR Microservice dengan batas timeout 3 detik (tahan jitter Wi-Fi)
             java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
                 .uri(java.net.URI.create(baseUrl + "/api/alpr/status"))
-                .timeout(Duration.ofMillis(1500))
+                .timeout(Duration.ofMillis(3000))
                 .GET()
                 .build();
 
-            // Mengirimkan permintaan status secara sinkron
-            java.net.http.HttpResponse<String> response = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+            // Mengirimkan permintaan status menggunakan HttpClient keep-alive bersama
+            java.net.http.HttpResponse<String> response = alprStatusHttpClient.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
 
             // Jika microservice merespons HTTP 200 OK, ekstrak seluruh informasi status kamera
             if (response.statusCode() == 200)
             {
-                ObjectMapper mapper = new ObjectMapper();
                 @SuppressWarnings("unchecked")
-                Map<String, Object> alprData = mapper.readValue(response.body(), Map.class);
+                Map<String, Object> alprData = alprStatusMapper.readValue(response.body(), Map.class);
 
                 result.put("online", true); // Menandai layanan microservice ALPR sedang aktif/menyala
                 result.put("cameraOpen", Boolean.TRUE.equals(alprData.get("cameraOpen"))); // Status keterbukaan webcam fisik
@@ -758,12 +785,15 @@ public class DeteksiPlatService
                 result.put("simulationMode", Boolean.TRUE.equals(alprData.get("simulationMode"))); // Mode simulasi AI
                 result.put("lastDetection", alprData.get("lastDetection")); // Data plat terakhir dari kamera
                 result.put("timestamp", alprData.get("timestamp")); // Stempel waktu status microservice
+
+                alprStatusCache.put(baseUrl, result);
+                alprStatusCacheTime.put(baseUrl, System.currentTimeMillis());
                 return result;
             }
         }
         catch (Exception ignored)
         {
-            // Microservice tidak menyala atau sedang tidak dapat dijangkau
+            // Microservice tidak menyala atau sedang mengalami gangguan jaringan sementara
         }
 
         // Mengisi payload cadangan saat layanan kamera Edge ALPR sedang mati/offline
@@ -772,6 +802,8 @@ public class DeteksiPlatService
         result.put("state", "OFFLINE");
         result.put("activeCameraId", null);
         result.put("pesan", "Edge ALPR Microservice tidak terjangkau di " + baseUrl);
+        alprStatusCache.put(baseUrl, result);
+        alprStatusCacheTime.put(baseUrl, System.currentTimeMillis());
         return result;
     }
 

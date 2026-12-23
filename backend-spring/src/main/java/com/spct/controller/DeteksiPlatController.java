@@ -18,15 +18,20 @@ import com.spct.service.IotDioramaService;
 import org.springframework.beans.factory.annotation.Autowired;
 // Import anotasi Lazy dari Spring Framework
 import org.springframework.context.annotation.Lazy;
-// Import enum HttpStatus dari Spring HTTP
+// Import kelas ResponseEntity dan header HTTP dari Spring HTTP
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-// Import kelas ResponseEntity dari Spring HTTP
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-// Import anotasi-anotasi Spring Web REST Controller
+// Import anotasi-anotasi Spring Web REST Controller dan StreamingResponseBody untuk proxy MJPEG
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-// Import tipe data BigDecimal untuk nominal saldo
+// Import utilitas IO dan jaringan standar Java untuk meneruskan stream MJPEG kamera ALPR
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.HttpURLConnection;
+import java.net.URI;
 // Import pembanding Comparator dari java util
 import java.util.Comparator;
 // Import antarmuka Map dari java util
@@ -467,5 +472,65 @@ public class DeteksiPlatController
                 ))
                 .collect(Collectors.toList())
         );
+    }
+
+    // =====================================================================
+    // Endpoint GET: Proxy Stream MJPEG Same-Origin (Bebas HTTPS Mixed Content)
+    // =====================================================================
+
+    // Method GET proxyAlprVideoFeed meneruskan stream MJPEG dari laptop ALPR GPU agar Dashboard Web HTTPS tampil stabil
+    @GetMapping("/alpr-video-feed")
+    public ResponseEntity<StreamingResponseBody> proxyAlprVideoFeed(
+        @RequestParam(required = false) String laptopUrl)
+    {
+        // Tentukan URL upstream video_feed Edge ALPR Microservice
+        String upstreamUrl = deteksiPlatService.resolveAlprBaseUrl(laptopUrl) + "/api/alpr/video_feed";
+
+        StreamingResponseBody body = outputStream -> {
+            HttpURLConnection conn = null;
+            try
+            {
+                conn = (HttpURLConnection) URI.create(upstreamUrl).toURL().openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(8000);
+                conn.setDoInput(true);
+                conn.connect();
+
+                if (conn.getResponseCode() != 200)
+                {
+                    return;
+                }
+
+                try (InputStream in = conn.getInputStream())
+                {
+                    byte[] buffer = new byte[16384];
+                    int bytesRead;
+                    while ((bytesRead = in.read(buffer)) != -1)
+                    {
+                        outputStream.write(buffer, 0, bytesRead);
+                        outputStream.flush();
+                    }
+                }
+            }
+            catch (Exception ignored)
+            {
+                // Normal apabila browser menutup tab atau memutus koneksi MJPEG
+            }
+            finally
+            {
+                if (conn != null)
+                {
+                    conn.disconnect();
+                }
+            }
+        };
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("multipart/x-mixed-replace; boundary=frame"));
+        headers.setCacheControl("no-store, no-cache, must-revalidate, max-age=0");
+        headers.setPragma("no-cache");
+
+        return new ResponseEntity<>(body, headers, HttpStatus.OK);
     }
 }

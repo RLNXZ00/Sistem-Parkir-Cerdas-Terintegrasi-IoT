@@ -350,14 +350,14 @@ class AlprMicroserviceEngine:
         jenis_kode = "MOT" if str(self.active_vehicle_type).upper() == "MOTOR" else "MOB"
         return f"PG-{arah_kode}-{jenis_kode}"
 
-    def update_stream_frame(self, frame_bgr, quality=68):
-        """Mengodekan frame OpenCV terbaru ke format JPEG terkompresi untuk siaran langsung MJPEG dengan cepat."""
+    def update_stream_frame(self, frame_bgr, quality=62):
+        """Mengodekan frame OpenCV terbaru ke format JPEG terkompresi ringan (~640px) agar mulus melintasi Wi-Fi LAN."""
         try:
-            # Perkecil dimensi frame stream maksimal lebar 854px dengan INTER_LINEAR (~2.8x lebih cepat dari INTER_AREA)
+            # Perkecil dimensi frame stream maksimal lebar 640px dengan INTER_LINEAR (hemat ~70% bandwidth Wi-Fi, AI tetap pakai frame penuh)
             h, w = frame_bgr.shape[:2]
-            if w > 854:
-                scale = 854.0 / float(w)
-                stream_frame = cv2.resize(frame_bgr, (854, int(h * scale)), interpolation=cv2.INTER_LINEAR)
+            if w > 640:
+                scale = 640.0 / float(w)
+                stream_frame = cv2.resize(frame_bgr, (640, int(h * scale)), interpolation=cv2.INTER_LINEAR)
             else:
                 stream_frame = frame_bgr
 
@@ -605,7 +605,7 @@ class AlprHttpHandler(BaseHTTPRequestHandler):
                         self.wfile.write(jpeg_bytes)
                         self.wfile.write(b"\r\n")
                         self.wfile.flush()
-                    time.sleep(0.025)
+                    time.sleep(0.045)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 # Klien browser menutup tab atau memutus koneksi stream secara normal
                 pass
@@ -922,7 +922,7 @@ def opencv_camera_worker():
                     freeze_state["active"] = False
                     freeze_state["frame"] = None
 
-    # ── Thread C: Encoder JPEG MJPEG asinkron hingga ~30 FPS agar tidak membebani loop kamera ──
+    # ── Thread C: Encoder JPEG MJPEG asinkron ~20 FPS ringan untuk jaringan Wi-Fi LAN ──
     def stream_encoder_loop():
         last_enc_seq = 0
         while not stop_workers.is_set() and not SHUTDOWN_EVENT.is_set():
@@ -931,10 +931,10 @@ def opencv_camera_worker():
                 frm = enc_state["frame"]
             if frm is not None and cur_seq != last_enc_seq:
                 last_enc_seq = cur_seq
-                ALPR_ENGINE.update_stream_frame(frm, quality=75)
-                time.sleep(0.025)
+                ALPR_ENGINE.update_stream_frame(frm, quality=62)
+                time.sleep(0.045)
             else:
-                time.sleep(0.008)
+                time.sleep(0.01)
 
     threading.Thread(target=camera_reader_loop, daemon=True).start()
     threading.Thread(target=ai_inference_loop, daemon=True).start()
