@@ -1113,6 +1113,11 @@ html.light-theme .dashboard-card.border-l-sky-500:hover {
   border-left-color: #0284c7 !important;
 }
 
+html.light-theme .border-l-emerald-500,
+html.light-theme .dashboard-card.border-l-emerald-500:hover {
+  border-left-color: #059669 !important;
+}
+
 html.light-theme .border-l-amber-500,
 html.light-theme .dashboard-card.border-l-amber-500:hover {
   border-left-color: #d97706 !important;
@@ -1262,6 +1267,18 @@ html.light-theme .spct-badge-cyan {
   background-color: #e0f2fe !important;
   color: #0369a1 !important;
   border-color: #7dd3fc !important;
+}
+
+.spct-badge-emerald {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.light-theme .spct-badge-emerald {
+  background-color: #d1fae5 !important;
+  color: #047857 !important;
+  border-color: #6ee7b7 !important;
 }
 
 .spct-badge-amber {

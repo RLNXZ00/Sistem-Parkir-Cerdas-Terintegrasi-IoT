@@ -24,6 +24,8 @@ import {
   Info,
   Layers,
   Loader2,
+  LogIn,
+  LogOut,
   Map as MapIcon,
   ParkingSquare,
   Radio,
@@ -99,8 +101,9 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   // Inisialisasi state selectedSlotId untuk menyimpan ID slot yang diklik agar pop-up kamera pemantau terbuka
   const [selectedSlotId, setSelectedSlotId] = useState(null);
-  // Inisialisasi state showSensorHistoryModal untuk mengontrol tampilan pop-up Riwayat Aktivitas Sensor IoT normal
+  // Inisialisasi state showSensorHistoryModal dan tab penyaring Masuk/Keluar untuk pop-up Riwayat Aktivitas Sensor IoT
   const [showSensorHistoryModal, setShowSensorHistoryModal] = useState(false);
+  const [sensorHistoryFilter, setSensorHistoryFilter] = useState('ALL');
   // Inisialisasi state status koneksi siaran langsung kamera Edge ALPR untuk Monitor Gerbang Langsung & modal slot
   const [slotCamAlprStatus, setSlotCamAlprStatus] = useState({ online: false, streamUrl: null, state: 'OFFLINE', activeCameraId: null });
   // Inisialisasi state penanda galat stream MJPEG dan versi cache-buster untuk muat ulang feed kamera
@@ -352,7 +355,7 @@ export default function DashboardPage() {
   const sensorOnline = sensorList.filter(s => s.statusSensor?.toUpperCase() === 'ON').length;
   // Menghitung jumlah anomali yang berstatus BELUM_DITANGANI
   const logBelumDitangani = logs.filter(l => l.statusResolusi === 'BELUM_DITANGANI').length;
-  // Menyaring log aktivitas sensor parkir normal (INFO non-anomali) untuk ditampilkan di modal Riwayat Sensor
+  // Menyaring log aktivitas sensor parkir normal (INFO non-anomali: masuk dan keluar) untuk ditampilkan di modal Riwayat Sensor
   const sensorActivityLogs = logs.filter(
     l =>
       l.tingkatKeparahan === 'INFO' &&
@@ -360,6 +363,15 @@ export default function DashboardPage() {
       l.jenisKejadian !== 'SENSOR_OFFLINE_TIMEOUT' &&
       l.jenisKejadian !== 'KENDARAAN_BEDA_DIMENSI'
   );
+  // Menghitung jumlah catatan kendaraan masuk dan keluar untuk lencana filter pada modal Riwayat Sensor
+  const sensorEntryCount = sensorActivityLogs.filter(l => l.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_MASUK').length;
+  const sensorExitCount = sensorActivityLogs.filter(l => l.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_KELUAR').length;
+  // Memfilter daftar riwayat aktivitas sensor sesuai tab aktif ('ALL', 'MASUK', atau 'KELUAR')
+  const filteredSensorActivityLogs = sensorActivityLogs.filter(l => {
+    if (sensorHistoryFilter === 'MASUK') return l.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_MASUK';
+    if (sensorHistoryFilter === 'KELUAR') return l.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_KELUAR';
+    return true;
+  });
 
   // Fungsi pembantu untuk mencari status sensor berdasarkan ID slot
   const getSensorStatus = (idSlot) => {
@@ -1412,31 +1424,72 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            {/* Daftar scrollable log aktivitas sensor parkir normal adaptif mode terang & gelap */}
+            {/* Bilah filter tab Semua / Masuk / Keluar pada modal Riwayat Aktivitas Sensor */}
+            <div className="px-5 py-3 border-b border-outline-variant/40 bg-surface-container-low/60 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap gap-1 bg-surface-container/80 p-1 rounded-lg border border-outline-variant/50">
+                {[
+                  { id: 'ALL', label: t('dash.sensorHistoryFilterAll', 'Semua'), count: sensorActivityLogs.length },
+                  { id: 'MASUK', label: t('dash.sensorHistoryFilterIn', 'Masuk'), count: sensorEntryCount },
+                  { id: 'KELUAR', label: t('dash.sensorHistoryFilterOut', 'Keluar'), count: sensorExitCount },
+                ].map(tab => (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    onClick={() => setSensorHistoryFilter(tab.id)}
+                    className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      sensorHistoryFilter === tab.id
+                        ? 'spct-seg-active border font-semibold'
+                        : 'border border-transparent text-text-muted hover:text-on-surface hover:bg-surface-container-high'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-[11px] tabular-nums opacity-75">({tab.count})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Daftar scrollable log aktivitas sensor parkir normal (masuk & keluar) adaptif mode terang & gelap */}
             <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-2.5 bg-background">
-              {sensorActivityLogs.length === 0 ? (
+              {filteredSensorActivityLogs.length === 0 ? (
                 <div className="py-14 flex flex-col items-center justify-center gap-2.5 text-text-muted">
                   <History className="w-9 h-9 text-sky-500/60" strokeWidth={1.6} aria-hidden="true" />
                   <p className="font-mono text-xs text-center">
-                    {t('dash.sensorHistoryEmpty', 'Belum ada catatan riwayat aktivitas sensor.')}
+                    {sensorHistoryFilter === 'MASUK'
+                      ? t('dash.sensorHistoryEmptyIn', 'Belum ada catatan kendaraan masuk pada sensor.')
+                      : sensorHistoryFilter === 'KELUAR'
+                        ? t('dash.sensorHistoryEmptyOut', 'Belum ada catatan kendaraan keluar pada sensor.')
+                        : t('dash.sensorHistoryEmpty', 'Belum ada catatan riwayat aktivitas sensor.')}
                   </p>
                 </div>
               ) : (
-                sensorActivityLogs.map((log) => {
+                filteredSensorActivityLogs.map((log) => {
                   const slotKode = log.slotTerkait?.idSlot ? log.slotTerkait.idSlot.replace(/^M(\d+)/, 'B$1') : '-';
                   const waktuStr = log.waktuKejadian ? new Date(log.waktuKejadian).toLocaleTimeString('id-ID') : '-';
+                  const isKeluar = log.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_KELUAR';
+                  const isMasuk = log.jenisKejadian === 'SENSOR_MENDETEKSI_MOBIL_MASUK';
+                  // Menentukan aksen warna kiri, ikon, dan lencana pembeda antara kendaraan MASUK (biru) dan KELUAR (hijau emerald)
+                  const leftBorderCls = isKeluar ? 'border-l-emerald-500' : 'border-l-sky-500';
+                  const toneCls = isKeluar ? 'spct-tone-emerald' : 'spct-tone-sky';
+                  const badgeCls = isKeluar ? 'spct-badge-emerald' : 'spct-badge-cyan';
+                  const badgeLabel = isKeluar
+                    ? t('dash.sensorHistoryBadgeOut', 'KELUAR')
+                    : isMasuk
+                      ? t('dash.sensorHistoryBadgeIn', 'MASUK')
+                      : 'INFO';
+                  const RowIcon = isKeluar ? LogOut : isMasuk ? LogIn : Info;
                   return (
                     <div
                       key={log.idLog}
-                      className="dashboard-card rounded-xl border border-l-[3px] border-l-sky-500 px-4 py-3.5 flex items-start gap-3 transition-colors"
+                      className={`dashboard-card rounded-xl border border-l-[3px] ${leftBorderCls} px-4 py-3.5 flex items-start gap-3 transition-colors`}
                     >
                       <div className="mt-0.5 shrink-0">
-                        <Info className="w-4 h-4 spct-tone-sky" strokeWidth={2} aria-hidden="true" />
+                        <RowIcon className={`w-4 h-4 ${toneCls}`} strokeWidth={2} aria-hidden="true" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border spct-badge-cyan">
-                            INFO
+                          <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border ${badgeCls}`}>
+                            {badgeLabel}
                           </span>
                           <span className="text-on-surface font-semibold font-mono text-xs">SLOT {slotKode}</span>
                           <span className="text-text-muted text-xs">· {translateLogEventType(log.jenisKejadian, lang)}</span>
@@ -1449,7 +1502,7 @@ export default function DashboardPage() {
                             <Clock className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                             <span>{waktuStr}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 font-medium spct-tone-sky">
+                          <span className={`inline-flex items-center gap-1 font-medium ${toneCls}`}>
                             <Activity className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                             <span>{t('dash.sensorHistoryNormal', 'Aktivitas Normal')}</span>
                           </span>
@@ -1464,7 +1517,7 @@ export default function DashboardPage() {
             {/* Footer Modal Riwayat Sensor */}
             <div className="px-5 py-3.5 border-t border-outline-variant/50 bg-surface-container-low flex items-center justify-between gap-2 shrink-0">
               <span className="font-mono text-xs text-text-muted tabular-nums">
-                {sensorActivityLogs.length} {t('dash.sensorHistoryCount', 'catatan aktivitas normal')}
+                {filteredSensorActivityLogs.length} {t('dash.sensorHistoryCount', 'catatan aktivitas normal')}
               </span>
               <button
                 type="button"

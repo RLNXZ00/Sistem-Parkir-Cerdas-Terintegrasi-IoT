@@ -100,7 +100,14 @@ export const translations = {
     'dash.sensorHistoryTitle': 'Riwayat Aktivitas Sensor IoT', // Judul modal riwayat sensor normal
     'dash.sensorHistorySubtitle': 'Catatan deteksi kendaraan masuk dan keluar normal dari sensor ultrasonik.', // Subjudul modal riwayat sensor
     'dash.sensorHistoryNormal': 'Aktivitas Normal', // Lencana status untuk log sensor normal
+    'dash.sensorHistoryFilterAll': 'Semua', // Tab filter semua riwayat sensor (masuk & keluar)
+    'dash.sensorHistoryFilterIn': 'Masuk', // Tab filter khusus riwayat kendaraan masuk slot
+    'dash.sensorHistoryFilterOut': 'Keluar', // Tab filter khusus riwayat kendaraan keluar slot
+    'dash.sensorHistoryBadgeIn': 'MASUK', // Lencana kartu riwayat kendaraan masuk slot
+    'dash.sensorHistoryBadgeOut': 'KELUAR', // Lencana kartu riwayat kendaraan keluar slot
     'dash.sensorHistoryEmpty': 'Belum ada catatan riwayat aktivitas sensor.', // Pesan kosong riwayat sensor
+    'dash.sensorHistoryEmptyIn': 'Belum ada catatan kendaraan masuk pada sensor.', // Pesan kosong tab masuk
+    'dash.sensorHistoryEmptyOut': 'Belum ada catatan kendaraan keluar pada sensor.', // Pesan kosong tab keluar
     'dash.sensorHistoryCount': 'catatan aktivitas normal', // Label jumlah catatan di footer modal riwayat sensor
     'dash.activeAlertsTitle': 'Peringatan Aktif', // Judul panel kartu Active Alerts
     'dash.alertsCount': 'Peringatan', // Label hitungan jumlah peringatan
@@ -460,7 +467,14 @@ export const translations = {
     'dash.sensorHistoryTitle': 'IoT Sensor Activity History', // Normal sensor history modal title
     'dash.sensorHistorySubtitle': 'Normal vehicle arrival and departure logs recorded by ultrasonic sensors.', // Normal sensor history modal subtitle
     'dash.sensorHistoryNormal': 'Normal Activity', // Status badge for normal sensor events
+    'dash.sensorHistoryFilterAll': 'All', // Filter tab for all sensor history (entry & exit)
+    'dash.sensorHistoryFilterIn': 'Entry', // Filter tab for vehicle entry sensor events
+    'dash.sensorHistoryFilterOut': 'Exit', // Filter tab for vehicle exit sensor events
+    'dash.sensorHistoryBadgeIn': 'ENTRY', // Card badge for vehicle entry
+    'dash.sensorHistoryBadgeOut': 'EXIT', // Card badge for vehicle exit
     'dash.sensorHistoryEmpty': 'No normal sensor activity records yet.', // Empty state for sensor history
+    'dash.sensorHistoryEmptyIn': 'No vehicle entry sensor records yet.', // Empty state for entry tab
+    'dash.sensorHistoryEmptyOut': 'No vehicle exit sensor records yet.', // Empty state for exit tab
     'dash.sensorHistoryCount': 'normal activity records', // Footer count label in sensor history modal
     'dash.activeAlertsTitle': 'Active Alerts', // Active Alerts panel title
     'dash.alertsCount': 'Alerts', // Alert count suffix
