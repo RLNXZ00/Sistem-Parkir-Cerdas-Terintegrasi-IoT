@@ -14,6 +14,8 @@ import FailedPage from './pages/FailedPage';
 
 // Import komponen halaman gerbang keluar: pemindaian plat nomor dan antrean keluar
 import ExitScanPage from './pages/ExitScanPage';
+// Import komponen halaman pembayaran QR Code QRIS & E-Wallet di dalam Kiosk Keluar
+import ExitPaymentPage from './pages/ExitPaymentPage';
 // Import komponen halaman sukses keluar: konfirmasi pembayaran lunas dan pembukaan palang
 import ExitSuccessPage from './pages/ExitSuccessPage';
 // Import komponen halaman gagal keluar: notifikasi saldo e-wallet kurang
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="/exit" element={<ExitScanPage key="keluar-mobil" jenis="MOBIL" />} />
         {/* Rute gerbang keluar khusus motor */}
         <Route path="/exit/motor" element={<ExitScanPage key="keluar-motor" jenis="MOTOR" />} />
+        {/* Rute layar pembayaran QR Code QRIS & E-Wallet pasca scan plat keluar */}
+        <Route path="/exit/payment" element={<ExitPaymentPage />} />
         {/* Rute konfirmasi pembayaran lunas dan palang barrier terangkat */}
         <Route path="/exit/success" element={<ExitSuccessPage />} />
         {/* Rute notifikasi pembayaran gagal akibat saldo tidak mencukupi */}
