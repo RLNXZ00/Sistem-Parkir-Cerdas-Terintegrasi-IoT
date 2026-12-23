@@ -11,7 +11,7 @@ export const translations = {
   id: {
     // === [BERSAMA: PETUGAS & MANAJER] Frasa navigasi bilah samping (Sidebar) ===
     'nav.systemTitle': 'SPCT IoT', // Judul merek sistem
-    'nav.systemSubtitle': 'Sistem Parkir Cerdas', // Sub-judul sistem
+    'nav.systemSubtitle': 'Sistem Monitoring Parkir Terpadu', // Sub-judul sistem
     'nav.fieldDashboard': 'Live Dashboard', // Label menu dashboard lapangan
     'nav.managementDashboard': 'Dashboard Manajemen', // Label menu dashboard manajemen
     'nav.gateLive': 'Operasional Gerbang', // Label menu kamera gerbang
@@ -356,7 +356,7 @@ export const translations = {
   en: {
     // === [SHARED: FIELD OFFICER & MANAGER] Navigation & Sidebar labels ===
     'nav.systemTitle': 'SPCT IoT', // System brand title
-    'nav.systemSubtitle': 'Smart Parking System', // System brand subtitle
+    'nav.systemSubtitle': 'Integrated Parking Monitoring System', // System brand subtitle
     'nav.fieldDashboard': 'Live Dashboard', // Field dashboard navigation label
     'nav.managementDashboard': 'Management Dashboard', // Executive management navigation label
     'nav.gateLive': 'Gate Operations', // Gate operations navigation label
