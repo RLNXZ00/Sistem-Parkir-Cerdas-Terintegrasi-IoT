@@ -38,8 +38,22 @@ export default function ExitFailedPage() {
       ? Math.max(0, totalBiaya - saldoAnda)
       : null;
 
-  // Kembali ke tampilan pasca-scan (Simulasi Exit) agar pengguna tidak perlu memindai plat ulang
+  // Kembali ke layar pembayaran /exit/payment atau tampilan pasca-scan agar pengguna tidak perlu memindai plat ulang
   const handleCobaLagi = () => {
+    if (location.state?.fromExitPayment) {
+      navigate('/exit/payment', {
+        replace: true,
+        state: {
+          session: location.state?.session || null,
+          jenisKendaraan: location.state?.jenisKendaraan || 'MOBIL',
+          durasiSimulasi: location.state?.durasiSimulasi,
+          saldo: location.state?.saldo,
+          handledFailEventId: location.state?.handledFailEventId || data?.eventId || null,
+        },
+      });
+      return;
+    }
+
     const retryPlate =
       location.state?.detectedPlate ||
       (data?.platNomor ? { platNomor: data.platNomor, idSlot: data.idSlotDibebaskan || null } : null);
