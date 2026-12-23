@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -274,5 +275,52 @@ public class IotDioramaController
     public ResponseEntity<Map<String, Object>> cancelQrisExitSession()
     {
         return ResponseEntity.ok(iotDioramaService.batalkanSesiQrisKeluar());
+    }
+
+    // Method POST /api/iot/payment-gateway/midtrans/check-now untuk memicu cek status transaksi Midtrans Sandbox secara instan
+    @PostMapping("/payment-gateway/midtrans/check-now")
+    public ResponseEntity<Map<String, Object>> checkMidtransStatusNow()
+    {
+        return ResponseEntity.ok(iotDioramaService.cekStatusMidtransSekarang());
+    }
+
+    // Method POST /api/iot/payment-gateway/midtrans/webhook untuk menerima HTTP Notification resmi dari Midtrans (verifikasi SHA-512)
+    @PostMapping("/payment-gateway/midtrans/webhook")
+    public ResponseEntity<Map<String, Object>> handleMidtransWebhook(@RequestBody Map<String, Object> body)
+    {
+        Map<String, Object> result = iotDioramaService.tanganiWebhookMidtrans(body);
+        if ("INVALID_SIGNATURE".equalsIgnoreCase(String.valueOf(result.get("status"))))
+        {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // Method GET /api/iot/payment-gateway/qris/mobile/{code} untuk halaman pembayaran HP setelah memindai QR OLED
+    @GetMapping("/payment-gateway/qris/mobile/{code}")
+    public ResponseEntity<Map<String, Object>> getMobileQrisDetail(@PathVariable String code)
+    {
+        Map<String, Object> result = iotDioramaService.getDetailPembayaranMobile(code);
+        if ("TIDAK_DITEMUKAN".equalsIgnoreCase(String.valueOf(result.get("status"))))
+        {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // Method POST /api/iot/payment-gateway/qris/mobile/{code}/pay untuk melunasi tagihan langsung dari HP & membuka palang otomatis
+    @PostMapping("/payment-gateway/qris/mobile/{code}/pay")
+    public ResponseEntity<Map<String, Object>> payMobileQris(
+        @PathVariable String code,
+        @RequestBody(required = false) Map<String, Object> body)
+    {
+        String wallet = (body != null && body.get("wallet") != null) ? String.valueOf(body.get("wallet")) : "QRIS Mobile";
+        Map<String, Object> result = iotDioramaService.prosesPembayaranDariHp(code, wallet);
+        String status = String.valueOf(result.getOrDefault("status", "GAGAL"));
+        if ("SESI_KEDALUWARSA".equalsIgnoreCase(status) || "TIDAK_DITEMUKAN".equalsIgnoreCase(status))
+        {
+            return ResponseEntity.badRequest().body(result);
+        }
+        return ResponseEntity.ok(result);
     }
 }

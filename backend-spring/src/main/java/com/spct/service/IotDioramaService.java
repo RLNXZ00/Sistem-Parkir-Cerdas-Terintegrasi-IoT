@@ -119,6 +119,9 @@ public class IotDioramaService
     @Autowired
     private PaymentGatewayQrisService paymentGatewayQrisService; // Layanan pembangkit QRIS EMVCo & bitmap QR Code OLED
 
+    @Autowired
+    private MidtransQrisService midtransQrisService; // Layanan integrasi Midtrans Sandbox Core API (charge, polling, & webhook)
+
     // Konfigurasi properti awal dari application.properties
     @Value("${spct.iot.mode:FULL_APP}")
     private String configuredMode;
@@ -160,6 +163,8 @@ public class IotDioramaService
     private final Object stateLock = new Object();
     // Lock terpisah khusus operasi query database Auto-Full agar tidak memblokir telemetri MQTT
     private final Object autoFullLock = new Object();
+    // Lock khusus pelunasan QRIS agar auto-polling Midtrans, webhook, dan konfirmasi manual tidak pernah bentrok ganda
+    private final Object midtransConfirmLock = new Object();
 
     // Klien MQTT Eclipse Paho
     private volatile MqttClient mqttClient;
@@ -842,12 +847,62 @@ public class IotDioramaService
         // Hitung nominal tagihan resmi menggunakan rumus tunggal TransaksiPembayaranService (Single Source of Truth)
         BigDecimal nominalTagihan = transaksiPembayaranService.hitungTarif((int) durasiMenit);
 
+        // Jika sebelumnya sudah ada transaksi Midtrans pending untuk sesi lama, batalkan secara asinkron agar rapi
+        Map<String, Object> sesiLama = this.pendingExitSession;
+        if (sesiLama != null && Boolean.TRUE.equals(sesiLama.get("active")) && sesiLama.get("midtransOrderId") != null)
+        {
+            final String orderLama = String.valueOf(sesiLama.get("midtransOrderId"));
+            eventExecutor.submit(() -> midtransQrisService.batalkanTransaksiMidtrans(orderLama));
+        }
+
         // Bangkitkan paket QRIS lengkap (EMVCo payload + compact QR bitmap untuk OLED SSD1306 128x64)
         Map<String, Object> paketQris = paymentGatewayQrisService.buatPaketPembayaranQris(
             platResmi, jenis.name(), idSlot, nominalTagihan
         );
+        String invoiceId = String.valueOf(paketQris.get("qrisInvoiceId"));
         int qrSize = ((Number) paketQris.get("qrSize")).intValue();
         String qrHex = String.valueOf(paketQris.get("qrHex"));
+
+        // Coba buat transaksi QRIS dinamis ke Midtrans Sandbox apabila nominal > Rp 0 dan Server Key sudah terpasang
+        String paymentProvider = "LOCAL_QRIS";
+        String paymentGatewayStatus = "MENUNGGU_KONFIRMASI_PETUGAS";
+        String midtransOrderId = null;
+        String midtransTransactionId = null;
+        String midtransTransactionStatus = null;
+        String midtransExpiryTime = null;
+        String midtransQrImageUrl = null;
+        String midtransQrString = null;
+        String midtransError = null;
+        boolean autoPollingActive = false;
+
+        if (nominalTagihan.compareTo(BigDecimal.ZERO) == 0)
+        {
+            paymentProvider = "GRACE_PERIOD_FREE";
+            paymentGatewayStatus = "GRACE_PERIOD_GRATIS";
+        }
+        else if (midtransQrisService.isMidtransAktif())
+        {
+            Map<String, Object> mtRes = midtransQrisService.buatTransaksiQrisMidtrans(
+                invoiceId, nominalTagihan, platResmi, jenis.name(), idSlot
+            );
+            if (Boolean.TRUE.equals(mtRes.get("sukses")))
+            {
+                paymentProvider = "MIDTRANS_SANDBOX";
+                paymentGatewayStatus = "MENUNGGU_PEMBAYARAN_MIDTRANS";
+                midtransOrderId = String.valueOf(mtRes.getOrDefault("orderId", invoiceId));
+                midtransTransactionId = mtRes.get("transactionId") != null ? String.valueOf(mtRes.get("transactionId")) : null;
+                midtransTransactionStatus = String.valueOf(mtRes.getOrDefault("transactionStatus", "pending"));
+                midtransExpiryTime = mtRes.get("expiryTime") != null ? String.valueOf(mtRes.get("expiryTime")) : null;
+                midtransQrImageUrl = mtRes.get("qrImageUrl") != null ? String.valueOf(mtRes.get("qrImageUrl")) : null;
+                midtransQrString = mtRes.get("qrString") != null ? String.valueOf(mtRes.get("qrString")) : null;
+                autoPollingActive = true;
+            }
+            else
+            {
+                midtransError = String.valueOf(mtRes.getOrDefault("pesan", "Gagal membuat transaksi Midtrans Sandbox."));
+                System.err.println("[MIDTRANS-QRIS] Fallback ke LOCAL_QRIS: " + midtransError);
+            }
+        }
 
         // Kirim QR Code QRIS ke layar OLED gerbang keluar terkait via MQTT /cmd
         boolean oledQrSent = kirimPerintahOledQris(gate, qrSize, qrHex, platResmi, nominalTagihan);
@@ -872,119 +927,316 @@ public class IotDioramaService
         session.put("durasiSimulasi", durasiSimulasiOpsional);
         session.put("nominalTagihan", nominalTagihan);
         session.put("statusPembayaran", "BELUM_LUNAS");
-        session.put("paymentGatewayStatus", "MENUNGGU_KONFIRMASI_PETUGAS");
+        session.put("paymentProvider", paymentProvider);
+        session.put("paymentGatewayStatus", paymentGatewayStatus);
         session.put("metodePembayaran", MetodePembayaran.QRIS.name());
-        session.put("qrisInvoiceId", paketQris.get("qrisInvoiceId"));
+        session.put("qrisInvoiceId", invoiceId);
+        session.put("shortCode", paketQris.get("shortCode"));
+        session.put("scanUrl", paketQris.get("scanUrl"));
+        session.put("detectedLanIp", paketQris.get("detectedLanIp"));
         session.put("merchantName", paketQris.get("merchantName"));
         session.put("merchantCity", paketQris.get("merchantCity"));
         session.put("merchantNmid", paketQris.get("merchantNmid"));
-        session.put("qrisPayload", paketQris.get("qrisPayload"));
+        session.put("qrisPayload", midtransQrString != null && !midtransQrString.isBlank() ? midtransQrString : paketQris.get("qrisPayload"));
         session.put("qrisCompactPayload", paketQris.get("qrisCompactPayload"));
         session.put("qrSize", qrSize);
         session.put("qrHex", qrHex);
+        session.put("midtransOrderId", midtransOrderId);
+        session.put("midtransTransactionId", midtransTransactionId);
+        session.put("midtransTransactionStatus", midtransTransactionStatus);
+        session.put("midtransExpiryTime", midtransExpiryTime);
+        session.put("midtransQrImageUrl", midtransQrImageUrl);
+        session.put("midtransQrString", midtransQrString);
+        session.put("midtransSimulatorUrl", MidtransQrisService.MIDTRANS_QRIS_SIMULATOR_URL);
+        session.put("midtransError", midtransError);
+        session.put("autoPollingActive", autoPollingActive);
         session.put("oledQrActive", true);
         session.put("oledQrSent", oledQrSent);
         session.put("createdAt", LocalDateTime.now().toString());
-        session.put("pesan", "QR Code QRIS untuk " + platResmi + " (" + formatRupiahRingkas(nominalTagihan)
-            + ") tampil di OLED Gerbang Keluar " + gate + ". Silakan scan QRIS lalu tunggu konfirmasi petugas.");
+        session.put("pesan", "MIDTRANS_SANDBOX".equals(paymentProvider)
+            ? "QRIS Midtrans Sandbox aktif untuk " + platResmi + " (" + formatRupiahRingkas(nominalTagihan)
+                + "). Palang akan terbuka otomatis segera setelah pembayaran berstatus settlement."
+            : "QR Code QRIS untuk " + platResmi + " (" + formatRupiahRingkas(nominalTagihan)
+                + ") tampil di OLED Gerbang Keluar " + gate + ". Silakan scan QRIS lalu tunggu konfirmasi petugas.");
 
         this.pendingExitSession = session;
         kirimEventPaymentGatewayWebSocket("QRIS_DISPLAYED", session);
-        System.out.println("[PAYMENT-QRIS] QRIS " + paketQris.get("qrisInvoiceId") + " untuk " + platResmi
+        System.out.println("[PAYMENT-QRIS] QRIS " + invoiceId + " (" + paymentProvider + ") untuk " + platResmi
             + " (" + formatRupiahRingkas(nominalTagihan) + ") dikirim ke OLED Gate " + gate + " (size=" + qrSize + "x" + qrSize + ", mqtt=" + oledQrSent + ").");
         return session;
     }
 
-    // Method konfirmasiPembayaranQrisOlehPetugas untuk melunasi sesi QRIS setelah petugas memverifikasi pembayaran pengendara
-    public Map<String, Object> konfirmasiPembayaranQrisOlehPetugas(String sessionId, String namaPetugas, Integer durasiMenitOpsional)
+    // Scheduler berkala tiap 2 detik untuk mendeteksi pelunasan otomatis Midtrans Sandbox (settlement -> auto-open palang!)
+    @Scheduled(fixedDelayString = "${spct.payment.midtrans.poll-interval-ms:2000}")
+    public void pantauStatusPembayaranMidtransOtomatis()
     {
-        Map<String, Object> currentSession = this.pendingExitSession;
-        if (currentSession == null || !Boolean.TRUE.equals(currentSession.get("active")))
+        Map<String, Object> sesi = this.pendingExitSession;
+        if (sesi == null || !Boolean.TRUE.equals(sesi.get("active")))
+        {
+            return;
+        }
+        if (!"MIDTRANS_SANDBOX".equals(sesi.get("paymentProvider")) || !Boolean.TRUE.equals(sesi.get("autoPollingActive")))
+        {
+            return;
+        }
+        Object orderObj = sesi.get("midtransOrderId");
+        if (orderObj == null || String.valueOf(orderObj).isBlank())
+        {
+            return;
+        }
+
+        String orderId = String.valueOf(orderObj);
+        String sessionId = String.valueOf(sesi.get("sessionId"));
+        Map<String, Object> statusRes = midtransQrisService.cekStatusTransaksiMidtrans(orderId);
+        if (!Boolean.TRUE.equals(statusRes.get("sukses")))
+        {
+            return;
+        }
+
+        String txStatus = String.valueOf(statusRes.getOrDefault("transactionStatus", "pending"));
+        String settlementTime = statusRes.get("settlementTime") != null ? String.valueOf(statusRes.get("settlementTime")) : null;
+
+        // Jika Midtrans melaporkan settlement / capture -> langsung lunasi transaksi dan buka palang servo keluar!
+        if (midtransQrisService.isStatusLunas(txStatus))
+        {
+            System.out.println("[MIDTRANS-POLL] Order " + orderId + " terdeteksi LUNAS (" + txStatus + ") -> membuka palang otomatis!");
+            konfirmasiPembayaranQrisInternal(
+                sessionId,
+                "Midtrans Sandbox (Otomatis)",
+                null,
+                true,
+                orderId,
+                txStatus,
+                settlementTime
+            );
+            return;
+        }
+
+        // Jika transaksi kedaluwarsa atau dibatalkan di Midtrans, hentikan polling otomatis dan beri tahu UI
+        if (midtransQrisService.isStatusBatalAtauKadaluarsa(txStatus))
+        {
+            sesi.put("midtransTransactionStatus", txStatus);
+            sesi.put("paymentGatewayStatus", "MIDTRANS_" + txStatus.toUpperCase(Locale.ROOT));
+            sesi.put("autoPollingActive", false);
+            sesi.put("pesan", "Transaksi QRIS Midtrans (" + orderId + ") berstatus " + txStatus.toUpperCase(Locale.ROOT) + ". Silakan scan ulang.");
+            kirimEventPaymentGatewayWebSocket("QRIS_MIDTRANS_" + txStatus.toUpperCase(Locale.ROOT), sesi);
+        }
+    }
+
+    // Method cekStatusMidtransSekarang untuk endpoint POST /api/iot/payment-gateway/midtrans/check-now (cek instan manual)
+    public Map<String, Object> cekStatusMidtransSekarang()
+    {
+        Map<String, Object> sesi = this.pendingExitSession;
+        if (sesi == null || !Boolean.TRUE.equals(sesi.get("active")))
         {
             return Map.of(
                 "status", "TIDAK_ADA_SESI",
-                "servoOpened", false,
-                "pesan", "Tidak ada sesi pembayaran QRIS gerbang keluar yang sedang menunggu konfirmasi."
+                "lunas", false,
+                "pesan", "Tidak ada sesi pembayaran QRIS yang sedang aktif."
             );
         }
-
-        String activeSessionId = String.valueOf(currentSession.get("sessionId"));
-        if (sessionId != null && !sessionId.isBlank() && !activeSessionId.equals(sessionId))
+        Object orderObj = sesi.get("midtransOrderId");
+        if (orderObj == null || String.valueOf(orderObj).isBlank())
         {
             return Map.of(
-                "status", "SESI_KEDALUWARSA",
-                "servoOpened", false,
-                "pesan", "Sesi pembayaran QRIS tidak cocok atau sudah selesai dikonfirmasi."
+                "status", "BUKAN_MIDTRANS",
+                "lunas", false,
+                "pesan", "Sesi aktif berjalan dalam mode QRIS lokal (bukan transaksi Midtrans Sandbox)."
             );
         }
 
-        String platNomor = String.valueOf(currentSession.get("platNomor"));
-        String jenisStr = String.valueOf(currentSession.get("jenisKendaraan"));
-        JenisKendaraan jenis = "MOTOR".equalsIgnoreCase(jenisStr) ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL;
-        int gate = (currentSession.get("gate") instanceof Number num) ? num.intValue() : (jenis == JenisKendaraan.MOTOR ? 4 : 3);
-        String petugasLabel = (namaPetugas != null && !namaPetugas.isBlank()) ? namaPetugas.trim() : "Petugas Lapangan";
+        String orderId = String.valueOf(orderObj);
+        String sessionId = String.valueOf(sesi.get("sessionId"));
+        Map<String, Object> statusRes = midtransQrisService.cekStatusTransaksiMidtrans(orderId);
+        String txStatus = String.valueOf(statusRes.getOrDefault("transactionStatus", "unknown"));
+        String settlementTime = statusRes.get("settlementTime") != null ? String.valueOf(statusRes.get("settlementTime")) : null;
 
-        // Gunakan durasi simulasi yang dikirim saat konfirmasi atau yang tersimpan di sesi jika ada
-        Integer durasiFinal = durasiMenitOpsional;
-        if (durasiFinal == null && currentSession.get("durasiSimulasi") instanceof Number numDur)
+        if (Boolean.TRUE.equals(statusRes.get("sukses")) && midtransQrisService.isStatusLunas(txStatus))
         {
-            durasiFinal = numDur.intValue();
+            return konfirmasiPembayaranQrisInternal(
+                sessionId,
+                "Midtrans Sandbox (Otomatis)",
+                null,
+                true,
+                orderId,
+                txStatus,
+                settlementTime
+            );
         }
 
-        // Karena petugas telah memverifikasi pembayaran QRIS pengendara, kirimkan nominal pelunasan mencukupi ke service inti
-        BigDecimal tagihanSesi = currentSession.get("nominalTagihan") instanceof BigDecimal bd
-            ? bd
-            : BigDecimal.valueOf(currentSession.get("nominalTagihan") instanceof Number n ? n.longValue() : 0L);
-        BigDecimal saldoLunasQris = tagihanSesi.max(BigDecimal.valueOf(100000));
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", "MENUNGGU");
+        resp.put("lunas", false);
+        resp.put("orderId", orderId);
+        resp.put("transactionStatus", txStatus);
+        resp.put("pesan", "Status transaksi Midtrans (" + orderId + ") saat ini: " + txStatus.toUpperCase(Locale.ROOT) + ".");
+        return resp;
+    }
 
-        // Eksekusi pelunasan resmi & pembebasan slot parkir melalui DeteksiPlatService dengan kanal MetodePembayaran.QRIS
-        HasilDeteksiKeluarDto hasilKeluar = deteksiPlatService.prosesKendaraanKeluar(
-            platNomor,
-            saldoLunasQris,
-            durasiFinal,
-            jenis,
-            MetodePembayaran.QRIS
+    // Method tanganiWebhookMidtrans untuk memproses HTTP Notification Callback resmi dari Midtrans (opsional via ngrok/public URL)
+    public Map<String, Object> tanganiWebhookMidtrans(Map<String, Object> body)
+    {
+        if (body == null)
+        {
+            return Map.of("status", "GAGAL", "pesan", "Payload webhook Midtrans kosong.");
+        }
+        String orderId = body.get("order_id") != null ? String.valueOf(body.get("order_id")) : "";
+        String statusCode = body.get("status_code") != null ? String.valueOf(body.get("status_code")) : "";
+        String grossAmount = body.get("gross_amount") != null ? String.valueOf(body.get("gross_amount")) : "";
+        String signatureKey = body.get("signature_key") != null ? String.valueOf(body.get("signature_key")) : "";
+        String txStatus = body.get("transaction_status") != null ? String.valueOf(body.get("transaction_status")) : "";
+        String settlementTime = body.get("settlement_time") != null ? String.valueOf(body.get("settlement_time")) : null;
+
+        // Verifikasi tanda tangan SHA-512 resmi Midtrans
+        if (!midtransQrisService.verifikasiSignatureWebhook(orderId, statusCode, grossAmount, signatureKey))
+        {
+            return Map.of("status", "INVALID_SIGNATURE", "pesan", "Signature webhook Midtrans tidak valid.");
+        }
+
+        Map<String, Object> sesi = this.pendingExitSession;
+        if (sesi != null && Boolean.TRUE.equals(sesi.get("active"))
+            && orderId.equals(String.valueOf(sesi.get("midtransOrderId")))
+            && midtransQrisService.isStatusLunas(txStatus))
+        {
+            String sessionId = String.valueOf(sesi.get("sessionId"));
+            return konfirmasiPembayaranQrisInternal(
+                sessionId,
+                "Midtrans Webhook (Otomatis)",
+                null,
+                true,
+                orderId,
+                txStatus,
+                settlementTime
+            );
+        }
+
+        return Map.of(
+            "status", "DITERIMA",
+            "orderId", orderId,
+            "transactionStatus", txStatus,
+            "pesan", "Notifikasi webhook Midtrans diterima."
         );
+    }
 
-        if (!"SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
+    // Method konfirmasiPembayaranQrisOlehPetugas untuk melunasi sesi QRIS secara manual/override oleh petugas lapangan
+    public Map<String, Object> konfirmasiPembayaranQrisOlehPetugas(String sessionId, String namaPetugas, Integer durasiMenitOpsional)
+    {
+        return konfirmasiPembayaranQrisInternal(sessionId, namaPetugas, durasiMenitOpsional, false, null, null, null);
+    }
+
+    // Method internal konfirmasiPembayaranQrisInternal yang thread-safe (anti double-settlement antara polling, webhook, & petugas)
+    private Map<String, Object> konfirmasiPembayaranQrisInternal(
+        String sessionId,
+        String namaKonfirmator,
+        Integer durasiMenitOpsional,
+        boolean autoSettled,
+        String midtransOrderIdSettled,
+        String midtransTxStatus,
+        String settlementTime)
+    {
+        synchronized (midtransConfirmLock)
         {
-            return Map.of(
-                "status", hasilKeluar.getStatus(),
-                "platNomor", platNomor,
-                "servoOpened", false,
-                "pesan", hasilKeluar.getPesan() != null ? hasilKeluar.getPesan() : "Gagal mengonfirmasi pembayaran QRIS."
+            Map<String, Object> currentSession = this.pendingExitSession;
+            if (currentSession == null || !Boolean.TRUE.equals(currentSession.get("active")))
+            {
+                return Map.of(
+                    "status", "TIDAK_ADA_SESI",
+                    "servoOpened", false,
+                    "pesan", "Tidak ada sesi pembayaran QRIS gerbang keluar yang sedang menunggu konfirmasi."
+                );
+            }
+
+            String activeSessionId = String.valueOf(currentSession.get("sessionId"));
+            if (sessionId != null && !sessionId.isBlank() && !activeSessionId.equals(sessionId))
+            {
+                return Map.of(
+                    "status", "SESI_KEDALUWARSA",
+                    "servoOpened", false,
+                    "pesan", "Sesi pembayaran QRIS tidak cocok atau sudah selesai dikonfirmasi."
+                );
+            }
+
+            String platNomor = String.valueOf(currentSession.get("platNomor"));
+            String jenisStr = String.valueOf(currentSession.get("jenisKendaraan"));
+            JenisKendaraan jenis = "MOTOR".equalsIgnoreCase(jenisStr) ? JenisKendaraan.MOTOR : JenisKendaraan.MOBIL;
+            int gate = (currentSession.get("gate") instanceof Number num) ? num.intValue() : (jenis == JenisKendaraan.MOTOR ? 4 : 3);
+            String petugasLabel = (namaKonfirmator != null && !namaKonfirmator.isBlank()) ? namaKonfirmator.trim() : "Petugas Lapangan";
+
+            // Gunakan durasi simulasi yang dikirim saat konfirmasi atau yang tersimpan di sesi jika ada
+            Integer durasiFinal = durasiMenitOpsional;
+            if (durasiFinal == null && currentSession.get("durasiSimulasi") instanceof Number numDur)
+            {
+                durasiFinal = numDur.intValue();
+            }
+
+            // Kirim nominal pelunasan mencukupi ke service inti karena pembayaran QRIS telah terverifikasi (otomatis Midtrans / petugas)
+            BigDecimal tagihanSesi = currentSession.get("nominalTagihan") instanceof BigDecimal bd
+                ? bd
+                : BigDecimal.valueOf(currentSession.get("nominalTagihan") instanceof Number n ? n.longValue() : 0L);
+            BigDecimal saldoLunasQris = tagihanSesi.max(BigDecimal.valueOf(100000));
+
+            // Eksekusi pelunasan resmi & pembebasan slot parkir melalui DeteksiPlatService dengan kanal MetodePembayaran.QRIS
+            HasilDeteksiKeluarDto hasilKeluar = deteksiPlatService.prosesKendaraanKeluar(
+                platNomor,
+                saldoLunasQris,
+                durasiFinal,
+                jenis,
+                MetodePembayaran.QRIS
             );
+
+            if (!"SUKSES".equalsIgnoreCase(hasilKeluar.getStatus()))
+            {
+                return Map.of(
+                    "status", hasilKeluar.getStatus(),
+                    "platNomor", platNomor,
+                    "servoOpened", false,
+                    "pesan", hasilKeluar.getPesan() != null ? hasilKeluar.getPesan() : "Gagal mengonfirmasi pembayaran QRIS."
+                );
+            }
+
+            // Buka palang servo gerbang keluar, ganti tampilan OLED menjadi LUNAS, dan jadwalkan kembali ke tampilan awal saat palang tertutup
+            bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya(), true);
+
+            boolean isGratis = hasilKeluar.getTotalBiaya() == null || hasilKeluar.getTotalBiaya().compareTo(BigDecimal.ZERO) == 0;
+            String finalOrderId = midtransOrderIdSettled != null
+                ? midtransOrderIdSettled
+                : (currentSession.get("midtransOrderId") != null ? String.valueOf(currentSession.get("midtransOrderId")) : null);
+
+            Map<String, Object> confirmed = new LinkedHashMap<>();
+            confirmed.put("status", "SUKSES");
+            confirmed.put("sessionId", activeSessionId);
+            confirmed.put("qrisInvoiceId", currentSession.get("qrisInvoiceId"));
+            confirmed.put("shortCode", currentSession.get("shortCode"));
+            confirmed.put("scanUrl", currentSession.get("scanUrl"));
+            confirmed.put("paymentProvider", currentSession.get("paymentProvider"));
+            confirmed.put("midtransOrderId", finalOrderId);
+            confirmed.put("midtransTransactionStatus", midtransTxStatus != null ? midtransTxStatus : (autoSettled ? "settlement" : "manual_confirmed"));
+            confirmed.put("settlementTime", settlementTime);
+            confirmed.put("autoSettled", autoSettled);
+            confirmed.put("gate", gate);
+            confirmed.put("platNomor", hasilKeluar.getPlatNomor());
+            confirmed.put("jenisKendaraan", jenis.name());
+            confirmed.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
+            confirmed.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
+            confirmed.put("durasiJam", hasilKeluar.getDurasiJam());
+            confirmed.put("totalBiaya", hasilKeluar.getTotalBiaya());
+            confirmed.put("nominalTagihan", hasilKeluar.getTotalBiaya());
+            confirmed.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
+            confirmed.put("metodePembayaran", MetodePembayaran.QRIS.name());
+            confirmed.put("confirmedBy", petugasLabel);
+            confirmed.put("confirmedAt", LocalDateTime.now().toString());
+            confirmed.put("servoOpened", true);
+            confirmed.put("autoCloseMs", servoAutoCloseMs);
+            confirmed.put("pesan", autoSettled
+                ? "Pembayaran QRIS Midtrans terdeteksi LUNAS otomatis (" + finalOrderId + ") — Palang Gerbang " + gate + " Terbuka!"
+                : (isGratis
+                    ? "Dikonfirmasi oleh " + petugasLabel + " (Grace Period Rp 0) — Palang Gerbang " + gate + " Terbuka!"
+                    : "Pembayaran QRIS Lunas dikonfirmasi oleh " + petugasLabel + " — Palang Gerbang " + gate + " Terbuka!"));
+
+            this.lastConfirmedExit = confirmed;
+            kirimEventPaymentGatewayWebSocket(autoSettled ? "QRIS_AUTO_SETTLED" : "QRIS_CONFIRMED", confirmed);
+            return confirmed;
         }
-
-        // Buka palang servo gerbang keluar, ganti tampilan OLED menjadi LUNAS, dan jadwalkan kembali ke tampilan awal saat palang tertutup
-        bukaPalangKeluarSetelahLunas(jenis, platNomor, hasilKeluar.getTotalBiaya(), true);
-
-        boolean isGratis = hasilKeluar.getTotalBiaya() == null || hasilKeluar.getTotalBiaya().compareTo(BigDecimal.ZERO) == 0;
-        Map<String, Object> confirmed = new LinkedHashMap<>();
-        confirmed.put("status", "SUKSES");
-        confirmed.put("sessionId", activeSessionId);
-        confirmed.put("qrisInvoiceId", currentSession.get("qrisInvoiceId"));
-        confirmed.put("gate", gate);
-        confirmed.put("platNomor", hasilKeluar.getPlatNomor());
-        confirmed.put("jenisKendaraan", jenis.name());
-        confirmed.put("waktuMasuk", hasilKeluar.getWaktuMasuk());
-        confirmed.put("waktuKeluar", hasilKeluar.getWaktuKeluar());
-        confirmed.put("durasiJam", hasilKeluar.getDurasiJam());
-        confirmed.put("totalBiaya", hasilKeluar.getTotalBiaya());
-        confirmed.put("nominalTagihan", hasilKeluar.getTotalBiaya());
-        confirmed.put("idSlotDibebaskan", hasilKeluar.getIdSlotDibebaskan());
-        confirmed.put("metodePembayaran", MetodePembayaran.QRIS.name());
-        confirmed.put("confirmedBy", petugasLabel);
-        confirmed.put("confirmedAt", LocalDateTime.now().toString());
-        confirmed.put("servoOpened", true);
-        confirmed.put("autoCloseMs", servoAutoCloseMs);
-        confirmed.put("pesan", isGratis
-            ? "Dikonfirmasi oleh " + petugasLabel + " (Grace Period Rp 0) — Palang Gerbang " + gate + " Terbuka!"
-            : "Pembayaran QRIS Lunas dikonfirmasi oleh " + petugasLabel + " — Palang Gerbang " + gate + " Terbuka!");
-
-        this.lastConfirmedExit = confirmed;
-        kirimEventPaymentGatewayWebSocket("QRIS_CONFIRMED", confirmed);
-        return confirmed;
     }
 
     // Method kirimUlangQrisKeOled untuk mengirim ulang bitmap QR Code QRIS aktif ke OLED gerbang keluar via MQTT
@@ -1035,6 +1287,11 @@ public class IotDioramaService
     {
         Map<String, Object> currentSession = this.pendingExitSession;
         int gate = (currentSession != null && currentSession.get("gate") instanceof Number num) ? num.intValue() : 3;
+        if (currentSession != null && currentSession.get("midtransOrderId") != null)
+        {
+            final String orderBatal = String.valueOf(currentSession.get("midtransOrderId"));
+            eventExecutor.submit(() -> midtransQrisService.batalkanTransaksiMidtrans(orderBatal));
+        }
         this.pendingExitSession = buatEmptyPendingExit();
 
         if (gate >= 1 && gate <= 4)
@@ -1053,13 +1310,120 @@ public class IotDioramaService
         );
     }
 
-    // Method getStatusPaymentGatewayQris untuk mengembalikan sesi QRIS aktif beserta ringkasan konfirmasi terakhir
+    // Method getDetailPembayaranMobile untuk mengambil rincian tagihan berdasarkan kode pendek 6 karakter yang dipindai dari QR OLED
+    public Map<String, Object> getDetailPembayaranMobile(String shortCode)
+    {
+        if (shortCode == null || shortCode.isBlank())
+        {
+            return Map.of("status", "TIDAK_DITEMUKAN", "pesan", "Kode transaksi QR tidak valid.");
+        }
+        String codeNorm = shortCode.trim().toUpperCase(Locale.ROOT);
+
+        // 1. Cek apakah cocok dengan sesi keluar aktif yang sedang menunggu pembayaran
+        Map<String, Object> sesi = this.pendingExitSession;
+        if (sesi != null && Boolean.TRUE.equals(sesi.get("active"))
+            && codeNorm.equalsIgnoreCase(String.valueOf(sesi.getOrDefault("shortCode", ""))))
+        {
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("status", "MENUNGGU_PEMBAYARAN");
+            resp.put("shortCode", codeNorm);
+            resp.put("sessionId", sesi.get("sessionId"));
+            resp.put("qrisInvoiceId", sesi.get("qrisInvoiceId"));
+            resp.put("merchantName", sesi.get("merchantName"));
+            resp.put("merchantCity", sesi.get("merchantCity"));
+            resp.put("platNomor", sesi.get("platNomor"));
+            resp.put("jenisKendaraan", sesi.get("jenisKendaraan"));
+            resp.put("gate", sesi.get("gate"));
+            resp.put("idSlot", sesi.get("idSlot"));
+            resp.put("durasiMenit", sesi.get("durasiMenit"));
+            resp.put("nominalTagihan", sesi.get("nominalTagihan"));
+            resp.put("paymentProvider", sesi.get("paymentProvider"));
+            resp.put("midtransOrderId", sesi.get("midtransOrderId"));
+            resp.put("midtransQrImageUrl", sesi.get("midtransQrImageUrl"));
+            resp.put("midtransSimulatorUrl", sesi.get("midtransSimulatorUrl"));
+            resp.put("pesan", "Tagihan parkir ditemukan. Silakan selesaikan pembayaran untuk membuka palang.");
+            return resp;
+        }
+
+        // 2. Cek apakah transaksi dengan kode pendek ini baru saja dilunasi (agar reload halaman HP tetap menampilkan struk LUNAS)
+        Map<String, Object> conf = this.lastConfirmedExit;
+        if (conf != null && codeNorm.equalsIgnoreCase(String.valueOf(conf.getOrDefault("shortCode", ""))))
+        {
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("status", "LUNAS");
+            resp.put("shortCode", codeNorm);
+            resp.put("qrisInvoiceId", conf.get("qrisInvoiceId"));
+            resp.put("platNomor", conf.get("platNomor"));
+            resp.put("jenisKendaraan", conf.get("jenisKendaraan"));
+            resp.put("gate", conf.get("gate"));
+            resp.put("idSlot", conf.get("idSlotDibebaskan"));
+            resp.put("totalBiaya", conf.get("totalBiaya"));
+            resp.put("metodePembayaran", conf.get("metodePembayaran"));
+            resp.put("confirmedBy", conf.get("confirmedBy"));
+            resp.put("confirmedAt", conf.get("confirmedAt"));
+            resp.put("pesan", conf.get("pesan"));
+            return resp;
+        }
+
+        return Map.of(
+            "status", "TIDAK_DITEMUKAN",
+            "shortCode", codeNorm,
+            "pesan", "Sesi pembayaran QR tidak ditemukan, sudah kedaluwarsa, atau telah dibatalkan."
+        );
+    }
+
+    // Method prosesPembayaranDariHp untuk melunasi sesi QRIS langsung dari browser HP pengendara setelah memindai QR OLED
+    public Map<String, Object> prosesPembayaranDariHp(String shortCode, String namaWallet)
+    {
+        if (shortCode == null || shortCode.isBlank())
+        {
+            return Map.of("status", "TIDAK_DITEMUKAN", "pesan", "Kode transaksi QR tidak valid.");
+        }
+        String codeNorm = shortCode.trim().toUpperCase(Locale.ROOT);
+        Map<String, Object> sesi = this.pendingExitSession;
+
+        if (sesi == null || !Boolean.TRUE.equals(sesi.get("active"))
+            || !codeNorm.equalsIgnoreCase(String.valueOf(sesi.getOrDefault("shortCode", ""))))
+        {
+            Map<String, Object> conf = this.lastConfirmedExit;
+            if (conf != null && codeNorm.equalsIgnoreCase(String.valueOf(conf.getOrDefault("shortCode", ""))))
+            {
+                return conf;
+            }
+            return Map.of(
+                "status", "SESI_KEDALUWARSA",
+                "servoOpened", false,
+                "pesan", "Kode pembayaran QR sudah kedaluwarsa atau tidak lagi aktif."
+            );
+        }
+
+        String walletLabel = (namaWallet != null && !namaWallet.isBlank()) ? namaWallet.trim() : "QRIS Mobile";
+        String sessionId = String.valueOf(sesi.get("sessionId"));
+        String orderId = sesi.get("midtransOrderId") != null ? String.valueOf(sesi.get("midtransOrderId")) : null;
+
+        return konfirmasiPembayaranQrisInternal(
+            sessionId,
+            "Scan QR HP (" + walletLabel + ")",
+            null,
+            true,
+            orderId,
+            "mobile_qr_paid",
+            LocalDateTime.now().toString()
+        );
+    }
+
+    // Method getStatusPaymentGatewayQris untuk mengembalikan sesi QRIS aktif beserta status konfigurasi Midtrans & konfirmasi terakhir
     public Map<String, Object> getStatusPaymentGatewayQris()
     {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("mode", this.modeAktif);
         result.put("mqttConnected", isMqttConnected());
         result.put("servoAutoCloseMs", this.servoAutoCloseMs);
+        result.put("midtransConfigured", midtransQrisService.isMidtransAktif());
+        result.put("midtransSandbox", midtransQrisService.isMidtransSandbox());
+        result.put("midtransSimulatorUrl", MidtransQrisService.MIDTRANS_QRIS_SIMULATOR_URL);
+        result.put("detectedLanIp", paymentGatewayQrisService.deteksiHostLanUtama());
+        result.put("lanIpCandidates", paymentGatewayQrisService.deteksiDaftarIpLan());
         result.put("session", this.pendingExitSession);
         result.put("lastConfirmedExit", this.lastConfirmedExit);
         return result;
