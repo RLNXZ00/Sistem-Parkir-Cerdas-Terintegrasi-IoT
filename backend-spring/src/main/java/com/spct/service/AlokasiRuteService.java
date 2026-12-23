@@ -103,12 +103,15 @@ public class AlokasiRuteService
             for (String prefix : new String[] {"B", "M"}) 
             {
                 String zona = prefix + lantai; // Penggabungan kode zona
-                // Perulangan slot 1 s.d. 16
+                // Perulangan slot 1 s.d. 16: baris atas (1..8) dan baris bawah (9..16) sejajar per kolom koridor N-1..N-8
                 for (int i = 1; i <= 16; i++) 
                 {
-                    int col = (i + 1) / 2; // Menentukan kolom koridor jalan
-                    double x = 20.0 * col; // Menghitung koordinat X
-                    double y = (i % 2 != 0) ? 30.0 : 70.0; // Menentukan koordinat Y atas atau bawah
+                    // Menentukan kolom koridor sesuai denah 2D (slot 01 & 09 di N-1 terdekat gerbang kiri, 02 & 10 di N-2, dst.)
+                    int col = (i <= 8) ? i : (i - 8);
+                    // Menghitung koordinat X sejajar kolom koridor jalan utama
+                    double x = 20.0 * col;
+                    // Menentukan koordinat Y: slot 1..8 di baris atas (30.0) dan slot 9..16 di baris bawah (70.0)
+                    double y = (i <= 8) ? 30.0 : 70.0;
                     String slotNodeId = "NODE_" + zona + "_" + i; // Kode unik node slot
                     GRAPH_NODES.put(slotNodeId, new GraphNodeData(slotNodeId, x, y, true)); // Registrasi node ke graf
 

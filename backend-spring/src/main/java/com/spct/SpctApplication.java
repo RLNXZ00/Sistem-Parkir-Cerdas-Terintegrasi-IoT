@@ -149,12 +149,12 @@ public class SpctApplication
                         // Menentukan nodeId penanda titik pada peta navigasi graf (misal: NODE_B1_1, NODE_M2_5)
                         String nodeId = "NODE_" + zona + "_" + i;
 
-                        // Menghitung indeks kolom grid kiosk (kelipatan 2 baris)
-                        int col = (i + 1) / 2;
-                        // Menghitung koordinat sumbu X pada denah
+                        // Menghitung indeks kolom koridor sesuai denah 2D (slot 1..8 baris atas, slot 9..16 baris bawah sejajar N-1..N-8)
+                        int col = (i <= 8) ? i : (i - 8);
+                        // Menghitung koordinat sumbu X pada denah (kolom 1 = 20.0 paling dekat pintu masuk kiri)
                         Double x = 20.0 * col;
-                        // Menghitung koordinat sumbu Y pada denah (baris atas atau bawah)
-                        Double y = (i % 2 != 0) ? 30.0 : 70.0;
+                        // Menghitung koordinat sumbu Y pada denah (slot 1..8 baris atas = 30.0, slot 9..16 baris bawah = 70.0)
+                        Double y = (i <= 8) ? 30.0 : 70.0;
 
                         // Mencari apakah idSlot sudah tersimpan di database
                         java.util.Optional<SlotParkir> existingSlot = slotRepo.findById(idSlot);
