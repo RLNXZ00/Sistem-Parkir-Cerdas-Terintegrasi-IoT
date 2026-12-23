@@ -4,6 +4,8 @@ package com.spct.service; // Nama package dari modul layanan logika bisnis siste
 import com.spct.dto.HasilTagihanDto;
 // Import entitas dan enum dari package model
 import com.spct.model.*;
+// Import repositori LogOperasionalIoTRepository dari package repository untuk mencatat riwayat sensor keluar
+import com.spct.repository.LogOperasionalIoTRepository;
 // Import repositori SlotParkirRepository dari package repository
 import com.spct.repository.SlotParkirRepository;
 // Import repositori TransaksiParkirRepository dari package repository
@@ -39,6 +41,10 @@ public class TransaksiPembayaranService
     // Injeksi otomatis dependensi SlotParkirRepository
     @Autowired
     private SlotParkirRepository slotParkirRepository; // Deklarasi atribut slotParkirRepository
+
+    // Injeksi otomatis dependensi LogOperasionalIoTRepository untuk mencatat riwayat kendaraan keluar slot
+    @Autowired(required = false)
+    private LogOperasionalIoTRepository logOperasionalIoTRepository; // Deklarasi atribut logOperasionalIoTRepository
 
     // Injeksi otomatis dependensi SimpMessagingTemplate untuk penyiaran pembaruan denah via WebSocket (opsional)
     @Autowired(required = false)
@@ -204,10 +210,28 @@ public class TransaksiPembayaranService
         // Jika slot terkait tidak bernilai null, maka:
         if (slotTerkait != null) 
         {
+            // Menyimpan status slot sebelum dibebaskan untuk mencegah pencatatan log keluar ganda
+            StatusSlot statusSebelumnya = slotTerkait.getStatusSlot();
             slotTerkait.setStatusSlot(StatusSlot.KOSONG); // Mengubah status slot menjadi KOSONG
             slotTerkait.setKendaraanAktif(null); // Menghapus referensi kendaraan aktif
             slotTerkait.setWaktuDipesan(null); // Menghapus timestamp pemesanan
             slotParkirRepository.save(slotTerkait); // Menyimpan pembaruan slot ke database
+
+            // Mencatat riwayat sensor kendaraan keluar (INFO) apabila slot sebelumnya sedang terisi/dipesan
+            if (logOperasionalIoTRepository != null && statusSebelumnya != StatusSlot.KOSONG)
+            {
+                // Membentuk entitas log operasional kejadian normal kendaraan keluar dari slot
+                LogOperasionalIoT logKeluar = new LogOperasionalIoT(
+                    slotTerkait, // Objek slot parkir yang baru dikosongkan
+                    JenisKejadian.SENSOR_MENDETEKSI_MOBIL_KELUAR, // Kategori kejadian kendaraan keluar slot
+                    TingkatKeparahan.INFO, // Tingkat keparahan informasi operasional normal
+                    "Slot " + slotTerkait.getIdSlot() + ": kendaraan telah keluar. Status diubah menjadi KOSONG."
+                );
+                // Menandai status resolusi selesai karena merupakan aktivitas normal (bukan anomali)
+                logKeluar.setStatusResolusi(StatusResolusi.SELESAI_DIVALIDASI);
+                // Menyimpan catatan riwayat keluar ke tabel log_operasional_iot
+                logOperasionalIoTRepository.save(logKeluar);
+            }
 
             // Jika messagingTemplate tersedia, broadcast status KOSONG ke topik monitoring dashboard
             if (messagingTemplate != null)
