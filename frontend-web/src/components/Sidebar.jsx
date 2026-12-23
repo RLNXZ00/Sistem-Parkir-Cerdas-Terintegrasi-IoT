@@ -75,8 +75,8 @@ export default function Sidebar() {
         />
         {/* Teks nama aplikasi adaptif mode terang dan gelap */}
         <div className="hidden lg:block min-w-0">
-          <p className="font-semibold text-sm leading-tight text-on-surface truncate tracking-tight">Smart Parking</p>
-          <p className="font-mono text-[11px] text-text-muted truncate">{t('nav.systemSubtitle', 'Sistem Parkir Cerdas')}</p>
+          <p className="font-semibold text-sm leading-tight text-on-surface truncate tracking-tight">SPCT IoT</p>
+          <p className="font-mono text-[11px] text-text-muted truncate">{t('nav.systemSubtitle', 'Sistem Monitoring Parkir Terpadu')}</p>
         </div>
       </div>
 
