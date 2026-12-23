@@ -10,6 +10,14 @@ import PanelSimulasiExit from '../components/PanelSimulasiExit';
 import AlprLiveFeed from '../components/AlprLiveFeed';
 // Import komponen IotModeBanner untuk menampilkan indikator mode FULL_APP vs IOT_DIORAMA dan status koneksi MQTT
 import IotModeBanner from '../components/IotModeBanner';
+// Import utilitas guard persisten agar event keluar yang sudah selesai tidak memicu loop navigasi ulang
+import {
+  isExitEventHandled,
+  isExitScanErrorHandled,
+  isGraceEventStale,
+  markExitEventHandled,
+  markExitScanErrorHandled,
+} from '../utils/exitEventGuard';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
 // Import ikon vektor SVG modern standar Figma
@@ -240,6 +248,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   const iotExitScanningRef = useRef(false);
   // Referensi ID event error pemindaian keluar terakhir agar pesan galat tidak berulang
   const lastExitScanEventIdRef = useRef(null);
+  // Referensi penanda bahwa pemeriksaan awal sinyal Grace Period pada mount halaman sudah dilakukan
+  const hasInitializedGraceBaselineRef = useRef(false);
 
   // Callback memoize untuk menerima pembaruan status mode IoT dari IotModeBanner
   const handleIotStatusChange = useCallback((statusObj) => {
@@ -269,11 +279,12 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     }
   }, [jenis]);
 
-  // Hook useEffect untuk melakukan polling sesi keluar fisik (GET /api/iot/pending-exit) tiap 500 ms saat mode IOT_DIORAMA
+  // Hook useEffect untuk melakukan polling sesi keluar fisik (GET /api/iot/pending-exit) tiap 250 ms saat mode IOT_DIORAMA
   useEffect(() => {
     // Hentikan polling sesi keluar fisik apabila sistem sedang berada pada mode FULL_APP
     if (!isIotDiorama) {
       activeSessionIdRef.current = null;
+      hasInitializedGraceBaselineRef.current = false;
       if (iotExitScanningRef.current) {
         iotExitScanningRef.current = false;
         setIsScanning(false);
@@ -283,6 +294,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
     // Penanda siklus hidup efek agar tidak memperbarui state setelah komponen unmount
     let isMounted = true;
+    // Reset penanda baseline awal setiap kali efek polling dipasang ulang
+    hasInitializedGraceBaselineRef.current = false;
 
     // Deklarasi fungsi asinkron pollPendingExit untuk memeriksa sesi pembayaran gerbang keluar dari tombol fisik ESP32
     const pollPendingExit = async () => {
@@ -317,38 +330,64 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           setIsScanning(false);
         }
 
-        // Tampilkan pesan galat pemindaian keluar dari tombol fisik apabila ada event error baru
+        // Tampilkan pesan galat pemindaian keluar dari tombol fisik apabila ada event error baru yang belum pernah tampil
         if (
           data?.scanError &&
           data?.scanEventId &&
           data.scanEventId !== lastExitScanEventIdRef.current &&
+          !isExitScanErrorHandled(data.scanEventId) &&
           (!scanJenis || scanJenis === jenis.toUpperCase())
         ) {
           lastExitScanEventIdRef.current = data.scanEventId;
+          markExitScanErrorHandled(data.scanEventId);
           setErrorMsg(data.scanError);
         }
 
-        // Jika backend langsung membuka palang otomatis untuk Grace Period gratis (Rp 0), lewati UI payment & langsung ke /exit/success
-        if (
-          data?.autoGracePeriod &&
-          data?.graceEventId &&
-          data.graceEventId !== completedSessionIdRef.current
-        ) {
-          completedSessionIdRef.current = data.graceEventId;
-          const freeJenis = data.jenisKendaraan
-            ? String(data.jenisKendaraan).toUpperCase()
-            : (data.gate === 4 ? 'MOTOR' : jenis);
-          navigate('/exit/success', {
-            state: {
-              data: {
-                ...(data.graceExitData || data),
-                totalBiaya: 0,
+        // Jika backend langsung membuka palang otomatis untuk Grace Period gratis (Rp 0), cek guard persisten agar tidak loop
+        if (data?.autoGracePeriod && data?.graceEventId) {
+          // Kumpulkan seluruh kandidat ID dari sinyal Grace Period (graceEventId dan sessionId di dalam graceExitData)
+          const graceSessionId = data.graceExitData?.sessionId || null;
+          const sudahDitangani =
+            data.graceEventId === completedSessionIdRef.current ||
+            isExitEventHandled(data.graceEventId, graceSessionId);
+
+          // Jika tab baru dibuka lama setelah Grace Period terakhir selesai (> 15 detik), catat saja sebagai baseline tanpa redirect
+          if (!sudahDitangani && !hasInitializedGraceBaselineRef.current && isGraceEventStale(data.graceExitData)) {
+            completedSessionIdRef.current = data.graceEventId;
+            markExitEventHandled(data.graceEventId, graceSessionId);
+            hasInitializedGraceBaselineRef.current = true;
+            return;
+          }
+
+          // Tandai pemeriksaan baseline awal telah selesai dilewati
+          hasInitializedGraceBaselineRef.current = true;
+
+          // Alihkan ke /exit/success hanya apabila sinyal Grace Period ini benar-benar baru dan belum pernah ditampilkan
+          if (!sudahDitangani) {
+            completedSessionIdRef.current = data.graceEventId;
+            markExitEventHandled(data.graceEventId, graceSessionId);
+            const freeJenis = data.jenisKendaraan
+              ? String(data.jenisKendaraan).toUpperCase()
+              : (data.gate === 4 ? 'MOTOR' : jenis);
+            navigate('/exit/success', {
+              replace: true,
+              state: {
+                data: {
+                  ...(data.graceExitData || data),
+                  graceEventId: data.graceEventId,
+                  totalBiaya: 0,
+                },
+                graceEventId: data.graceEventId,
+                sessionId: graceSessionId || data.graceEventId,
+                jenisKendaraan: freeJenis,
+                fromIotDiorama: true,
               },
-              jenisKendaraan: freeJenis,
-              fromIotDiorama: true,
-            },
-          });
-          return;
+            });
+            return;
+          }
+        } else {
+          // Tandai baseline awal selesai ketika tidak ada sinyal Grace Period aktif di backend
+          hasInitializedGraceBaselineRef.current = true;
         }
 
         // Jika tidak ada sesi keluar aktif di backend, tutup modal pembayaran (kecuali sedang tampil transisi sukses)
@@ -372,10 +411,14 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           return;
         }
 
-        // Abaikan sesi yang baru saja diselesaikan atau dibatalkan via Scan Ulang oleh pengguna
+        // Abaikan sesi yang baru saja diselesaikan (termasuk lintas remount via guard persisten) atau dibatalkan via Scan Ulang
         if (
           data.sessionId &&
-          (data.sessionId === completedSessionIdRef.current || data.sessionId === dismissedSessionIdRef.current)
+          (
+            data.sessionId === completedSessionIdRef.current ||
+            data.sessionId === dismissedSessionIdRef.current ||
+            isExitEventHandled(data.sessionId)
+          )
         ) {
           return;
         }
@@ -429,14 +472,22 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         const confirmed = payload?.lastConfirmedExit;
 
         // Jika petugas sudah mengonfirmasi pembayaran QRIS untuk sesi aktif ini, langsung arahkan ke halaman sukses
-        if (confirmed && confirmed.sessionId === activeSid && confirmed.sessionId !== completedSessionIdRef.current) {
+        if (
+          confirmed &&
+          confirmed.sessionId === activeSid &&
+          confirmed.sessionId !== completedSessionIdRef.current &&
+          !isExitEventHandled(activeSid)
+        ) {
           completedSessionIdRef.current = activeSid;
+          markExitEventHandled(activeSid);
           navigate('/exit/success', {
+            replace: true,
             state: {
               data: {
                 ...confirmed,
                 totalBiaya: confirmed.totalBiaya ?? confirmed.nominalTagihan ?? 0,
               },
+              sessionId: activeSid,
               jenisKendaraan: jenis,
               fromIotDiorama: true,
             },
@@ -511,12 +562,14 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
 
       // Pembayaran LUNAS dan palang servo gerbang keluar fisik telah diperintahkan terbuka
       completedSessionIdRef.current = pendingExit.sessionId;
+      markExitEventHandled(pendingExit.sessionId, resData?.sessionId);
       const pesanSukses = resData?.pesan || 'Pembayaran lunas. Palang gerbang keluar terbuka.';
       setIotPaymentSuccess(pesanSukses);
 
       // Beri jeda singkat 900 ms agar pesan pembukaan palang servo terbaca sebelum berpindah ke layar /exit/success
       setTimeout(() => {
         navigate('/exit/success', {
+          replace: true,
           state: {
             data: {
               ...resData,
@@ -524,6 +577,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
               totalBiaya: resData?.totalBiaya ?? resData?.nominalTagihan ?? nominalTagihan,
               pesan: pesanSukses,
             },
+            sessionId: pendingExit.sessionId,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },
@@ -558,11 +612,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       // Jika tarif Rp 0 (Grace Period <= 10 menit), backend langsung membuka palang otomatis tanpa layar QRIS
       if (data?.status === 'GRATIS_OTOMATIS' || data?.autoGracePeriod) {
         const freeData = data.data || data;
-        if (freeData?.sessionId) {
-          completedSessionIdRef.current = freeData.sessionId;
+        // Catat ID event Grace Period secara persisten agar polling tidak memantul ulang setelah kembali ke gerbang
+        const freeId = freeData?.sessionId || freeData?.graceEventId || data?.graceEventId || null;
+        if (freeId) {
+          completedSessionIdRef.current = freeId;
         }
+        markExitEventHandled(freeData?.sessionId, freeData?.graceEventId, data?.graceEventId);
         return {
           autoGracePeriod: true,
+          graceEventId: freeId,
           data: freeData,
         };
       }
@@ -584,16 +642,31 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
     // Jika plat keluar sudah terdeteksi, perbarui nominal & QR Code QRIS di OLED secara otomatis
     if (detectedPlate?.platNomor) {
       inisiasiQrisKeOled(detectedPlate.platNomor, durasiBaru).then((sesi) => {
-        if (sesi) {
-          setDetectedPlate((prev) => prev ? {
-            ...prev,
-            sessionId: sesi.sessionId,
-            qrisInvoiceId: sesi.qrisInvoiceId,
-            nominalTagihan: sesi.nominalTagihan,
-            gate: sesi.gate,
-            oledQrSent: Boolean(sesi.oledQrSent),
-          } : prev);
+        if (!sesi) return;
+        // Jika perubahan durasi langsung memicu bebas biaya Grace Period, langsung pindah ke layar sukses
+        if (sesi.autoGracePeriod) {
+          const freeId = sesi.graceEventId || sesi.data?.sessionId || null;
+          markExitEventHandled(freeId, sesi.data?.sessionId, sesi.data?.graceEventId);
+          navigate('/exit/success', {
+            replace: true,
+            state: {
+              data: { ...(sesi.data || {}), totalBiaya: 0 },
+              graceEventId: freeId,
+              sessionId: sesi.data?.sessionId || freeId,
+              jenisKendaraan: jenis,
+              fromIotDiorama: true,
+            },
+          });
+          return;
         }
+        setDetectedPlate((prev) => prev ? {
+          ...prev,
+          sessionId: sesi.sessionId,
+          qrisInvoiceId: sesi.qrisInvoiceId,
+          nominalTagihan: sesi.nominalTagihan,
+          gate: sesi.gate,
+          oledQrSent: Boolean(sesi.oledQrSent),
+        } : prev);
       });
     }
   };
@@ -792,12 +865,16 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       if (detectedPlate.sessionId) {
         completedSessionIdRef.current = detectedPlate.sessionId;
       }
+      // Catat ID sesi selesai pada guard persisten sebelum pindah ke layar sukses keluar
+      markExitEventHandled(detectedPlate.sessionId, data?.sessionId);
       navigate('/exit/success', {
+        replace: true,
         state: {
           data: {
             ...data,
             totalBiaya: data?.totalBiaya ?? data?.nominalTagihan ?? 0,
           },
+          sessionId: detectedPlate.sessionId || data?.sessionId || null,
           jenisKendaraan: jenis,
           fromIotDiorama: Boolean(detectedPlate.fromIotDiorama),
         }
@@ -860,9 +937,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
           const sesiQris = await inisiasiQrisKeOled(platResmi, Number(durasiSimulasi));
           setIsScanning(false);
           if (sesiQris?.autoGracePeriod) {
+            // Pastikan ID Grace Period tercatat persisten agar layar sukses tidak looping ulang setelah 10 detik
+            const freeId = sesiQris.graceEventId || sesiQris.data?.sessionId || null;
+            markExitEventHandled(freeId, sesiQris.data?.sessionId, sesiQris.data?.graceEventId);
             navigate('/exit/success', {
+              replace: true,
               state: {
                 data: { ...(sesiQris.data || {}), totalBiaya: 0 },
+                graceEventId: freeId,
+                sessionId: sesiQris.data?.sessionId || freeId,
                 jenisKendaraan: jenis,
                 fromIotDiorama: true,
               },
@@ -922,9 +1005,15 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
       setIsScanning(false);
       // Jika gratis (Grace Period Rp 0), langsung ke layar sukses & buka palang tanpa menampilkan UI payment
       if (sesiQris?.autoGracePeriod) {
+        // Catat ID event Grace Period secara persisten sebelum navigasi agar tidak kembali memantul ke layar sukses
+        const freeId = sesiQris.graceEventId || sesiQris.data?.sessionId || null;
+        markExitEventHandled(freeId, sesiQris.data?.sessionId, sesiQris.data?.graceEventId);
         navigate('/exit/success', {
+          replace: true,
           state: {
             data: { ...(sesiQris.data || {}), totalBiaya: 0 },
+            graceEventId: freeId,
+            sessionId: sesiQris.data?.sessionId || freeId,
             jenisKendaraan: jenis,
             fromIotDiorama: true,
           },

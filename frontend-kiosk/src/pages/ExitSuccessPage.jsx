@@ -1,38 +1,69 @@
 // Import hook useLocation dan useNavigate dari react-router-dom untuk membaca parameter dan navigasi
 import { useLocation, useNavigate } from 'react-router-dom';
-// Import hook useEffect dan useState dari React untuk mengelola state waktu dan timer
-import { useEffect, useState } from 'react';
+// Import hook useCallback, useEffect, dan useState dari React untuk mengelola state waktu, hitung mundur, dan timer
+import { useCallback, useEffect, useState } from 'react';
 // Import logo resmi Smart Parking
 import logoSmartParking from '../assets/Logo.png';
 // Import ikon vektor SVG standar Figma
 import { ArrowLeftIcon, BanknoteIcon, CheckCircleIcon, ClockIcon } from '../components/KioskIcons';
+// Import utilitas pencatat ID event keluar agar layar gerbang tidak memantul kembali ke halaman sukses
+import { markExitEventHandled } from '../utils/exitEventGuard';
+
+// Durasi tunggu otomatis (detik) sebelum layar konfirmasi keluar kembali ke gerbang
+const AUTO_RETURN_SECONDS = 10;
 
 // Deklarasi fungsi komponen publik ExitSuccessPage untuk menampilkan konfirmasi sukses pembayaran keluar
 export default function ExitSuccessPage() {
+  // Membaca parameter state rute yang dikirim dari ExitScanPage atau ExitPaymentPage
   const location = useLocation();
+  // Inisialisasi fungsi navigasi rute react-router-dom
   const navigate = useNavigate();
+  // Mengekstrak payload hasil transaksi keluar dari state navigasi
   const data = location.state?.data || {};
+  // Menentukan rute kembali sesuai kategori gerbang keluar (MOBIL atau MOTOR)
   const jalurKembali = location.state?.jenisKendaraan === 'MOTOR' ? '/exit/motor' : '/exit';
+  // Mengekstrak ID event Grace Period maupun sessionId secara primitif agar dependensi efek tetap stabil
+  const handledGraceEventId = location.state?.graceEventId || data?.graceEventId || null;
+  const handledSessionId = location.state?.sessionId || data?.sessionId || null;
 
+  // State jam digital aktual yang ditampilkan pada kartu waktu keluar
   const [currentTime, setCurrentTime] = useState(() =>
     new Date().toLocaleTimeString('id-ID', { hour12: false })
   );
+  // State hitung mundur real-time (10 -> 0 detik) selaras dengan bilah progres bawah
+  const [secondsLeft, setSecondsLeft] = useState(AUTO_RETURN_SECONDS);
 
+  // Fungsi callback kembaliKeGerbang untuk memastikan ID event ditandai selesai lalu mengganti rute ke gerbang keluar
+  const kembaliKeGerbang = useCallback(() => {
+    // Catat seluruh ID sesi/grace ke guard persisten sebelum meninggalkan halaman sukses
+    markExitEventHandled(handledGraceEventId, handledSessionId);
+    // Navigasi dengan replace: true agar riwayat browser tidak menumpuk layar sukses lama
+    navigate(jalurKembali, { replace: true });
+  }, [handledGraceEventId, handledSessionId, jalurKembali, navigate]);
+
+  // Hook useEffect untuk menandai event keluar telah tampil serta menjalankan timer auto-return 10 detik
   useEffect(() => {
-    const timer = setTimeout(() => {
-      navigate(jalurKembali);
-    }, 10000);
+    // Tandai segera saat halaman sukses terpasang agar reload atau tombol kembali tidak memicu loop ulang
+    markExitEventHandled(handledGraceEventId, handledSessionId);
 
+    // Jadwalkan perpindahan otomatis kembali ke layar gerbang keluar tepat setelah 10 detik
+    const timer = setTimeout(() => {
+      kembaliKeGerbang();
+    }, AUTO_RETURN_SECONDS * 1000);
+
+    // Perbarui jam keluar dan sisa detik hitung mundur setiap 1 detik tanpa mereset timer utama
     const interval = setInterval(() => {
       const now = new Date();
       setCurrentTime(now.toLocaleTimeString('id-ID', { hour12: false }));
+      setSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
     }, 1000);
 
+    // Bersihkan timer dan interval ketika komponen unmount
     return () => {
       clearTimeout(timer);
       clearInterval(interval);
     };
-  }, [navigate, jalurKembali]);
+  }, [handledGraceEventId, handledSessionId, kembaliKeGerbang]);
 
   return (
     <div className="min-h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100 select-none px-6 py-8">
@@ -100,7 +131,7 @@ export default function ExitSuccessPage() {
         {/* Tombol kembali & progres auto-return */}
         <button
           type="button"
-          onClick={() => navigate(jalurKembali)}
+          onClick={kembaliKeGerbang}
           className="kiosk-btn-entry mt-5 h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
         >
           <ArrowLeftIcon className="w-4 h-4" />
@@ -111,7 +142,9 @@ export default function ExitSuccessPage() {
           <div className="w-full h-1 rounded-full bg-white/[0.07] overflow-hidden">
             <div className="h-full rounded-full bg-emerald-500 animate-progress-10s" />
           </div>
-          <span className="text-[11px] font-mono text-slate-500">Otomatis kembali dalam 10 detik</span>
+          <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+            Otomatis kembali dalam {secondsLeft} detik
+          </span>
         </div>
       </main>
     </div>
