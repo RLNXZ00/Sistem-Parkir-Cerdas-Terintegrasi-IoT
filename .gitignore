@@ -22,9 +22,11 @@ LOGBOOK*.md
 .DS_Store
 Thumbs.db
 
-# Backend: hasil build Maven (JANGAN pernah di-track Git)
+# Backend: hasil build Maven dan kredensial lokal rahasia (JANGAN pernah di-track Git)
 backend-spring/target/
 backend-spring/.mvn/wrapper/maven-wrapper.jar
+backend-spring/src/main/resources/application-midtrans.properties
+backend-spring/src/main/resources/application-local.properties
 
 # Frontend: dependency dan hasil build (JANGAN pernah di-track Git)
 frontend-web/node_modules/
