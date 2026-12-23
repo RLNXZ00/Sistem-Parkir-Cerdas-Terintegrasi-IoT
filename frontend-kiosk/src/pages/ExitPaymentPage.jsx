@@ -55,6 +55,24 @@ function drawQrCanvas(canvas, qrSize, qrHex) {
   }
 }
 
+// Fungsi pembantu parseSaldoRupiah untuk mengurai input saldo e-money secara aman (mendukung "5000", "5.000", "5k")
+function parseSaldoRupiah(nilai) {
+  if (typeof nilai === 'number' && Number.isFinite(nilai)) {
+    return Math.max(0, Math.round(nilai));
+  }
+  const teks = String(nilai ?? '').trim().toLowerCase();
+  if (!teks) return 0;
+  const matchSingkat = teks.match(/^(\d+(?:[.,]\d+)?)\s*(k|rb|ribu)$/);
+  if (matchSingkat) {
+    const angka = parseFloat(matchSingkat[1].replace(',', '.'));
+    return Number.isFinite(angka) ? Math.max(0, Math.round(angka * 1000)) : 0;
+  }
+  const digitSaja = teks.replace(/[^\d]/g, '');
+  if (!digitSaja) return 0;
+  const parsed = Number.parseInt(digitSaja, 10);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
 // Fungsi pembantu formatDurasi untuk menampilkan lama parkir dalam format jam dan menit
 function formatDurasi(menit) {
   const total = Math.max(0, Number(menit) || 0);
@@ -85,10 +103,19 @@ export default function ExitPaymentPage() {
     const saved = localStorage.getItem('spct_exit_durasi_simulasi');
     return saved !== null ? Number(saved) : 0;
   });
+  // State saldo simulasi kartu E-Money untuk pengujian sukses maupun saldo tidak mencukupi
+  const [saldoEmoney, setSaldoEmoney] = useState(() => {
+    if (initialState.saldo !== undefined && initialState.saldo !== null && String(initialState.saldo).trim() !== '') {
+      return String(initialState.saldo);
+    }
+    const savedSaldo = localStorage.getItem('spct_exit_saldo_simulasi');
+    return savedSaldo !== null && savedSaldo.trim() !== '' ? savedSaldo : '10000';
+  });
   // State status UI loading, error, dan umpan balik salin URL
   const [isUpdatingDurasi, setIsUpdatingDurasi] = useState(false);
   const [isCheckingMidtrans, setIsCheckingMidtrans] = useState(false);
   const [isSubmittingManual, setIsSubmittingManual] = useState(false);
+  const [isTappingCard, setIsTappingCard] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [statusNotice, setStatusNotice] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -97,6 +124,8 @@ export default function ExitPaymentPage() {
   const qrCanvasRef = useRef(null);
   // Referensi mencegah navigasi sukses ganda
   const navigatedSuccessRef = useRef(false);
+  // Referensi ID event gagal terakhir yang sudah ditangani agar tombol Coba Lagi tidak berulang ke layar gagal lama
+  const handledFailEventIdRef = useRef(initialState.handledFailEventId || null);
 
   // Jika halaman dibuka langsung tanpa state sesi, coba pulihkan sesi aktif dari backend atau kembali ke scan
   useEffect(() => {
@@ -138,8 +167,9 @@ export default function ExitPaymentPage() {
         if (!res.ok || !mounted) return;
         const payload = await res.json();
         const confirmed = payload?.lastConfirmedExit;
+        const failed = payload?.lastFailedExit;
 
-        // Jika pembayaran lunas (via Scan HP / Midtrans Sandbox / Petugas), langsung pindah ke /exit/success
+        // Jika pembayaran lunas (via Scan HP / Midtrans Sandbox / Tap E-Money / Petugas), langsung pindah ke /exit/success
         if (confirmed && confirmed.sessionId === activeSid && !navigatedSuccessRef.current) {
           navigatedSuccessRef.current = true;
           navigate('/exit/success', {
@@ -151,6 +181,33 @@ export default function ExitPaymentPage() {
               },
               jenisKendaraan: jenis,
               fromIotDiorama: true,
+            },
+          });
+          return;
+        }
+
+        // Jika terjadi gagal pembayaran E-Money (SALDO_KURANG) untuk sesi aktif ini, langsung pindah ke /exit/failed
+        if (
+          failed &&
+          failed.sessionId === activeSid &&
+          failed.eventId &&
+          failed.eventId !== handledFailEventIdRef.current &&
+          !navigatedSuccessRef.current
+        ) {
+          handledFailEventIdRef.current = failed.eventId;
+          navigate('/exit/failed', {
+            replace: true,
+            state: {
+              data: {
+                ...failed,
+                totalBiaya: failed.totalBiaya ?? failed.nominalTagihan ?? 0,
+              },
+              jenisKendaraan: jenis,
+              saldo: failed.saldoEwallet,
+              durasiSimulasi,
+              fromExitPayment: true,
+              session: payload?.session?.active ? payload.session : session,
+              handledFailEventId: failed.eventId,
             },
           });
           return;
@@ -267,6 +324,75 @@ export default function ExitPaymentPage() {
     } catch {
       setErrorMsg('Gagal terhubung ke server SPCT.');
       setIsSubmittingManual(false);
+    }
+  };
+
+  // Handler simulasi tempel kartu E-Money (sukses -> buka servo & /exit/success, saldo kurang -> /exit/failed)
+  const handleSimulasiTapKartu = async () => {
+    if (!session?.sessionId || isTappingCard) return;
+    setIsTappingCard(true);
+    setErrorMsg(null);
+    setStatusNotice(null);
+
+    const saldoNumerik = parseSaldoRupiah(saldoEmoney);
+    localStorage.setItem('spct_exit_saldo_simulasi', String(saldoNumerik));
+
+    try {
+      const res = await fetch('/api/iot/confirm-exit-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: session.sessionId,
+          metodePembayaran: 'ETOLL_MANDIRI',
+          saldoEwallet: saldoNumerik,
+          durasiMenit: durasiSimulasi > 0 ? durasiSimulasi : null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 402 || data?.status === 'SALDO_KURANG') {
+        if (data?.eventId) {
+          handledFailEventIdRef.current = data.eventId;
+        }
+        navigate('/exit/failed', {
+          replace: true,
+          state: {
+            data: {
+              ...data,
+              totalBiaya: data?.totalBiaya ?? data?.nominalTagihan ?? Number(session?.nominalTagihan || 0),
+            },
+            jenisKendaraan: jenis,
+            saldo: saldoNumerik,
+            durasiSimulasi,
+            fromExitPayment: true,
+            session,
+            handledFailEventId: data?.eventId || null,
+          },
+        });
+        return;
+      }
+
+      if (res.ok && data?.status === 'SUKSES') {
+        navigatedSuccessRef.current = true;
+        navigate('/exit/success', {
+          replace: true,
+          state: {
+            data: {
+              ...data,
+              totalBiaya: data?.totalBiaya ?? data?.nominalTagihan ?? 0,
+            },
+            jenisKendaraan: jenis,
+            fromIotDiorama: true,
+          },
+        });
+        return;
+      }
+
+      setErrorMsg(data?.pesan || `Gagal memproses kartu E-Money (HTTP ${res.status}).`);
+      setIsTappingCard(false);
+    } catch {
+      setErrorMsg('Gagal terhubung ke server SPCT saat memproses kartu E-Money.');
+      setIsTappingCard(false);
     }
   };
 
@@ -515,17 +641,59 @@ export default function ExitPaymentPage() {
             </div>
 
             {/* ==================== KOLOM KANAN: ATAU TEMPELKAN KARTU ==================== */}
-            <div className="rounded-2xl bg-[#0b1016] border border-sky-500/25 p-7 flex flex-col items-center justify-center text-center gap-5">
-              <div className="w-20 h-20 rounded-2xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center">
-                <ContactlessIcon className="w-11 h-11 text-sky-300" />
+            <div className="rounded-2xl bg-[#0b1016] border border-sky-500/25 p-6 sm:p-7 flex flex-col items-center justify-between text-center gap-5">
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 py-2">
+                <div className="w-20 h-20 rounded-2xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center">
+                  <ContactlessIcon className="w-11 h-11 text-sky-300" />
+                </div>
+                <div className="flex flex-col gap-2 max-w-sm">
+                  <span className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-widest text-sky-400">
+                    Atau Tempelkan Kartu
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">
+                    Tempelkan Kartu E-Money Anda di Perangkat yang Tersedia
+                  </h2>
+                </div>
               </div>
-              <div className="flex flex-col gap-2.5 max-w-sm">
-                <span className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-widest text-sky-400">
-                  Atau Tempelkan Kartu
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">
-                  Tempelkan Kartu E-Money Anda di Perangkat yang Tersedia
-                </h2>
+
+              {/* Panel ringkas simulasi Tap Kartu E-Money untuk pengujian lunas maupun saldo tidak mencukupi */}
+              <div className="w-full pt-4 border-t border-white/[0.08] flex flex-col gap-2.5 text-left">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-mono uppercase tracking-wider text-slate-400">Simulasi Saldo E-Money</span>
+                  <span className="font-mono font-semibold text-sky-300 tabular-nums">
+                    Rp {parseSaldoRupiah(saldoEmoney).toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex items-center flex-1">
+                    <span className="absolute left-3 text-xs font-mono font-semibold text-slate-400">Rp</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={saldoEmoney}
+                      onChange={(e) => {
+                        setSaldoEmoney(e.target.value);
+                        localStorage.setItem('spct_exit_saldo_simulasi', e.target.value);
+                      }}
+                      placeholder="10000"
+                      aria-label="Saldo Kartu E-Money"
+                      className="bg-[#10151c] text-white h-9 pl-9 pr-3 rounded-lg border border-white/[0.11] w-full text-xs font-mono tabular-nums focus:outline-none focus:border-sky-400/70 focus:ring-2 focus:ring-sky-500/15 transition-colors"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSimulasiTapKartu}
+                    disabled={isTappingCard || !session?.sessionId}
+                    className="h-9 px-3.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+                  >
+                    {isTappingCard ? (
+                      <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <ContactlessIcon className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isTappingCard ? 'Memproses...' : 'Tap Kartu'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
