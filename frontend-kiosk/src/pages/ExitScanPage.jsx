@@ -914,7 +914,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
   };
 
   return (
-    <div className="min-h-screen w-screen flex flex-col relative overflow-hidden text-slate-100 select-none">
+    <div className={`${scanMode === 'ALPR' && !detectedPlate ? 'h-screen' : 'min-h-screen'} w-screen flex flex-col relative overflow-hidden text-slate-100 select-none`}>
       {/* Cahaya latar ambient halus bertema rose-coral untuk gerbang keluar */}
       <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-10%,rgba(244,63,94,0.06),transparent_70%)]" />
 
@@ -1004,20 +1004,17 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         />
       )}
 
-      {/* Konten utama kartu terminal kiosk keluar */}
-      <main className="flex-1 flex items-center justify-center px-5 sm:px-6 py-6 relative z-10 overflow-y-auto">
-        <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-          {/* Label konteks gerbang & kendaraan */}
-          <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
-            {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
-            <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
-          </div>
-
-          {/* Bingkai visual bidikan kamera pemindai gerbang keluar */}
-          <div className={`relative w-full aspect-[16/9] rounded-xl bg-[#0b1016] border border-white/[0.08] mb-6 flex items-center justify-center overflow-hidden ${
-            scanMode === 'ALPR' ? '' : 'kiosk-scan-grid'
-          }`}>
-            {scanMode === 'ALPR' ? (
+      {/* Konten utama terminal kiosk keluar: kamera hampir penuh saat mode ALPR siaga, panel pembayaran saat plat terdeteksi, dan kartu ringkas saat Antrean FIFO */}
+      <main className={`flex-1 flex items-center justify-center relative z-10 ${
+        scanMode === 'ALPR' && !detectedPlate
+          ? 'min-h-0 w-full px-4 sm:px-6 py-4 overflow-hidden'
+          : 'px-5 sm:px-6 py-6 overflow-y-auto'
+      }`}>
+        {scanMode === 'ALPR' && !detectedPlate ? (
+          /* Tata letak kamera hampir penuh layar tanpa tombol scan (pemindaian dipicu tombol fisik IoT gerbang keluar) */
+          <div className="kiosk-surface relative w-full max-w-6xl h-full min-h-0 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-3 overflow-hidden">
+            {/* Area tampilan kamera ALPR gerbang keluar hampir memenuhi seluruh ruang layar */}
+            <div className="relative flex-1 min-h-0 w-full rounded-xl bg-[#0b1016] border border-white/[0.08] flex items-center justify-center overflow-hidden">
               <AlprLiveFeed
                 laptopUrl={laptopUrl}
                 isMotor={isMotor}
@@ -1025,63 +1022,81 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 frozen={isScanning}
                 onStatusChange={handleAlprStatusChange}
               />
-            ) : (
-              <>
-                {isScanning && (
-                  <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-rose-400 to-transparent animate-scan-sweep z-20" />
-                )}
 
-                {isLoadingAntrean ? (
-                  <span className="relative z-10 text-xs font-medium text-slate-400 animate-pulse">
-                    Mendeteksi kendaraan di area parkir...
-                  </span>
-                ) : kendaraanTerdepan ? (
-                  <div className="relative z-10 flex flex-col items-center gap-2.5 px-5 text-center">
-                    <span className="text-[11px] font-mono font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-md bg-amber-500/12 text-amber-300 border border-amber-500/25 inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                      Antrean 1 dari {antrean.length}
-                    </span>
-                    <div className="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-5 py-2 rounded-xl">
-                      {isMotor ? (
-                        <BikeIcon className="w-5 h-5 text-rose-400" />
-                      ) : (
-                        <CarIcon className="w-5 h-5 text-rose-400" />
-                      )}
-                      <span className="font-mono text-2xl font-bold tracking-widest text-white">
-                        {kendaraanTerdepan.platNomor}
-                      </span>
-                    </div>
-                    <span className="text-xs text-slate-400">
-                      Posisi Slot:{' '}
-                      <strong className="font-mono text-emerald-400 font-semibold">
-                        {kendaraanTerdepan.idSlot ? kendaraanTerdepan.idSlot.replace(/^M(\d+)/, 'B$1') : '-'}
-                      </strong>
-                    </span>
-                  </div>
+              {/* Lencana identitas gerbang keluar mengambang di pojok kiri atas frame kamera */}
+              <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-rose-500/35 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
+                {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+                <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
+              </div>
+
+              {/* Indikator status pemicu tombol fisik IoT di pojok kanan atas frame kamera */}
+              <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-[11px] font-mono font-medium">
+                {isScanning ? (
+                  <>
+                    <LoaderIcon className="w-3.5 h-3.5 text-rose-400 animate-spin" />
+                    <span className="text-rose-300 uppercase tracking-wider">Memindai...</span>
+                  </>
                 ) : (
-                  <div className="relative z-10 flex flex-col items-center gap-1.5 text-center px-5">
-                    <div className="w-12 h-12 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center mb-1">
-                      {isMotor ? (
-                        <BikeIcon className="w-6 h-6 text-slate-500" />
-                      ) : (
-                        <CarIcon className="w-6 h-6 text-slate-500" />
-                      )}
-                    </div>
-                    <span className="text-xs font-semibold text-slate-300 tracking-wide uppercase">
-                      Area Parkir Kosong
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      Belum ada kendaraan aktif di antrean keluar
-                    </span>
-                  </div>
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+                    <span className="uppercase tracking-wider">Siap · Tombol IoT</span>
+                  </>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
 
-          {/* Bagian bawah kartu: Simulasi Exit inline bila kamera ALPR sudah mendeteksi plat, atau tombol scan normal */}
-          {scanMode === 'ALPR' && detectedPlate ? (
-            <div className="w-full flex flex-col gap-3.5">
+            {/* Bilah status ringkas di bawah kamera gerbang keluar tanpa tombol scan layar */}
+            <div className="shrink-0 flex flex-col gap-2.5 px-2 pb-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-left">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                    {isScanning ? scanStatusText : 'PINTU KELUAR'}
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-slate-400 mt-0.5">
+                    {isScanning
+                      ? 'Memindai plat nomor kendaraan di depan kamera untuk validasi pembayaran'
+                      : 'Posisikan plat nomor kendaraan di depan kamera lalu tekan tombol fisik gerbang keluar'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Tampilan pesan galat ringkas apabila pemindaian kamera gerbang keluar gagal */}
+              {errorMsg && (
+                <div className="text-rose-200 bg-rose-500/[0.09] px-3.5 py-2.5 rounded-xl border border-rose-500/30 text-xs flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span className="font-medium leading-relaxed">{errorMsg}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleScanMode('VIRTUAL')}
+                    className="h-7 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 transition-colors cursor-pointer shrink-0"
+                  >
+                    Gunakan Mode Antrean FIFO (Offline)
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : scanMode === 'ALPR' && detectedPlate ? (
+          /* Tata letak 2 kolom pasca-deteksi plat: kamera besar di kiri, QRIS OLED & Simulasi Pembayaran di kanan */
+          <div className="kiosk-surface relative w-full max-w-5xl rounded-2xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start overflow-hidden">
+            {/* Kolom kiri: tampilan kamera & identitas plat terverifikasi */}
+            <div className="lg:col-span-6 flex flex-col gap-3.5">
+              <div className="relative w-full aspect-[16/10] rounded-xl bg-[#0b1016] border border-white/[0.08] flex items-center justify-center overflow-hidden">
+                <AlprLiveFeed
+                  laptopUrl={laptopUrl}
+                  isMotor={isMotor}
+                  accent="rose"
+                  frozen={isScanning}
+                  onStatusChange={handleAlprStatusChange}
+                />
+                <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-rose-500/35 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
+                  {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+                  <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
+                </div>
+              </div>
+
               {/* Lencana plat terdeteksi */}
               <div className="flex items-center justify-between bg-[#0b1016] border border-emerald-500/30 rounded-xl px-4 py-3">
                 <div className="flex items-center gap-2.5">
@@ -1115,7 +1130,10 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   <span>Scan Ulang</span>
                 </button>
               </div>
+            </div>
 
+            {/* Kolom kanan: informasi QRIS OLED, panel Simulasi Exit inline, dan tombol konfirmasi pembayaran */}
+            <div className="lg:col-span-6 w-full flex flex-col gap-3.5">
               {/* Indikator Payment Gateway QRIS aktif di layar OLED gerbang keluar menunggu konfirmasi petugas */}
               {detectedPlate?.sessionId && (
                 <div className="bg-emerald-500/[0.08] border border-emerald-500/30 rounded-xl px-4 py-3 flex items-start gap-3 text-left">
@@ -1235,7 +1253,68 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 </span>
               </button>
             </div>
-          ) : (
+          </div>
+        ) : (
+          /* Tata letak kartu ringkas standar khusus untuk mode Antrean FIFO (simulasi tanpa kamera) */
+          <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
+            {/* Label konteks gerbang & kendaraan */}
+            <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
+              {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+              <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
+            </div>
+
+            {/* Bingkai visual antrean FIFO gerbang keluar */}
+            <div className="relative w-full aspect-[16/9] rounded-xl bg-[#0b1016] border border-white/[0.08] mb-6 flex items-center justify-center overflow-hidden kiosk-scan-grid">
+              {isScanning && (
+                <div className="absolute left-4 right-4 h-[2px] bg-gradient-to-r from-transparent via-rose-400 to-transparent animate-scan-sweep z-20" />
+              )}
+
+              {isLoadingAntrean ? (
+                <span className="relative z-10 text-xs font-medium text-slate-400 animate-pulse">
+                  Mendeteksi kendaraan di area parkir...
+                </span>
+              ) : kendaraanTerdepan ? (
+                <div className="relative z-10 flex flex-col items-center gap-2.5 px-5 text-center">
+                  <span className="text-[11px] font-mono font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-md bg-amber-500/12 text-amber-300 border border-amber-500/25 inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    Antrean 1 dari {antrean.length}
+                  </span>
+                  <div className="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-5 py-2 rounded-xl">
+                    {isMotor ? (
+                      <BikeIcon className="w-5 h-5 text-rose-400" />
+                    ) : (
+                      <CarIcon className="w-5 h-5 text-rose-400" />
+                    )}
+                    <span className="font-mono text-2xl font-bold tracking-widest text-white">
+                      {kendaraanTerdepan.platNomor}
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-400">
+                    Posisi Slot:{' '}
+                    <strong className="font-mono text-emerald-400 font-semibold">
+                      {kendaraanTerdepan.idSlot ? kendaraanTerdepan.idSlot.replace(/^M(\d+)/, 'B$1') : '-'}
+                    </strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="relative z-10 flex flex-col items-center gap-1.5 text-center px-5">
+                  <div className="w-12 h-12 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center mb-1">
+                    {isMotor ? (
+                      <BikeIcon className="w-6 h-6 text-slate-500" />
+                    ) : (
+                      <CarIcon className="w-6 h-6 text-slate-500" />
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300 tracking-wide uppercase">
+                    Area Parkir Kosong
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Belum ada kendaraan aktif di antrean keluar
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="text-center flex flex-col gap-4 w-full">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
@@ -1243,62 +1322,45 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 </h1>
                 <p className="text-[13px] text-slate-400 mt-1">
                   {isScanning
-                    ? 'Memindai plat nomor kendaraan di depan kamera'
-                    : isIotDiorama
-                      ? 'Tekan tombol keluar pada Diorama ESP32 untuk memindai plat dan menampilkan Simulasi Exit'
-                      : 'Posisikan kendaraan di gerbang keluar untuk validasi pembayaran'}
+                    ? 'Memproses validasi pembayaran kendaraan keluar'
+                    : 'Pilih simulasi saldo dan durasi di panel kanan lalu tekan tombol keluar'}
                 </p>
               </div>
 
               {errorMsg && (
-                <div className="text-rose-200 bg-rose-500/[0.09] p-3.5 rounded-xl border border-rose-500/30 text-xs flex flex-col items-center gap-2.5 text-center">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    <span className="font-medium leading-relaxed">{errorMsg}</span>
-                  </div>
-                  {scanMode === 'ALPR' && (
-                    <button
-                      type="button"
-                      onClick={() => toggleScanMode('VIRTUAL')}
-                      className="h-7 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 transition-colors cursor-pointer"
-                    >
-                      Gunakan Mode Antrean FIFO (Offline)
-                    </button>
-                  )}
+                <div className="text-rose-200 bg-rose-500/[0.09] p-3.5 rounded-xl border border-rose-500/30 text-xs flex items-start gap-2 text-center justify-center">
+                  <AlertTriangleIcon className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span className="font-medium leading-relaxed">{errorMsg}</span>
                 </div>
               )}
 
-              {/* Tombol aksi pemrosesan keluar kendaraan */}
+              {/* Tombol aksi pemrosesan keluar kendaraan mode antrean FIFO */}
               <button
                 type="button"
                 onClick={simulateExitArrival}
                 disabled={tombolNonaktif}
                 className={`h-11 px-5 rounded-xl w-full flex items-center justify-center gap-2 transition-colors ${
-                  scanMode === 'VIRTUAL' && !kendaraanTerdepan && antrean.length === 0
+                  !kendaraanTerdepan && antrean.length === 0
                     ? 'bg-white/[0.04] border border-white/[0.09] text-slate-500 cursor-not-allowed'
                     : 'kiosk-btn-exit cursor-pointer disabled:opacity-65 disabled:cursor-wait'
                 }`}
               >
                 {isScanning ? (
                   <LoaderIcon className="w-4 h-4 animate-spin" />
-                ) : scanMode === 'ALPR' ? (
-                  <CameraScanIcon className="w-4 h-4" />
                 ) : (
                   <QrCodeIcon className="w-4 h-4" />
                 )}
                 <span className="font-semibold text-sm tracking-wide">
                   {isScanning
-                    ? 'Memindai Plat Kendaraan...'
-                    : (scanMode === 'ALPR'
-                        ? (isMotor ? 'Scan Plat Motor Keluar (Kamera)' : 'Scan Plat Mobil Keluar (Kamera)')
-                        : (kendaraanTerdepan
-                            ? `Keluar: ${kendaraanTerdepan.platNomor} (${kendaraanTerdepan.idSlot ? kendaraanTerdepan.idSlot.replace(/^M(\d+)/, 'B$1') : '-'})`
-                            : 'Tidak Ada Kendaraan di Parkiran'))}
+                    ? 'Memproses Pembayaran...'
+                    : (kendaraanTerdepan
+                        ? `Keluar: ${kendaraanTerdepan.platNomor} (${kendaraanTerdepan.idSlot ? kendaraanTerdepan.idSlot.replace(/^M(\d+)/, 'B$1') : '-'})`
+                        : 'Tidak Ada Kendaraan di Parkiran')}
                 </span>
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
 
       {/* Modal Pembayaran Interaktif Kiosk Keluar Diorama IoT hanya tampil bila panel Simulasi Exit tidak aktif */}
