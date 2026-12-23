@@ -339,28 +339,6 @@ export const translations = {
     'guide.businessRulesLabel': 'Aturan Bisnis & Kepatuhan:', // Label aturan bisnis
     'guide.emptySearch': 'Tidak ada prosedur yang cocok dengan kata kunci "{query}".', // Pesan hasil pencarian kosong
 
-    // === [KHUSUS PETUGAS LAPANGAN] Frasa Panel Payment Gateway QRIS OLED (QrisExitConfirmationCard.jsx) ===
-    'qris.title': 'Payment Gateway QRIS — Gerbang Keluar', // Judul panel konfirmasi QRIS petugas
-    'qris.subtitle': 'QR Code QRIS otomatis tampil di layar OLED gerbang keluar setelah kamera ANPR memindai plat kendaraan.', // Subjudul panel QRIS
-    'qris.waitingBadge': 'MENUNGGU KONFIRMASI', // Lencana status menunggu konfirmasi petugas
-    'qris.standbyBadge': 'SIAGA GERBANG KELUAR', // Lencana status siaga tanpa antrean bayar
-    'qris.oledActive': 'QRIS Tampil di OLED', // Lencana OLED menampilkan QRIS
-    'qris.mqttOffline': 'MQTT Offline (Mode Web)', // Lencana fallback jika broker MQTT sedang mati
-    'qris.standbyDesc': 'Belum ada kendaraan keluar yang menunggu konfirmasi QRIS. Setelah kamera ANPR gerbang keluar berhasil memindai plat, QR Code QRIS otomatis dikirim ke layar OLED dan muncul di sini untuk Anda konfirmasi.', // Teks status siaga
-    'qris.plateLabel': 'Plat Nomor', // Label plat nomor
-    'qris.gateLabel': 'Gerbang Keluar', // Label gerbang keluar
-    'qris.slotLabel': 'Slot Parkir', // Label slot parkir
-    'qris.durationLabel': 'Durasi Parkir', // Label durasi parkir
-    'qris.totalLabel': 'Total Tagihan QRIS', // Label nominal tagihan QRIS
-    'qris.invoiceLabel': 'ID Invoice', // Label nomor invoice QRIS
-    'qris.oledHint': 'QR Code identik sedang ditampilkan pada layar OLED fisik gerbang keluar. Konfirmasi setelah pembayaran pengendara terverifikasi untuk membuka palang.', // Petunjuk operasional petugas
-    'qris.btnConfirm': 'Konfirmasi Pembayaran & Buka Palang', // Tombol konfirmasi lunas petugas
-    'qris.btnConfirming': 'Membuka Palang...', // Teks tombol saat memproses konfirmasi
-    'qris.btnResendOled': 'Kirim Ulang ke OLED', // Tombol kirim ulang QR ke OLED
-    'qris.btnCancel': 'Batalkan Sesi', // Tombol batalkan sesi QRIS
-    'qris.lastConfirmed': 'Konfirmasi Terakhir', // Label riwayat konfirmasi terakhir
-    'qris.autoRevertHint': 'Palang terbuka — OLED otomatis kembali ke tampilan awal saat palang tertutup.', // Keterangan pasca buka palang
-
     // Frasa Umum Global (Common)
     'common.close': 'Tutup', // Tombol penutup dialog modal
     'common.save': 'Simpan Perubahan', // Tombol penyimpanan perubahan
@@ -705,28 +683,6 @@ export const translations = {
     'guide.troubleshootingLabel': 'Troubleshooting & Alternative Flows:', // Troubleshooting header
     'guide.businessRulesLabel': 'Business Rules & Compliance:', // Business rules header
     'guide.emptySearch': 'No procedures match the keyword "{query}".', // Empty search state
-
-    // === [FIELD OFFICER ONLY] Payment Gateway QRIS OLED Panel (QrisExitConfirmationCard.jsx) ===
-    'qris.title': 'QRIS Payment Gateway — Exit Gate', // QRIS panel title
-    'qris.subtitle': 'QRIS QR Code is displayed automatically on the exit gate OLED after the ANPR camera scans the exiting plate.', // QRIS panel subtitle
-    'qris.waitingBadge': 'AWAITING CONFIRMATION', // Waiting officer confirmation badge
-    'qris.standbyBadge': 'EXIT GATE STANDBY', // Standby badge
-    'qris.oledActive': 'QRIS Active on OLED', // OLED QRIS active badge
-    'qris.mqttOffline': 'MQTT Offline (Web Mode)', // MQTT offline indicator
-    'qris.standbyDesc': 'No exiting vehicle is awaiting QRIS confirmation yet. Once the exit ANPR camera scans a plate, the QRIS QR Code appears on the gate OLED and pops up here for confirmation.', // Standby explanation
-    'qris.plateLabel': 'License Plate', // License plate label
-    'qris.gateLabel': 'Exit Gate', // Exit gate label
-    'qris.slotLabel': 'Parking Slot', // Parking slot label
-    'qris.durationLabel': 'Parking Duration', // Duration label
-    'qris.totalLabel': 'QRIS Total Due', // Total due label
-    'qris.invoiceLabel': 'Invoice ID', // Invoice ID label
-    'qris.oledHint': 'This exact QR Code is displayed on the physical exit gate OLED. Confirm once the driver completes payment to open the barrier.', // Officer hint
-    'qris.btnConfirm': 'Confirm Payment & Open Gate', // Confirm payment button
-    'qris.btnConfirming': 'Opening Gate...', // Confirming state label
-    'qris.btnResendOled': 'Resend to OLED', // Resend to OLED button
-    'qris.btnCancel': 'Cancel Session', // Cancel session button
-    'qris.lastConfirmed': 'Last Confirmed', // Last confirmed header
-    'qris.autoRevertHint': 'Barrier opened — OLED automatically returns to standby once the barrier closes.', // Post-open barrier hint
 
     // Global Common labels
     'common.close': 'Close', // Close dialog button
