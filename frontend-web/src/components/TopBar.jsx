@@ -294,7 +294,7 @@ export default function TopBar({ breadcrumb }) {
               {/* Badan popover menampilkan nama SSID, tipe, sinyal, band, dan latensi */}
               <div className="p-3.5 flex flex-col gap-2.5">
                 <div className="rounded-lg bg-surface-container p-3 border border-outline-variant/50">
-                  <span className="block text-[10px] font-mono uppercase tracking-wider text-text-muted mb-1">
+                  <span className="block text-[11px] font-medium text-text-muted mb-1">
                     {lang === 'en' ? 'Network Name (SSID)' : 'Nama Jaringan (SSID)'}
                   </span>
                   {wifiInfo.loading ? (

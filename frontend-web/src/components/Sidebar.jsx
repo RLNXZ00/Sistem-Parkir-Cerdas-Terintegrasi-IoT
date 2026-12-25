@@ -82,7 +82,7 @@ export default function Sidebar() {
 
       {/* Badan sidebar dengan pengelompokan navigasi rapi */}
       <div className="flex-1 flex flex-col py-5 overflow-y-auto">
-        <p className="hidden lg:block px-5 mb-2 text-[11px] font-mono uppercase tracking-wider text-text-muted">
+        <p className="hidden lg:block px-5 mb-2 text-[11px] font-medium text-text-muted">
           Menu Utama
         </p>
 
@@ -113,7 +113,7 @@ export default function Sidebar() {
         {/* === [BLOK MENU BERSAMA: PETUGAS & MANAJER] — Pengaturan Sistem & Keluar Akun === */}
         {/* Daftar tautan di bagian bawah sidebar untuk pengaturan dan tombol keluar */}
         <div className="mt-auto pt-4 border-t border-outline-variant/60">
-          <p className="hidden lg:block px-5 mb-2 text-[11px] font-mono uppercase tracking-wider text-text-muted">
+          <p className="hidden lg:block px-5 mb-2 text-[11px] font-medium text-text-muted">
             Sistem
           </p>
           <ul className="flex flex-col gap-1 px-2.5 lg:px-3">
