@@ -397,10 +397,12 @@ export default function AllocationFloorPlan({
     turnDir: -1,
   });
 
-  // Pisahkan baris atas (slot 1..8) dan baris bawah (slot 9..16) sesuai arsitektur Dashboard Web
-  const splitIndex = Math.ceil(slots.length / 2);
-  const topSlots = slots.slice(0, splitIndex);
-  const bottomSlots = slots.slice(splitIndex);
+  // Urutkan slot berdasarkan kode numerik lalu pasangkan atas-bawah per kolom (01 atas & 02 bawah, 03 atas & 04 bawah, dst.)
+  const orderedSlots = [...slots].sort((a, b) =>
+    String(a.idSlot || '').localeCompare(String(b.idSlot || ''), undefined, { numeric: true, sensitivity: 'base' })
+  );
+  const topSlots = orderedSlots.filter((_, idx) => idx % 2 === 0);
+  const bottomSlots = orderedSlots.filter((_, idx) => idx % 2 === 1);
 
   const topPairs = groupIntoPairs(topSlots);
   const bottomPairs = groupIntoPairs(bottomSlots);

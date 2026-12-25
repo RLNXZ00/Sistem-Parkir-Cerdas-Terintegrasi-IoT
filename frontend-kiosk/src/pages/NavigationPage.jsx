@@ -221,9 +221,9 @@ export default function NavigationPage() {
     }));
   }, [liveSlots, sensorList, targetLantai, normalizedJenis, prefixZona, targetSlot, isParked]);
 
-  // Informasi baris letak bay tujuan (Baris Atas: indeks 0..7, Baris Bawah: indeks 8..15) untuk teks panduan jelas
+  // Informasi baris letak bay tujuan (nomor ganjil/indeks genap: Baris Atas, nomor genap/indeks ganjil: Baris Bawah)
   const targetBayIdx = floorSlots.findIndex((s) => s.idSlot === targetSlot);
-  const bayRowHint = targetBayIdx >= Math.ceil(floorSlots.length / 2) ? 'Baris Bawah' : 'Baris Atas';
+  const bayRowHint = targetBayIdx >= 0 && targetBayIdx % 2 === 1 ? 'Baris Bawah' : 'Baris Atas';
 
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden select-none text-slate-100 relative">
