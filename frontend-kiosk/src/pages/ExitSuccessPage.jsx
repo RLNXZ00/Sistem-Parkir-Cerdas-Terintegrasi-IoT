@@ -71,7 +71,7 @@ export default function ExitSuccessPage() {
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
         {/* Identitas brand & status gerbang */}
         <div className="flex items-center gap-2.5 mb-5">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <span className="px-3 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
             Gerbang Keluar · Terbuka
           </span>
@@ -142,7 +142,7 @@ export default function ExitSuccessPage() {
           <div className="w-full h-1 rounded-full bg-white/[0.07] overflow-hidden">
             <div className="h-full rounded-full bg-emerald-500 animate-progress-10s" />
           </div>
-          <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+          <span className="text-[11px] font-mono text-slate-400 tabular-nums">
             Otomatis kembali dalam {secondsLeft} detik
           </span>
         </div>

@@ -447,15 +447,12 @@ export default function ExitPaymentPage() {
 
   return (
     <div className="min-h-screen w-screen flex flex-col relative overflow-x-hidden text-slate-100 select-none">
-      {/* Latar ambient halus gerbang keluar */}
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-10%,rgba(16,185,129,0.08),transparent_70%)]" />
-
       {/* Header Kiosk Keluar */}
       <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
-            <span className="text-sm font-semibold tracking-tight text-white">Smart Parking</span>
+            <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
             <span className="text-[10px] font-mono font-medium text-emerald-400 tracking-wider uppercase">
               Pembayaran Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}
             </span>
