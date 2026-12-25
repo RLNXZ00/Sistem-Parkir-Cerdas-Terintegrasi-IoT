@@ -73,7 +73,7 @@ export default function AllocatingSlotPage() {
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
         {/* Logo & indikator status ringkas bergaya humanis tanpa bingkai mono berlebihan */}
         <div className="flex items-center gap-2.5 mb-6">
-          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT AIoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
             errorMsg ? 'text-rose-400' : 'text-emerald-400'
           }`}>

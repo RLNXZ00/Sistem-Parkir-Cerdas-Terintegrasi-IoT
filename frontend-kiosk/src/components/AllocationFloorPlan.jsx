@@ -511,20 +511,20 @@ export default function AllocationFloorPlan({
 
       {/* Header Arsitektural Denah Alokasi & Legenda Status */}
       <div className="px-4 sm:px-5 py-2.5 border-b border-white/[0.07] bg-[#10161e] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-200">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-          <span className="font-semibold uppercase tracking-wider">
+        <div className="flex items-center gap-2 text-xs text-slate-200">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+          <span className="font-semibold">
             Lantai {lantai} · {zoneLabel}
           </span>
-          <span className="text-slate-500">({slots.length} Slot)</span>
+          <span className="text-slate-400 tabular-nums">({slots.length} Slot)</span>
           <span className="hidden sm:inline-block w-px h-3.5 bg-white/10 mx-1" />
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold">
-            Tujuan: {targetDisplayCode}
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-300 font-medium">
+            Tujuan: <span className="font-mono font-semibold">{targetDisplayCode}</span>
           </span>
         </div>
 
         {/* Legenda status slot & penanda arah gerak */}
-        <div className="flex items-center flex-wrap gap-3 sm:gap-4 text-[11px] font-mono text-slate-400">
+        <div className="flex items-center flex-wrap gap-3 sm:gap-4 text-xs text-slate-400">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
             Gerbang Masuk

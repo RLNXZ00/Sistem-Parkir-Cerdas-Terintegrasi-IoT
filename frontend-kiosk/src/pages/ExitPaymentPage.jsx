@@ -450,9 +450,9 @@ export default function ExitPaymentPage() {
       {/* Header Kiosk Keluar */}
       <header className="kiosk-header relative z-20 w-full px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT AIoT" width="32" height="32" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
-            <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
+            <span className="text-sm font-semibold tracking-tight text-white">SPCT AIoT</span>
             <span className="text-[11px] font-medium text-emerald-400">
               Pembayaran Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}
             </span>

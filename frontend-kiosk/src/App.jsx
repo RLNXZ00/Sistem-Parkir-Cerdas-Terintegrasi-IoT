@@ -22,7 +22,7 @@ function KioskLoadingFallback() {
       aria-live="polite"
       className="h-screen w-screen flex items-center justify-center bg-[#090d11] text-slate-400 text-xs font-mono tracking-wider"
     >
-      Menyiapkan layar terminal SPCT IoT...
+      Menyiapkan layar terminal SPCT AIoT...
     </div>
   );
 }

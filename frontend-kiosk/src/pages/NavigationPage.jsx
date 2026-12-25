@@ -230,7 +230,7 @@ export default function NavigationPage() {
       {/* Header navigasi peta seragam (tinggi h-9 rounded-lg di semua kontrol) */}
       <header className="kiosk-header flex flex-wrap justify-between items-center gap-3 w-full px-5 sm:px-6 py-3 relative z-10 shrink-0">
         <div className="flex items-center gap-3">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT AIoT" width="32" height="32" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold text-white tracking-tight">Denah Navigasi Alokasi Slot</span>
             <span className="text-[11px] text-emerald-400 font-medium">Panduan Menuju Slot Parkir</span>

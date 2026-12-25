@@ -84,7 +84,7 @@ export default function ExitFailedPage() {
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
         {/* Identitas brand & indikator status palang tetap tertutup */}
         <div className="flex items-center gap-2.5 mb-5">
-          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT AIoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-400">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-400" aria-hidden="true" />
             <span>Palang tetap tertutup</span>
