@@ -416,7 +416,7 @@ export default function PanduanPage() {
 
                     {/* Daftar langkah alur kerja standar (Step-by-step) */}
                     <div>
-                      <h3 className="text-xs font-bold font-mono text-on-surface uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold text-on-surface mb-3 flex items-center gap-1.5">
                         <ListOrdered className="w-4 h-4 text-eco-success shrink-0" strokeWidth={1.85} aria-hidden="true" />
                         {t('guide.stepsLabel', 'Alur Prosedur Standar:')}
                       </h3>

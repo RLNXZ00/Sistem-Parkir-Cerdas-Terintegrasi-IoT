@@ -418,13 +418,13 @@ export default function RegistrasiPage() {
             {/* Kotak daftar indikator ketentuan keamanan kata sandi */}
             <div className="p-3 rounded-lg border auth-subcard flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider auth-subtitle font-medium">
+                <span className="text-xs auth-subtitle font-medium">
                   Ketentuan Kata Sandi
                 </span>
-                {/* Lencana terverifikasi jika semua kriteria sandi terpenuhi */}
+                {/* Indikator terverifikasi jika semua kriteria sandi terpenuhi */}
                 {hasLength && hasNumber && hasSpecial && (
-                  <span className="text-[11px] font-mono spct-tone-emerald auth-verified-badge inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
-                    <CheckCircle2 className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                  <span className="text-xs font-medium spct-tone-emerald inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                     Terverifikasi
                   </span>
                 )}

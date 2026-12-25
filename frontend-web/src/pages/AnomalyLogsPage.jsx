@@ -333,11 +333,11 @@ export default function AnomalyLogsPage() {
               {/* Baris data slot target dan waktu deteksi */}
               <div className="grid grid-cols-2 gap-4 bg-surface-container px-4 py-3 rounded-xl border border-outline-variant/40">
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-mono text-text-muted uppercase tracking-wider mb-0.5">{t('anomaly.targetSlot', 'Target Slot')}</span>
+                  <span className="text-xs font-medium text-text-muted mb-0.5">{t('anomaly.targetSlot', 'Target Slot')}</span>
                   <span className="text-base font-mono text-on-surface font-semibold">{selectedAnomaly.slot}</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-mono text-text-muted uppercase tracking-wider mb-0.5">{t('anomaly.detectedAt', 'Detected At')}</span>
+                  <span className="text-xs font-medium text-text-muted mb-0.5">{t('anomaly.detectedAt', 'Waktu Deteksi')}</span>
                   <span className="text-base font-mono text-on-surface font-semibold">{selectedAnomaly.time} <span className="text-xs text-text-muted font-normal">WIB</span></span>
                 </div>
               </div>

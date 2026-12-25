@@ -126,7 +126,7 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, liveFram
       <div className="absolute top-0 left-0 w-full p-3.5 flex justify-between items-start bg-gradient-to-b from-black/80 via-black/40 to-transparent z-[2]">
         <div className="flex items-center gap-2">
           <Video className={`w-3.5 h-3.5 ${isOffline ? 'text-rose-400' : isLiveVisible ? 'text-emerald-400' : hasDeteksi ? 'text-sky-400' : 'text-slate-400'}`} strokeWidth={1.9} aria-hidden="true" />
-          <span className={`font-mono text-xs font-semibold tracking-wider ${isOffline ? 'text-rose-300' : 'text-slate-100'}`}>{cameraLabel}</span>
+          <span className={`text-xs font-semibold ${isOffline ? 'text-rose-300' : 'text-slate-100'}`}>{cameraLabel}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
           {/* Lencana siaran langsung LIVE atau SCANNING saat terhubung ke Edge ALPR */}
@@ -147,27 +147,27 @@ function CameraCard({ kamera, deteksiTerbaru, alprStatus, showLiveFeed, liveFram
       {/* Bagian HUD bawah kartu kamera menampilkan hasil deteksi plat nomor dan tingkat keyakinan */}
       <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/85 via-black/55 to-transparent z-[2]">
         {isOffline ? (
-          <p className="font-mono text-xs text-rose-300 tracking-wider text-center">{t('gate.cameraOfflineMsg', 'KAMERA OFFLINE, PERLU PERAWATAN')}</p>
+          <p className="text-xs font-medium text-rose-300 text-center">{t('gate.cameraOfflineMsg', 'Kamera offline, perlu perawatan')}</p>
         ) : plateTampil ? (
           <div className="flex justify-between items-end">
             <div>
-              <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-0.5">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
+              <p className="text-[11px] text-slate-400 font-medium mb-0.5">{t('gate.lastPlate', 'Plat Terdeteksi Terakhir')}</p>
               <p className="font-mono text-xl font-bold tracking-wider text-slate-100">
                 {plateTampil}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-0.5">{t('gate.confidence', 'Confidence')}</p>
+              <p className="text-[11px] text-slate-400 font-medium mb-0.5">{t('gate.confidence', 'Tingkat Keyakinan')}</p>
               <p className="font-mono text-sm text-emerald-400 font-semibold">
                 {confTampil ? `${(Number(confTampil) * 100).toFixed(1)}%` : 'N/A'}
               </p>
             </div>
           </div>
         ) : (
-          <p className="font-mono text-xs text-slate-400 tracking-wider text-center">
+          <p className="text-xs font-medium text-slate-400 text-center">
             {isLiveVisible
-              ? t('gate.waitingVehicle', 'MENUNGGU KENDARAAN…')
-              : t('gate.alprWaitingService', 'MENUNGGU KAMERA ALPR MENYALA…')}
+              ? t('gate.waitingVehicle', 'Menunggu kendaraan…')
+              : t('gate.alprWaitingService', 'Menunggu kamera ALPR menyala…')}
           </p>
         )}
       </div>
