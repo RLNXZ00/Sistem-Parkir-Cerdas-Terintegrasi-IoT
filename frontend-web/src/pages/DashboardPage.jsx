@@ -6,6 +6,8 @@
 // =================================================================================================
 // Import hook useState, useEffect, useCallback, dan useRef dari pustaka react untuk penanganan state lokal, referensi mutasi, dan lifecycle
 import { useState, useEffect, useCallback, useRef } from 'react';
+// Import hook useNavigate dari react-router-dom untuk mengalihkan petugas langsung ke halaman Log Anomali
+import { useNavigate } from 'react-router-dom';
 // Import pustaka qrcode untuk menghasilkan QR Code pairing kamera browser HP secara instan
 import QRCode from 'qrcode';
 // Import ikon SVG standar modern (Lucide / Figma standard) agar konsisten tanpa ikon generik
@@ -13,6 +15,7 @@ import {
   Activity,
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   Bike,
   CarFront,
   Cctv,
@@ -85,6 +88,8 @@ function bacaStatusPeta() {
 
 // Deklarasi fungsi komponen publik DashboardPage untuk pemantauan operasional lapangan
 export default function DashboardPage() {
+  // Inisialisasi fungsi navigasi rute untuk tombol Tangani anomali menuju Log Anomali
+  const navigate = useNavigate();
   // Mengambil fungsi penerjemah t dan kode bahasa aktif lang dari context LanguageContext
   const { t, lang } = useLanguage();
   // Inisialisasi state slots bertipe array kosong untuk menampung seluruh slot parkir
@@ -384,6 +389,18 @@ export default function DashboardPage() {
     : null;
   const selectedSlotDisplayCode = selectedSlot ? selectedSlot.idSlot.replace(/^M(\d+)/, 'B$1') : '';
   const isSelectedSlotSensorOff = selectedSlot ? getSensorStatus(selectedSlot.idSlot) === 'OFF' : false;
+  // Mengecek apakah slot yang sedang dibuka di pop-up memiliki anomali kritis aktif atau sensor offline
+  const selectedSlotActiveAnomalies = selectedSlot
+    ? logs.filter(
+        (log) =>
+          log.slotTerkait?.idSlot === selectedSlot.idSlot &&
+          log.tingkatKeparahan === 'CRITICAL' &&
+          log.statusResolusi !== 'SELESAI_DIVALIDASI'
+      )
+    : [];
+  const isSelectedSlotAnomaly = Boolean(
+    selectedSlot && (isSelectedSlotSensorOff || selectedSlotActiveAnomalies.length > 0)
+  );
   const isSelectedPhoneCamLive = Boolean(selectedSlot && !useLocalWebcam && phoneCamStatus.online && !phoneCamStreamError);
   const selectedPhoneFeedUrl = isSelectedPhoneCamLive
     ? `${SLOT_CAM_API}/api/slot-camera/${encodeURIComponent(selectedSlot.idSlot)}/stream?v=${slotCamStreamVersion}`
@@ -1104,8 +1121,8 @@ export default function DashboardPage() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border ${
-                  isSelectedSlotSensorOff
+                <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
+                  isSelectedSlotSensorOff || isSelectedSlotAnomaly
                     ? 'bg-rose-500/15 spct-tone-rose border-rose-500/35'
                     : selectedSlot.statusSlot === 'TERISI'
                       ? 'bg-emerald-500/15 spct-tone-emerald border-emerald-500/35'
@@ -1113,7 +1130,11 @@ export default function DashboardPage() {
                         ? 'bg-amber-500/15 spct-tone-amber border-amber-500/35'
                         : 'bg-surface-container text-text-muted border-outline-variant'
                 }`}>
-                  {isSelectedSlotSensorOff ? 'SENSOR OFFLINE' : translateSlotStatus(selectedSlot.statusSlot, lang)}
+                  {isSelectedSlotSensorOff
+                    ? (lang === 'en' ? 'Sensor Offline' : 'Sensor Offline')
+                    : isSelectedSlotAnomaly
+                      ? (lang === 'en' ? 'Anomaly' : 'Anomali')
+                      : translateSlotStatus(selectedSlot.statusSlot, lang)}
                 </span>
                 <button
                   type="button"
@@ -1292,6 +1313,22 @@ export default function DashboardPage() {
                 </div>
               )}
 
+              {/* Peringatan ringkas khusus saat slot sedang mengalami anomali aktif */}
+              {isSelectedSlotAnomaly && (
+                <div role="alert" className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 spct-tone-rose text-xs flex items-center gap-2.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span className="leading-relaxed">
+                    {isSelectedSlotSensorOff
+                      ? (lang === 'en'
+                          ? `IoT sensor on slot ${selectedSlotDisplayCode} is offline. Click "Handle" to inspect Anomaly Logs.`
+                          : `Sensor IoT pada slot ${selectedSlotDisplayCode} sedang offline. Klik "Tangani" untuk menindaklanjuti di Log Anomali.`)
+                      : (lang === 'en'
+                          ? `Active anomaly detected on slot ${selectedSlotDisplayCode}. Click "Handle" to validate in Anomaly Logs.`
+                          : `Anomali aktif terdeteksi pada slot ${selectedSlotDisplayCode}. Klik "Tangani" untuk memvalidasi di Log Anomali.`)}
+                  </span>
+                </div>
+              )}
+
               {/* Ringkasan Telemetri Slot Terpilih */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
                 <div className="rounded-xl bg-surface-container p-3 border border-outline-variant/40">
@@ -1369,13 +1406,36 @@ export default function DashboardPage() {
                   <span>{lang === 'en' ? 'Reload' : 'Muat Ulang'}</span>
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={closeSlotCameraModal}
-                className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
-              >
-                {lang === 'en' ? 'Close' : 'Tutup'}
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Tombol aksi Tangani khusus muncul saat slot sedang berstatus anomali -> arahkan ke Log Anomali */}
+                {isSelectedSlotAnomaly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetCode = selectedSlotDisplayCode;
+                      closeSlotCameraModal();
+                      navigate('/anomaly-logs', {
+                        state: {
+                          filter: 'BELUM_DITANGANI',
+                          focusSlot: targetCode,
+                        },
+                      });
+                    }}
+                    className="h-9 px-4 rounded-lg bg-rose-700 hover:bg-rose-600 text-white border border-rose-500/40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{lang === 'en' ? 'Handle' : 'Tangani'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeSlotCameraModal}
+                  className="spct-btn-secondary h-9 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                >
+                  {lang === 'en' ? 'Close' : 'Tutup'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
