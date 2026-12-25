@@ -303,15 +303,15 @@ export default function PanduanPage() {
               {t('guide.title', 'Panduan Pengoperasian Sistem (SOP)')}
             </h1>
             <p className="text-[13px] text-on-surface-variant mt-1">
-              {t('guide.subtitle', 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.')}
+              {t('guide.subtitle', 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi AIoT.')}
             </p>
           </div>
 
           {/* Lencana penanda standar dokumen SOP */}
           <div className="inline-flex items-center gap-2 h-9 bg-surface-container px-3.5 rounded-lg border border-outline-variant/50 shrink-0">
             <ShieldCheck className="w-4 h-4 text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
-            <span className="font-mono text-xs font-medium text-on-surface-variant">
-              {t('guide.docStdValue', 'SOP Resmi SPCT IoT')}
+            <span className="text-xs font-medium text-on-surface-variant">
+              {t('guide.docStdValue', 'SOP Resmi SPCT AIoT')}
             </span>
           </div>
         </div>

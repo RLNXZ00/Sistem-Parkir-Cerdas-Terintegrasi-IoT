@@ -507,12 +507,12 @@ export default function ParkingFloorPlan({
             : 'bg-[#10161e] border-white/[0.07] text-slate-300'
         }`}
       >
-        <div className="flex items-center gap-2 text-xs font-mono">
+        <div className="flex items-center gap-2 text-xs">
           <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-          <span className="font-semibold uppercase tracking-wider">
+          <span className="font-semibold">
             {floorLabel} · {zoneLabel}
           </span>
-          <span className={isLight ? 'text-slate-500' : 'text-slate-500'}>
+          <span className={isLight ? 'text-slate-500 tabular-nums' : 'text-slate-400 tabular-nums'}>
             ({slots.length} Slot)
           </span>
         </div>

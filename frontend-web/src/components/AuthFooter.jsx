@@ -4,8 +4,8 @@ export default function AuthFooter() {
   return (
     // Wadah footer di bagian bawah layar dengan batas hairline atas dan penataan fleksibel responsif
     <footer className="relative z-10 w-full py-4 px-6 border-t auth-footer-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs transition-colors">
-      {/* Teks hak cipta sistem SPCT IoT Universitas Sanata Dharma */}
-      <span>© 2026 SPCT IoT, Universitas Sanata Dharma.</span>
+      {/* Teks hak cipta sistem SPCT AIoT Universitas Sanata Dharma */}
+      <span>© 2026 SPCT AIoT, Universitas Sanata Dharma.</span>
       <span className="font-mono text-[11px]">v2.0 · Sistem Monitoring Parkir Terpadu</span>
     </footer>
   );
