@@ -180,9 +180,9 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
           }`}
         />
         {/* Lencana ringkas penanda kamera telah memotret dan sedang menganalisis plat */}
-        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-lg bg-[#090d11]/90 border border-white/15 backdrop-blur-sm flex items-center gap-2 text-[11px] font-mono font-semibold tracking-wide text-white">
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-lg bg-[#090d11]/90 border border-white/15 backdrop-blur-sm flex items-center gap-2 text-xs font-medium text-white">
           <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isRose ? 'bg-rose-400' : 'bg-emerald-400'}`} />
-          <span>Memotret &amp; Membaca Plat...</span>
+          <span>Memotret &amp; membaca plat...</span>
         </div>
       </div>
     );

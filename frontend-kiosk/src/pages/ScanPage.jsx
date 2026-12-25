@@ -369,7 +369,7 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
             <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
             <div className="hidden sm:flex flex-col leading-tight">
               <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
-              <span className="text-[10px] font-mono font-medium text-emerald-400 tracking-wider uppercase">Gerbang Masuk</span>
+              <span className="text-[11px] font-medium text-emerald-400">Gerbang Masuk</span>
             </div>
           </div>
 
@@ -474,23 +474,23 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
                 onStatusChange={handleAlprStatusChange}
               />
 
-              {/* Lencana identitas gerbang masuk mengambang di pojok kiri atas frame kamera */}
-              <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-emerald-500/35 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
-                {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+              {/* Label identitas gerbang masuk netral mengambang di pojok kiri atas frame kamera */}
+              <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-xs font-medium">
+                {isMotor ? <BikeIcon className="w-3.5 h-3.5 text-emerald-400" /> : <CarIcon className="w-3.5 h-3.5 text-emerald-400" />}
                 <span>Gerbang Masuk · {isMotor ? 'Motor' : 'Mobil'}</span>
               </div>
 
               {/* Indikator status pemicu tombol fisik IoT di pojok kanan atas frame kamera */}
-              <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-[11px] font-mono font-medium">
+              <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-xs font-medium">
                 {isScanning ? (
                   <>
                     <LoaderIcon className="w-3.5 h-3.5 text-emerald-400 animate-spin" />
-                    <span className="text-emerald-300 uppercase tracking-wider">Memindai...</span>
+                    <span className="text-emerald-300">Memindai...</span>
                   </>
                 ) : (
                   <>
-                    <span className={`w-2 h-2 rounded-full ${isDioramaFull ? 'bg-rose-400' : 'bg-emerald-400 animate-pulse'}`} />
-                    <span className="uppercase tracking-wider">{isDioramaFull ? 'Parkir Penuh' : 'Siap · Tombol IoT'}</span>
+                    <span className={`w-2 h-2 rounded-full ${isDioramaFull ? 'bg-rose-400' : 'bg-emerald-400'}`} />
+                    <span>{isDioramaFull ? 'Parkir penuh' : 'Siap · Tombol IoT'}</span>
                   </>
                 )}
               </div>
@@ -532,8 +532,8 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         ) : (
           /* Tata letak kartu ringkas standar khusus untuk mode Simulasi Plat Acak */
           <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-            {/* Label konteks gerbang & kendaraan */}
-            <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
+            {/* Label konteks gerbang & kendaraan tanpa bingkai warna berlebihan */}
+            <div className="inline-flex items-center gap-1.5 text-emerald-400 text-xs font-medium mb-4">
               {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
               <span>Gerbang Masuk · {isMotor ? 'Motor' : 'Mobil'}</span>
             </div>

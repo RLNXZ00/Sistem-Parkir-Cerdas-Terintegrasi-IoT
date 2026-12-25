@@ -71,15 +71,14 @@ export default function AllocatingSlotPage() {
 
       {/* Kartu alokasi slot modern bergaya matte hairline */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        {/* Logo & status badge */}
+        {/* Logo & indikator status ringkas bergaya humanis tanpa bingkai mono berlebihan */}
         <div className="flex items-center gap-2.5 mb-6">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
-          <span className={`px-3 py-1 rounded-lg text-[11px] font-mono font-semibold tracking-wider uppercase border ${
-            errorMsg
-              ? 'bg-rose-500/12 border-rose-500/30 text-rose-300'
-              : 'bg-emerald-500/12 border-emerald-500/25 text-emerald-300'
+          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
+          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+            errorMsg ? 'text-rose-400' : 'text-emerald-400'
           }`}>
-            {errorMsg ? 'Alokasi Gagal' : (slot ? 'Slot Parkir Ditemukan' : 'Mencari Slot Terdekat...')}
+            <span className={`w-1.5 h-1.5 rounded-full ${errorMsg ? 'bg-rose-400' : 'bg-emerald-400'}`} aria-hidden="true" />
+            <span>{errorMsg ? 'Alokasi gagal' : (slot ? 'Slot parkir ditemukan' : 'Mencari slot terdekat...')}</span>
           </span>
         </div>
 
@@ -95,7 +94,7 @@ export default function AllocatingSlotPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center my-1">
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-widest text-slate-400 mb-2.5">
+            <span className="text-xs font-medium text-slate-400 mb-2.5">
               Slot Parkir Anda
             </span>
             <div className="px-9 py-4 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/30 mb-3">

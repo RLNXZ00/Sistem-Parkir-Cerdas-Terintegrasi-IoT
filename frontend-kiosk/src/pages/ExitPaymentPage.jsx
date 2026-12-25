@@ -453,16 +453,16 @@ export default function ExitPaymentPage() {
           <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
-            <span className="text-[10px] font-mono font-medium text-emerald-400 tracking-wider uppercase">
+            <span className="text-[11px] font-medium text-emerald-400">
               Pembayaran Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>{isMidtrans ? 'Midtrans Sandbox · Auto' : 'QRIS Auto-Detect'}</span>
+          <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#131922] border border-white/[0.09] text-slate-200 text-xs font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span>{isMidtrans ? 'Midtrans Sandbox · Otomatis' : 'QRIS Otomatis'}</span>
           </span>
           <button
             type="button"
@@ -485,8 +485,8 @@ export default function ExitPaymentPage() {
                 {isMotor ? <BikeIcon className="w-5 h-5 text-emerald-400" /> : <CarIcon className="w-5 h-5 text-emerald-400" />}
               </div>
               <div className="flex flex-col leading-tight">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400">
-                  Plat Terverifikasi · Gate {session?.gate || (isMotor ? 4 : 3)} · Slot {session?.idSlot ? String(session.idSlot).replace(/^M(\d+)/, 'B$1') : '-'}
+                <span className="text-xs font-medium text-emerald-400">
+                  Plat terverifikasi · Gate {session?.gate || (isMotor ? 4 : 3)} · Slot <span className="font-mono">{session?.idSlot ? String(session.idSlot).replace(/^M(\d+)/, 'B$1') : '-'}</span>
                 </span>
                 <span className="font-mono text-2xl font-bold tracking-widest text-white">
                   {session?.platNomor || '-'}
@@ -515,7 +515,7 @@ export default function ExitPaymentPage() {
 
               {/* Kotak Ringkas Total Tagihan Resmi */}
               <div className="rounded-xl bg-emerald-500/12 border border-emerald-500/35 px-4 py-2 text-right">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 block">
+                <span className="text-[11px] font-medium text-emerald-300 block">
                   Total Tagihan · {formatDurasi(session?.durasiMenit)}
                 </span>
                 <span className="font-mono text-2xl font-extrabold text-white tabular-nums leading-tight">
@@ -557,7 +557,7 @@ export default function ExitPaymentPage() {
                   </div>
                   <div className="text-left leading-tight">
                     <h2 className="text-sm font-bold text-white">Bayar dengan QRIS</h2>
-                    <span className="text-[10px] font-mono text-emerald-300/80 uppercase">Scan dari Layar atau OLED</span>
+                    <span className="text-[11px] text-slate-400">Scan dari layar atau OLED</span>
                   </div>
                 </div>
 
@@ -605,8 +605,8 @@ export default function ExitPaymentPage() {
                     style={{ imageRendering: 'pixelated' }}
                   />
                 )}
-                <span className="mt-1.5 font-mono text-[10px] font-bold text-slate-700 tracking-wider uppercase">
-                  {effectiveQrView === 'MIDTRANS' ? 'MIDTRANS SANDBOX QRIS' : 'ARAHKAN KAMERA HP KE QR INI'}
+                <span className="mt-1.5 text-[11px] font-semibold text-slate-700">
+                  {effectiveQrView === 'MIDTRANS' ? 'Midtrans Sandbox QRIS' : 'Arahkan kamera HP ke QR ini'}
                 </span>
               </div>
 
@@ -678,7 +678,7 @@ export default function ExitPaymentPage() {
                   <ContactlessIcon className="w-11 h-11 text-sky-300" />
                 </div>
                 <div className="flex flex-col gap-2 max-w-sm">
-                  <span className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-widest text-sky-400">
+                  <span className="text-xs sm:text-sm font-semibold text-sky-400">
                     Atau Tempelkan Kartu
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">
@@ -689,8 +689,8 @@ export default function ExitPaymentPage() {
 
               {/* Panel ringkas simulasi Tap Kartu E-Money untuk pengujian lunas maupun saldo tidak mencukupi */}
               <div className="w-full pt-4 border-t border-white/[0.08] flex flex-col gap-2.5 text-left">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-mono uppercase tracking-wider text-slate-400">Simulasi Saldo E-Money</span>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-400">Simulasi Saldo E-Money</span>
                   <span className="font-mono font-semibold text-sky-300 tabular-nums">
                     Rp {parseSaldoRupiah(saldoEmoney).toLocaleString('id-ID')}
                   </span>

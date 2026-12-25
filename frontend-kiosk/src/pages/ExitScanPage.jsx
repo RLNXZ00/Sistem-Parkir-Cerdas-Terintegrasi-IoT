@@ -1048,7 +1048,7 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
             <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
             <div className="hidden sm:flex flex-col leading-tight">
               <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
-              <span className="text-[10px] font-mono font-medium text-rose-400 tracking-wider uppercase">Gerbang Keluar</span>
+              <span className="text-[11px] font-medium text-rose-400">Gerbang Keluar</span>
             </div>
           </div>
 
@@ -1146,23 +1146,23 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                 onStatusChange={handleAlprStatusChange}
               />
 
-              {/* Lencana identitas gerbang keluar mengambang di pojok kiri atas frame kamera */}
-              <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-rose-500/35 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
-                {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+              {/* Label identitas gerbang keluar netral mengambang di pojok kiri atas frame kamera */}
+              <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-xs font-medium">
+                {isMotor ? <BikeIcon className="w-3.5 h-3.5 text-rose-400" /> : <CarIcon className="w-3.5 h-3.5 text-rose-400" />}
                 <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
               </div>
 
               {/* Indikator status pemicu tombol fisik IoT di pojok kanan atas frame kamera */}
-              <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-[11px] font-mono font-medium">
+              <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-xs font-medium">
                 {isScanning ? (
                   <>
                     <LoaderIcon className="w-3.5 h-3.5 text-rose-400 animate-spin" />
-                    <span className="text-rose-300 uppercase tracking-wider">Memindai...</span>
+                    <span className="text-rose-300">Memindai...</span>
                   </>
                 ) : (
                   <>
-                    <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-                    <span className="uppercase tracking-wider">Siap · Tombol IoT</span>
+                    <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    <span>Siap · Tombol IoT</span>
                   </>
                 )}
               </div>
@@ -1212,8 +1212,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                   frozen={isScanning}
                   onStatusChange={handleAlprStatusChange}
                 />
-                <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-rose-500/35 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
-                  {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
+                <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-[#090d11]/85 backdrop-blur-md border border-white/[0.12] text-slate-200 text-xs font-medium">
+                  {isMotor ? <BikeIcon className="w-3.5 h-3.5 text-rose-400" /> : <CarIcon className="w-3.5 h-3.5 text-rose-400" />}
                   <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
                 </div>
               </div>
@@ -1225,8 +1225,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
                     <CheckCircleIcon className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="flex flex-col text-left leading-tight">
-                    <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-400">
-                      Plat Terverifikasi{detectedPlate.idSlot ? ` · Slot ${detectedPlate.idSlot.replace(/^M(\d+)/, 'B$1')}` : ''}
+                    <span className="text-[11px] font-medium text-emerald-400">
+                      Plat terverifikasi{detectedPlate.idSlot ? ` · Slot ${detectedPlate.idSlot.replace(/^M(\d+)/, 'B$1')}` : ''}
                     </span>
                     <span className="font-mono text-lg font-semibold tracking-widest text-white">
                       {detectedPlate.platNomor}
@@ -1378,8 +1378,8 @@ export default function ExitScanPage({ jenis = 'MOBIL' }) {
         ) : (
           /* Tata letak kartu ringkas standar khusus untuk mode Antrean FIFO (simulasi tanpa kamera) */
           <div className="kiosk-surface relative w-full max-w-[540px] rounded-2xl p-6 sm:p-7 flex flex-col items-center overflow-hidden">
-            {/* Label konteks gerbang & kendaraan */}
-            <div className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase mb-5">
+            {/* Label konteks gerbang & kendaraan tanpa bingkai warna berlebihan */}
+            <div className="inline-flex items-center gap-1.5 text-rose-400 text-xs font-medium mb-4">
               {isMotor ? <BikeIcon className="w-3.5 h-3.5" /> : <CarIcon className="w-3.5 h-3.5" />}
               <span>Gerbang Keluar · {isMotor ? 'Motor' : 'Mobil'}</span>
             </div>
