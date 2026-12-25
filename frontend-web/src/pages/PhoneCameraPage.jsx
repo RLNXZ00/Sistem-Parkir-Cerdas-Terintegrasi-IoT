@@ -244,11 +244,11 @@ export default function PhoneCameraPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#07111a] text-slate-100 flex flex-col select-none">
-      {/* Header HP */}
-      <header className="px-4 py-3 bg-[#0c1b26] border-b border-white/10 flex items-center justify-between gap-2">
+    <div className="min-h-screen w-full bg-[#090d11] text-slate-100 flex flex-col select-none">
+      {/* Header HP selaras kanvas matte arsitektural SPCT IoT */}
+      <header className="px-4 py-3 bg-[#10161e] border-b border-white/[0.08] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <div className="leading-tight">
             <h1 className="text-sm font-bold text-white">Kamera Pemantau HP</h1>
             <p className="text-[11px] text-emerald-400 font-mono">
@@ -260,16 +260,16 @@ export default function PhoneCameraPage() {
         <span className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold flex items-center gap-1.5 border ${
           isStreaming && !errorMsg
             ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
-            : 'bg-slate-800 text-slate-400 border-white/10'
+            : 'bg-[#161c24] text-slate-300 border-white/[0.09]'
         }`}>
-          <span className={`w-2 h-2 rounded-full ${isStreaming && !errorMsg ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+          <span className={`w-2 h-2 rounded-full ${isStreaming && !errorMsg ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
           {isStreaming && !errorMsg ? `LIVE · ${fps} FPS` : 'STANDBY'}
         </span>
       </header>
 
       {/* Preview Video Kamera HP */}
       <main className="flex-1 flex flex-col p-4 gap-4 max-w-xl w-full mx-auto">
-        <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-white/10 shadow-xl">
+        <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#0b1016] border border-white/[0.09] shadow-xl">
           <video
             ref={videoRef}
             autoPlay
@@ -278,8 +278,8 @@ export default function PhoneCameraPage() {
             className="w-full h-full object-cover"
           />
           {!isStreaming && (
-            <div className="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center gap-2">
-              <VideoOff className="w-10 h-10 text-slate-500" strokeWidth={1.6} aria-hidden="true" />
+            <div className="absolute inset-0 bg-[#090d11]/85 flex flex-col items-center justify-center p-4 text-center gap-2">
+              <VideoOff className="w-10 h-10 text-slate-400" strokeWidth={1.6} aria-hidden="true" />
               <span className="text-xs text-slate-300 font-medium">{statusText}</span>
             </div>
           )}
@@ -299,17 +299,18 @@ export default function PhoneCameraPage() {
         )}
 
         {/* Pemilih Slot Parkir */}
-        <div className="bg-[#0c1b26] border border-white/10 rounded-2xl p-4 flex flex-col gap-2">
-          <label className="text-xs font-semibold text-slate-300">
+        <div className="bg-[#10161e] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-2">
+          <label htmlFor="select-slot-hp" className="text-xs font-semibold text-slate-300">
             Slot Parkir yang Dipantau
           </label>
           <select
+            id="select-slot-hp"
             value={slotId}
             onChange={(e) => handleSlotChange(e.target.value)}
-            className="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-400"
+            className="w-full bg-[#0b1016] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-400"
           >
             {SLOT_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id} className="bg-slate-900">
+              <option key={opt.id} value={opt.id} className="bg-[#10161e]">
                 {opt.label}
               </option>
             ))}
@@ -321,7 +322,7 @@ export default function PhoneCameraPage() {
           <button
             type="button"
             onClick={handleSwitchLens}
-            className="px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="px-4 py-3.5 rounded-xl bg-[#161c24] hover:bg-[#1d2530] border border-white/[0.11] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <SwitchCamera className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
             <span>{facingMode === 'environment' ? 'Kamera Depan' : 'Kamera Belakang'}</span>
@@ -331,7 +332,7 @@ export default function PhoneCameraPage() {
             <button
               type="button"
               onClick={stopCameraAndStream}
-              className="px-4 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="px-4 py-3.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <Square className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
               <span>Hentikan Stream</span>
@@ -340,7 +341,7 @@ export default function PhoneCameraPage() {
             <button
               type="button"
               onClick={() => startCameraAndStream(facingMode)}
-              className="px-4 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="px-4 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <Play className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
               <span>Mulai Stream</span>
