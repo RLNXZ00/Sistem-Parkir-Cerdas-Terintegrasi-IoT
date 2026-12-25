@@ -222,7 +222,7 @@ export default function PanduanPage() {
     },
     {
       id: 'SOP-09',
-      title: lang === 'id' ? 'Pemantauan Operasional (Command Center)' : 'Live Operations Monitoring (Command Center)',
+      title: lang === 'id' ? 'Pemantauan Operasional Langsung' : 'Live Operations Monitoring',
       category: 'OPS',
       badge: lang === 'id' ? 'Petugas Lapangan' : 'Field Officer',
       badgeColor: 'bg-primary/20 text-primary border-primary/40',

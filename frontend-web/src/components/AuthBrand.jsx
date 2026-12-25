@@ -9,20 +9,22 @@ export default function AuthBrand() {
     <header className="mb-7 flex flex-col items-center text-center select-none">
       {/* Baris logo resmi Smart Parking dan nama produk */}
       <div className="flex items-center gap-3">
-        {/* Gambar logo resmi Smart Parking */}
+        {/* Gambar logo resmi SPCT IoT */}
         <img
           src={logoSmartParking}
-          alt="Logo Smart Parking"
+          alt="Logo SPCT IoT"
+          width="36"
+          height="36"
           className="h-9 w-9 object-contain shrink-0"
         />
         <div className="flex flex-col items-start text-left">
-          {/* Nama merek utama aplikasi */}
+          {/* Nama merek utama aplikasi selaras dengan bilah samping */}
           <span className="font-bold text-lg leading-tight tracking-tight auth-brand-text transition-colors">
-            Smart Parking
+            SPCT IoT
           </span>
           {/* Subjudul ringkas platform SPCT IoT */}
           <span className="font-mono text-[11px] leading-tight auth-subtitle tracking-tight">
-            SPCT · Integrated IoT Control
+            Sistem Monitoring Parkir Terpadu
           </span>
         </div>
       </div>

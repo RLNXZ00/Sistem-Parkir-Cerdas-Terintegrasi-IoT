@@ -325,13 +325,11 @@ html.light-theme .text-system-info {
 .auth-page-wrapper {
   background-color: var(--spct-canvas);
   color: #e6edf3;
-  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.09), transparent 70%);
 }
 
 html.light-theme .auth-page-wrapper {
   background-color: #f6f8fa !important;
   color: #0f172a !important;
-  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.08), transparent 70%);
 }
 
 .auth-grid-overlay {
@@ -456,12 +454,12 @@ html.light-theme .auth-subcard-text {
 
 .auth-footer-border {
   border-color: rgba(255, 255, 255, 0.06);
-  color: #64748b;
+  color: #94a3b8;
 }
 
 html.light-theme .auth-footer-border {
   border-color: #e2e8f0 !important;
-  color: #64748b !important;
+  color: #475569 !important;
 }
 
 html.light-theme .auth-brand-badge {
@@ -579,31 +577,31 @@ html.light-theme .auth-icon-btn:hover {
 }
 
 html.light-theme .auth-link {
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
 html.light-theme .auth-link:hover {
-  color: #047857 !important;
+  color: #065f46 !important;
 }
 
 /* ===================================================================
    SISTEM TOMBOL STANDAR WEB MODERN (PRIMARY, SECONDARY, DANGER, OUTLINE)
    =================================================================== */
 .spct-btn-primary {
-  background-color: #059669;
+  background-color: #047857;
   color: #ffffff;
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.28);
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 .spct-btn-primary:hover:not(:disabled) {
-  background-color: #10b981;
+  background-color: #059669;
   border-color: rgba(110, 231, 183, 0.42);
 }
 
 .spct-btn-primary:active:not(:disabled) {
-  background-color: #047857;
+  background-color: #065f46;
   transform: translateY(0.5px);
 }
 
@@ -613,10 +611,10 @@ html.light-theme .auth-link:hover {
 }
 
 html.light-theme .spct-btn-primary {
-  background-color: #059669 !important;
+  background-color: #047857 !important;
   color: #ffffff !important;
-  border-color: #047857 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  border-color: #065f46 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08) !important;
 }
 
 html.light-theme .spct-btn-primary:hover:not(:disabled) {

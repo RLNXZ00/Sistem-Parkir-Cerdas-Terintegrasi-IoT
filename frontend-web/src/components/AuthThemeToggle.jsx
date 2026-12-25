@@ -32,7 +32,7 @@ export default function AuthThemeToggle() {
       <button
         type="button"
         onClick={toggleTheme}
-        aria-label={isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang'}
+        aria-label={isLight ? 'Mode Terang, beralih ke mode gelap' : 'Mode Gelap, beralih ke mode terang'}
         title={isLight ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors duration-150 cursor-pointer backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
           isLight
