@@ -32,8 +32,9 @@ echo [INFO] IP Wi-Fi Laptop Server Pusat : !SERVER_IP!
 echo [INFO] Folder Proyek                : %ROOT_DIR%
 echo.
 
-REM 2. Bersihkan proses lama pada port 8081, 5173, dan 5174 agar tidak bentrok port
-echo [1/4] Membersihkan proses lama pada port 8081, 5173, dan 5174...
+REM 2. Tutup jendela/tab terminal layanan SPCT lama serta proses pada port 8081, 5173, dan 5174 agar tab tidak menumpuk
+echo [1/4] Menutup tab terminal lama dan membersihkan port 8081, 5173, dan 5174...
+taskkill /F /FI "WINDOWTITLE eq SPCT - *" >nul 2>&1
 powershell -NoProfile -Command "foreach ($p in @(8081, 5173, 5174)) { $c = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue; if ($c) { $c.OwningProcess | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } } }" >nul 2>&1
 
 REM 3. Hentikan service Mosquitto bawaan (127.0.0.1) lalu jalankan Mosquitto lokal (0.0.0.0:1883)
@@ -46,7 +47,7 @@ set "MOSQ_EXE=C:\Program Files\mosquitto\mosquitto.exe"
 set "MOSQ_CONF=D:\mosquitto_lokal.conf"
 if exist "%MOSQ_EXE%" (
     if exist "%MOSQ_CONF%" (
-        start "SPCT - Broker MQTT Mosquitto (1883)" /D "C:\Program Files\mosquitto" cmd /k "mosquitto.exe -c %MOSQ_CONF% -v"
+        start "SPCT - Broker MQTT Mosquitto (1883)" /D "C:\Program Files\mosquitto" cmd /c "title SPCT - Broker MQTT Mosquitto (1883) & mosquitto.exe -c %MOSQ_CONF% -v"
         echo       [OK] Mosquitto dijalankan di 0.0.0.0:1883 ^(konfigurasi: %MOSQ_CONF%^).
     ) else (
         echo       [PERINGATAN] Berkas %MOSQ_CONF% tidak ditemukan. Mosquitto dilewati.
@@ -55,14 +56,14 @@ if exist "%MOSQ_EXE%" (
     echo       [PERINGATAN] %MOSQ_EXE% tidak ditemukan. Mosquitto dilewati.
 )
 
-REM 4. Jalankan Backend Spring Boot (Port 8081)
+REM 4. Jalankan Backend Spring Boot (Port 8081) dengan cmd /c agar tab otomatis tertutup saat server dihentikan
 echo [3/4] Menyalakan Backend Spring Boot ^(Port 8081^)...
-start "SPCT - Backend Spring Boot (8081)" /D "%ROOT_DIR%\backend-spring" cmd /k "mvnw.cmd spring-boot:run"
+start "SPCT - Backend Spring Boot (8081)" /D "%ROOT_DIR%\backend-spring" cmd /c "title SPCT - Backend Spring Boot (8081) & mvnw.cmd spring-boot:run"
 
-REM 5. Jalankan Dashboard Web (5173) dan Aplikasi Kiosk (5174)
+REM 5. Jalankan Dashboard Web (5173) dan Aplikasi Kiosk (5174) dengan cmd /c agar tab otomatis tertutup saat dihentikan
 echo [4/4] Menyalakan Dashboard Web ^(5173^) dan Aplikasi Kiosk ^(5174^)...
-start "SPCT - Dashboard Web Petugas & Manajer (5173)" /D "%ROOT_DIR%\frontend-web" cmd /k "npm run dev"
-start "SPCT - Aplikasi Kiosk (5174)" /D "%ROOT_DIR%\frontend-kiosk" cmd /k "npm run dev"
+start "SPCT - Dashboard Web Petugas & Manajer (5173)" /D "%ROOT_DIR%\frontend-web" cmd /c "title SPCT - Dashboard Web Petugas & Manajer (5173) & npm run dev"
+start "SPCT - Aplikasi Kiosk (5174)" /D "%ROOT_DIR%\frontend-kiosk" cmd /c "title SPCT - Aplikasi Kiosk (5174) & npm run dev"
 
 echo.
 echo ============================================================================
