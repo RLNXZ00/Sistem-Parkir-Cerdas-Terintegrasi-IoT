@@ -366,9 +366,9 @@ export default function ScanPage({ jenis = 'MOBIL' }) {
         {/* Identitas brand & sakelar mode pemindaian */}
         <div className="flex items-center gap-3.5">
           <div className="flex items-center gap-2.5 pr-3.5 border-r border-white/10">
-            <img src={logoSmartParking} alt="Smart Parking" className="w-8 h-8 object-contain" />
+            <img src={logoSmartParking} alt="Logo SPCT IoT" width="32" height="32" className="w-8 h-8 object-contain" />
             <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-sm font-semibold tracking-tight text-white">Smart Parking</span>
+              <span className="text-sm font-semibold tracking-tight text-white">SPCT IoT</span>
               <span className="text-[10px] font-mono font-medium text-emerald-400 tracking-wider uppercase">Gerbang Masuk</span>
             </div>
           </div>

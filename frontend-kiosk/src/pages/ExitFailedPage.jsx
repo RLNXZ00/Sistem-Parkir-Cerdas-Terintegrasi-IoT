@@ -80,13 +80,11 @@ export default function ExitFailedPage() {
 
   return (
     <div className="min-h-screen w-screen overflow-y-auto flex flex-col items-center justify-center relative text-slate-100 select-none px-6 py-6">
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-10%,rgba(244,63,94,0.06),transparent_70%)]" />
-
       {/* Kartu peringatan transaksi gagal akibat saldo tidak mencukupi */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
         {/* Identitas brand & lencana status palang tetap tertutup */}
         <div className="flex items-center gap-2.5 mb-5">
-          <img src={logoSmartParking} alt="Smart Parking" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <span className="px-3 py-1 rounded-lg bg-rose-500/12 border border-rose-500/30 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
             Transaksi Gagal · Palang Tertutup
           </span>
@@ -188,7 +186,7 @@ export default function ExitFailedPage() {
           <div className="w-full h-1 rounded-full bg-white/[0.07] overflow-hidden">
             <div className="h-full rounded-full bg-rose-500 animate-progress-15s" />
           </div>
-          <span className="text-[11px] font-mono text-slate-500">Otomatis kembali dalam 15 detik</span>
+          <span className="text-[11px] font-mono text-slate-400">Otomatis kembali dalam 15 detik</span>
         </div>
       </main>
     </div>

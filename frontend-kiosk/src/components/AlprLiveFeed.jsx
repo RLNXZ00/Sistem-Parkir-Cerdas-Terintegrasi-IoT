@@ -224,7 +224,7 @@ export default function AlprLiveFeed({ laptopUrl = '', isMotor = false, accent =
             : 'Kamera tidak aktif'}
       </span>
       {alprState.checked && !alprState.online && (
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-slate-400">
           Jalankan alpr_microservice.py untuk menampilkan rekaman kamera
         </span>
       )}
