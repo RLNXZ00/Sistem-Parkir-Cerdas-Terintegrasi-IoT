@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 REM =========================================================================
-REM TERMINAL CLI SWITCH MODE SIMULASI - SPCT IOT (FULL_APP <-> IOT_DIORAMA)
+REM TERMINAL CLI SWITCH MODE SIMULASI - SPCT AIOT (FULL_APP <-> IOT_DIORAMA)
 REM =========================================================================
 REM Mendukung 2 cara pemakaian:
 REM   1) Interaktif (klik ganda / tanpa argumen): switch_mode.bat
@@ -28,7 +28,7 @@ if /I "%~1"=="reset"  goto :CLI_RESET
 :MENU
 cls
 echo =========================================================================
-echo   SPCT IoT - KONTROL SWITCH MODE SIMULASI ^& DIORAMA HARDWARE (ESP32)
+echo   SPCT AIoT - KONTROL SWITCH MODE SIMULASI ^& DIORAMA HARDWARE (ESP32)
 echo   Backend Target: %BACKEND_URL%
 echo   Mosquitto Conf: %MOSQUITTO_CONF%
 echo =========================================================================
@@ -215,7 +215,7 @@ if not exist "%MOSQUITTO_CONF%" (
 )
 echo [*] Membuka Eclipse Mosquitto Broker di jendela baru...
 echo     Perintah: "%MOSQUITTO_EXE%" -c "%MOSQUITTO_CONF%" -v
-start "SPCT IoT - Mosquitto MQTT Broker" cmd /k ""%MOSQUITTO_EXE%" -c "%MOSQUITTO_CONF%" -v"
+start "SPCT AIoT - Mosquitto MQTT Broker" cmd /k ""%MOSQUITTO_EXE%" -c "%MOSQUITTO_CONF%" -v"
 echo [OK] Jendela Mosquitto telah diluncurkan (Port 1883 TCP ^& 9001 WebSockets).
 exit /b 0
 
@@ -229,6 +229,6 @@ exit /b %ERRORLEVEL%
 
 :SELESAI
 echo.
-echo Keluar dari SPCT IoT CLI Switch.
+echo Keluar dari SPCT AIoT CLI Switch.
 endlocal
 exit /b 0

@@ -1,7 +1,7 @@
 """
 =============================================================================
 MODUL EDGE AI MICROSERVICE — AUTOMATIC LICENSE PLATE RECOGNITION (ALPR)
-SISTEM PARKIR CERDAS TERINTEGRASI IOT (SPCT IOT)
+SISTEM PARKIR CERDAS TERINTEGRASI AIOT (SPCT AIOT)
 =============================================================================
 Peran Komponen:
   - Berjalan sebagai Microservice mandiri pada perangkat Edge (Laptop Gerbang)
@@ -388,7 +388,7 @@ class AlprMicroserviceEngine:
                 }
             return {
                 "status": "ONLINE",
-                "service": "SPCT IoT - Edge ALPR Microservice",
+                "service": "SPCT AIoT - Edge ALPR Microservice",
                 "state": self.current_state,
                 "cameraOpen": self.camera_open,
                 "activeGate": self.active_gate,
@@ -708,7 +708,7 @@ def opencv_camera_worker():
         print(f"[CAMERA INFO] Webcam index {cam_index} tidak dapat dibuka (mungkin tanpa webcam fisik atau sedang dipakai).")
         print("  -> Microservice tetap aktif dan beralih ke Canvas Simulasi Virtual.")
 
-    window_name = "SPCT IOT — EDGE ALPR CAMERA MICROSERVICE"
+    window_name = "SPCT AIOT — EDGE ALPR CAMERA MICROSERVICE"
     if show_window:
         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(window_name, 960, 540)
@@ -1039,7 +1039,7 @@ def opencv_camera_worker():
                 cv2.addWeighted(dark_bar_cache, 0.85, roi, 0.15, 0, roi)
                 cv2.line(frame, (0, 65), (w, 65), (0, 230, 150), 2)
 
-                cv2.putText(frame, "SPCT IOT — EDGE ALPR MICROSERVICE", (20, 28),
+                cv2.putText(frame, "SPCT AIOT — EDGE ALPR MICROSERVICE", (20, 28),
                             cv2.FONT_HERSHEY_DUPLEX, 0.65, (255, 255, 255), 1, cv2.LINE_AA)
 
                 color_map = {

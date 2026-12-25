@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM LAUNCHER 1-KLIK SERVER PUSAT SPCT IOT (WINDOWS)
+REM LAUNCHER 1-KLIK SERVER PUSAT SPCT AIOT (WINDOWS)
 REM ============================================================================
 REM Jalankan berkas ini (disarankan: Klik Kanan -> Run as Administrator) pada
 REM Laptop Server Pusat untuk menyalakan seluruh layanan secara otomatis:
@@ -11,7 +11,7 @@ REM   4. Aplikasi Kiosk Masuk & Keluar   (Port 5174 HTTP LAN)
 REM ============================================================================
 
 setlocal EnableDelayedExpansion
-title SPCT IoT - Launcher Server Pusat
+title SPCT AIoT - Launcher Server Pusat
 chcp 65001 >nul
 
 REM Ambil direktori root proyek tempat berkas .bat ini berada
@@ -19,7 +19,7 @@ set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 
 echo ============================================================================
-echo   SISTEM PARKIR CERDAS TERINTEGRASI IOT (SPCT IoT) - SERVER PUSAT
+echo   SISTEM PARKIR CERDAS TERINTEGRASI AIOT (SPCT AIoT) - SERVER PUSAT
 echo ============================================================================
 echo.
 
