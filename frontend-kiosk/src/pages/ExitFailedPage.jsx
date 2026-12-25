@@ -82,11 +82,12 @@ export default function ExitFailedPage() {
     <div className="min-h-screen w-screen overflow-y-auto flex flex-col items-center justify-center relative text-slate-100 select-none px-6 py-6">
       {/* Kartu peringatan transaksi gagal akibat saldo tidak mencukupi */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        {/* Identitas brand & lencana status palang tetap tertutup */}
+        {/* Identitas brand & indikator status palang tetap tertutup */}
         <div className="flex items-center gap-2.5 mb-5">
           <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
-          <span className="px-3 py-1 rounded-lg bg-rose-500/12 border border-rose-500/30 text-rose-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
-            Transaksi Gagal · Palang Tertutup
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-400" aria-hidden="true" />
+            <span>Palang tetap tertutup</span>
           </span>
         </div>
 
@@ -99,17 +100,17 @@ export default function ExitFailedPage() {
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-rose-400 uppercase">
           TRANSAKSI GAGAL
         </h1>
-        <span className="mt-2 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs sm:text-sm font-mono font-bold tracking-wider uppercase">
-          <WalletIcon className="w-4 h-4 shrink-0" />
-          SALDO TIDAK MENCUKUPI
-        </span>
-        <p className="text-xs sm:text-[13px] text-slate-300 mt-2.5 mb-5 max-w-sm leading-relaxed">
+        <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-rose-200">
+          <WalletIcon className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>Saldo tidak mencukupi</span>
+        </p>
+        <p className="text-xs sm:text-[13px] text-slate-300 mt-1.5 mb-5 max-w-sm leading-relaxed">
           {data.pesan || 'Saldo tidak mencukupi untuk menyelesaikan pembayaran parkir. Silakan isi ulang saldo atau panggil petugas.'}
         </p>
 
         {/* Rincian plat nomor, saldo Anda, total biaya, kekurangan saldo, dan durasi */}
         <div className="w-full bg-[#0b1016] border border-white/[0.08] rounded-xl p-4 sm:p-5 flex flex-col items-center gap-3.5">
-          <span className="text-[11px] font-mono font-medium text-slate-400 uppercase tracking-widest">
+          <span className="text-xs font-medium text-slate-400">
             Plat Nomor Terdeteksi
           </span>
           <div className="bg-white/[0.03] border border-rose-500/30 rounded-lg px-6 py-2.5 w-full">
@@ -121,14 +122,14 @@ export default function ExitFailedPage() {
           {/* Grid perbandingan nominal saldo, total tagihan, kekurangan saldo, dan durasi parkir */}
           <div className="w-full grid grid-cols-2 gap-2.5 pt-1 tabular-nums">
             <div className="bg-rose-500/[0.08] border border-rose-500/25 rounded-lg py-2.5 px-3 flex flex-col">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-rose-200/80">Total Biaya</span>
+              <span className="text-[11px] font-medium text-rose-200/80">Total Biaya</span>
               <span className="font-mono text-sm font-bold text-rose-300 mt-0.5">
                 {totalBiaya !== null ? `Rp ${totalBiaya.toLocaleString('id-ID')}` : '-'}
               </span>
             </div>
 
             <div className="bg-[#10151c] border border-white/[0.08] rounded-lg py-2.5 px-3 flex flex-col">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Saldo Anda</span>
+              <span className="text-[11px] font-medium text-slate-400">Saldo Anda</span>
               <span className="font-mono text-sm font-bold text-amber-300 mt-0.5">
                 {saldoAnda !== null && Number.isFinite(saldoAnda)
                   ? `Rp ${saldoAnda.toLocaleString('id-ID')}`
@@ -137,14 +138,14 @@ export default function ExitFailedPage() {
             </div>
 
             <div className="bg-rose-500/[0.12] border border-rose-500/30 rounded-lg py-2.5 px-3 flex flex-col">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-rose-200/90">Kekurangan Saldo</span>
+              <span className="text-[11px] font-medium text-rose-200/90">Kekurangan Saldo</span>
               <span className="font-mono text-sm font-bold text-rose-200 mt-0.5">
                 {kekuranganSaldo !== null ? `- Rp ${kekuranganSaldo.toLocaleString('id-ID')}` : '-'}
               </span>
             </div>
 
             <div className="bg-[#10151c] border border-white/[0.08] rounded-lg py-2.5 px-3 flex flex-col">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Durasi Parkir</span>
+              <span className="text-[11px] font-medium text-slate-400">Durasi Parkir</span>
               <span className="font-mono text-sm font-bold text-slate-200 mt-0.5">
                 {data.durasiJam !== undefined ? `${data.durasiJam} Jam` : '-'}
               </span>

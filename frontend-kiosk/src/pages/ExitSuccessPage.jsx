@@ -69,11 +69,12 @@ export default function ExitSuccessPage() {
     <div className="min-h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden text-slate-100 select-none px-6 py-8">
       {/* Kartu konfirmasi pembayaran lunas modern bergaya matte hairline */}
       <main className="kiosk-surface relative z-10 w-full max-w-lg rounded-2xl p-7 sm:p-8 flex flex-col items-center text-center overflow-hidden">
-        {/* Identitas brand & status gerbang */}
+        {/* Identitas brand & status gerbang tanpa kotak pil mono berlebihan */}
         <div className="flex items-center gap-2.5 mb-5">
           <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
-          <span className="px-3 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono font-semibold tracking-wider uppercase">
-            Gerbang Keluar · Terbuka
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+            <span>Gerbang keluar terbuka</span>
           </span>
         </div>
 
@@ -95,7 +96,7 @@ export default function ExitSuccessPage() {
         {/* Rincian plat nomor & biaya */}
         <div className="w-full flex flex-col gap-3">
           <div className="bg-[#0b1016] border border-white/[0.08] rounded-xl p-5 flex flex-col items-center">
-            <span className="text-[11px] font-mono font-medium text-slate-400 uppercase tracking-widest mb-2.5">
+            <span className="text-xs font-medium text-slate-400 mb-2.5">
               Plat Nomor Terdeteksi
             </span>
             <div className="bg-white/[0.03] border border-emerald-500/30 rounded-lg px-6 py-2.5 w-full">

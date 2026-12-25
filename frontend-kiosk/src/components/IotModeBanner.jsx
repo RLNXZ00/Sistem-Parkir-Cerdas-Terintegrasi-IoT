@@ -115,7 +115,7 @@ export default function IotModeBanner({
       >
         <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true" />
         <MonitorIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-        <span className="font-mono text-[11px] tracking-wide uppercase font-medium text-slate-200">
+        <span className="text-xs font-medium text-slate-200">
           Simulasi Aplikasi
         </span>
       </div>
@@ -134,7 +134,7 @@ export default function IotModeBanner({
         }
       >
         <CpuIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-        <span className="tracking-wider uppercase font-semibold text-white">Diorama IoT</span>
+        <span className="text-xs font-semibold text-white">Diorama IoT</span>
         <span className="w-px h-3.5 bg-white/15" />
         <span className="inline-flex items-center gap-1.5">
           <span
@@ -143,11 +143,11 @@ export default function IotModeBanner({
             }`}
           />
           <span
-            className={`font-mono text-[10px] tracking-wider uppercase font-semibold ${
+            className={`text-xs font-medium ${
               iotStatus.mqttConnected ? 'text-emerald-300' : 'text-rose-300'
             }`}
           >
-            {iotStatus.mqttConnected ? 'MQTT OK' : 'MQTT OFFLINE'}
+            {iotStatus.mqttConnected ? 'MQTT terhubung' : 'MQTT terputus'}
           </span>
         </span>
       </div>
