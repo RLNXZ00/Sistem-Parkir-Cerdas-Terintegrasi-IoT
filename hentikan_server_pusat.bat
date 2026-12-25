@@ -25,6 +25,9 @@ REM Hentikan broker Mosquitto (baik instansi terminal maupun service Windows)
 net stop mosquitto >nul 2>&1
 taskkill /F /IM mosquitto.exe >nul 2>&1
 
+REM Tutup otomatis seluruh jendela/tab terminal layanan SPCT lama agar tidak menumpuk di Windows Terminal
+taskkill /F /FI "WINDOWTITLE eq SPCT - *" >nul 2>&1
+
 timeout /t 1 /nobreak >nul
 
 REM Verifikasi status akhir seluruh port
