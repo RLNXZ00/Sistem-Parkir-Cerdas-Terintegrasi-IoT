@@ -245,10 +245,10 @@ export default function PhoneCameraPage() {
 
   return (
     <div className="min-h-screen w-full bg-[#090d11] text-slate-100 flex flex-col select-none">
-      {/* Header HP selaras kanvas matte arsitektural SPCT IoT */}
+      {/* Header HP selaras kanvas matte arsitektural SPCT AIoT */}
       <header className="px-4 py-3 bg-[#10161e] border-b border-white/[0.08] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <img src={logoSmartParking} alt="Logo SPCT IoT" width="28" height="28" className="w-7 h-7 object-contain" />
+          <img src={logoSmartParking} alt="Logo SPCT AIoT" width="28" height="28" className="w-7 h-7 object-contain" />
           <div className="leading-tight">
             <h1 className="text-sm font-bold text-white">Kamera Pemantau HP</h1>
             <p className="text-[11px] text-emerald-400 font-mono">

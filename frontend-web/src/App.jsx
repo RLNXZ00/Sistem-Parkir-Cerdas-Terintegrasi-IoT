@@ -32,7 +32,7 @@ function RouteLoadingFallback() {
       aria-live="polite"
       className="min-h-screen w-full flex items-center justify-center bg-[var(--spct-canvas)] text-slate-400 text-xs font-mono tracking-wider"
     >
-      Memuat antarmuka SPCT IoT...
+      Memuat antarmuka SPCT AIoT...
     </div>
   );
 }

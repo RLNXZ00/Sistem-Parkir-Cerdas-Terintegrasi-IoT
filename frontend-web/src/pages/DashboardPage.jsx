@@ -759,8 +759,8 @@ export default function DashboardPage() {
                   <MapIcon className="w-[18px] h-[18px] text-emerald-500" strokeWidth={1.9} aria-hidden="true" />
                   {t('dash.slotMapTitle', 'Peta Slot Parkir')}
                 </h2>
-                {/* Legenda warna status slot */}
-                <div className="flex flex-wrap gap-3.5 text-xs font-mono">
+                {/* Legenda warna status slot memakai tipografi sans-serif bersih */}
+                <div className="flex flex-wrap gap-3.5 text-xs font-medium text-on-surface-variant">
                   <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-sm" aria-hidden="true" />{t('dash.legendOccupied', 'Terisi')}</div>
                   <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-amber-400 rounded-sm" aria-hidden="true" />{t('dash.legendReserved', 'Dipesan')}</div>
                   <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 border border-dashed border-outline rounded-sm" aria-hidden="true" />{t('dash.legendVacant', 'Kosong')}</div>
@@ -795,7 +795,7 @@ export default function DashboardPage() {
                       >
                         <TabIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                         <span>{tabJenis.label}</span>
-                        <span className="font-mono text-[11px] opacity-80">
+                        <span className="text-[11px] opacity-80 tabular-nums">
                           {hitungKosong(lantaiTerpilih, tabJenis.key)} {t('dash.vacantSuffix', 'kosong')}
                         </span>
                       </button>
@@ -821,7 +821,7 @@ export default function DashboardPage() {
                         role="tab"
                         aria-selected={aktif}
                         onClick={() => setLantaiUntukJenis(lt)}
-                        className={`px-3 py-1.5 rounded-md text-xs font-semibold font-mono border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold tabular-nums border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                           aktif
                             ? 'spct-seg-active'
                             : 'border-transparent text-text-muted hover:text-on-surface hover:bg-surface-variant/40'
@@ -861,7 +861,7 @@ export default function DashboardPage() {
                       onSlotClick={(slot) => openSlotCameraModal(slot.idSlot)}
                       lang={lang}
                       headerRight={
-                        <span className="text-[11px] font-mono text-text-muted">
+                        <span className="text-xs text-text-muted">
                           {lang === 'en' ? 'Click any bay to inspect camera' : 'Klik petak slot untuk buka kamera pemantau'}
                         </span>
                       }

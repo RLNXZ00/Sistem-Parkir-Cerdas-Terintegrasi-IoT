@@ -207,9 +207,9 @@ export default function TopBar({ breadcrumb }) {
     <header className="spct-topbar flex justify-between items-center h-16 px-6 fixed top-0 left-20 lg:left-64 right-0 z-30 transition-colors duration-200">
       {/* Bagian jejak navigasi (Breadcrumb) halaman */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-text-muted shrink-0">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-          SPCT IoT
+          SPCT AIoT
         </span>
         <ChevronRight className="w-3.5 h-3.5 text-text-muted/60 shrink-0" strokeWidth={2} aria-hidden="true" />
         <span className="text-on-surface font-semibold tracking-tight truncate">{breadcrumb}</span>

@@ -10,7 +10,7 @@ export const translations = {
   // Objek kumpulan frasa dan terjemahan dalam Bahasa Indonesia (id)
   id: {
     // === [BERSAMA: PETUGAS & MANAJER] Frasa navigasi bilah samping (Sidebar) ===
-    'nav.systemTitle': 'SPCT IoT', // Judul merek sistem
+    'nav.systemTitle': 'SPCT AIoT', // Judul merek sistem
     'nav.systemSubtitle': 'Sistem Monitoring Parkir Terpadu', // Sub-judul sistem
     'nav.fieldDashboard': 'Live Dashboard', // Label menu dashboard lapangan
     'nav.managementDashboard': 'Dashboard Manajemen', // Label menu dashboard manajemen
@@ -324,9 +324,9 @@ export const translations = {
 
     // === [BERSAMA: PETUGAS & MANAJER] Frasa halaman Panduan Sistem & SOP (PanduanPage.jsx) ===
     'guide.title': 'Panduan Pengoperasian Sistem (SOP)', // Judul utama halaman panduan
-    'guide.subtitle': 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi IoT.', // Subjudul dokumentasi SOP
+    'guide.subtitle': 'Alur operasional dan prosedur kerja Sistem Parkir Cerdas Terintegrasi AIoT.', // Subjudul dokumentasi SOP
     'guide.docStdLabel': 'Standar Dokumen', // Label standar dokumen
-    'guide.docStdValue': 'SOP Resmi SPCT IoT', // Nilai versi standar dokumen
+    'guide.docStdValue': 'SOP Resmi SPCT AIoT', // Nilai versi standar dokumen
     'guide.catAll': 'Semua Prosedur (10)', // Tab filter seluruh prosedur
     'guide.catEntry': 'Gerbang Masuk', // Tab filter gerbang masuk
     'guide.catExit': 'Gerbang Keluar', // Tab filter gerbang keluar
@@ -355,7 +355,7 @@ export const translations = {
   // Objek kumpulan frasa dan terjemahan dalam Bahasa Inggris (en)
   en: {
     // === [SHARED: FIELD OFFICER & MANAGER] Navigation & Sidebar labels ===
-    'nav.systemTitle': 'SPCT IoT', // System brand title
+    'nav.systemTitle': 'SPCT AIoT', // System brand title
     'nav.systemSubtitle': 'Integrated Parking Monitoring System', // System brand subtitle
     'nav.fieldDashboard': 'Live Dashboard', // Field dashboard navigation label
     'nav.managementDashboard': 'Management Dashboard', // Executive management navigation label
@@ -669,9 +669,9 @@ export const translations = {
 
     // === [SHARED: FIELD OFFICER & MANAGER] System Guide & SOP (PanduanPage.jsx) labels ===
     'guide.title': 'System Operating Guide (SOP)', // Main guide page title
-    'guide.subtitle': 'Operating procedures for the IoT Smart Parking System.', // Guide subtitle
+    'guide.subtitle': 'Operating procedures for the AIoT Integrated Smart Parking System.', // Guide subtitle
     'guide.docStdLabel': 'Document Standard', // Document standard badge label
-    'guide.docStdValue': 'SPCT Official SOP', // Document standard badge value
+    'guide.docStdValue': 'SPCT AIoT Official SOP', // Document standard badge value
     'guide.catAll': 'All Procedures (10)', // All procedures filter tab
     'guide.catEntry': 'Entry Gate', // Entry gate filter tab
     'guide.catExit': 'Exit Gate', // Exit gate filter tab
