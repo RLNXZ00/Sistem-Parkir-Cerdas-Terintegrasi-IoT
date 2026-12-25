@@ -704,12 +704,29 @@ export default function DashboardManagementPage() {
   // Menentukan kelas warna latar progress bar berdasarkan tingkat kepadatan zona motor
   const barBgMotor = pctMotor > 80 ? 'bg-alert-anomaly' : (pctMotor >= 50 ? 'bg-warning-reserved' : 'bg-eco-success');
 
+  // Menghitung total kapasitas dan okupansi fisik seluruh gedung (seluruh lantai & kategori) agar selaras dengan DB dan RevPAS
+  const totalSlotGedung = slotsList.length > 0
+    ? slotsList.length
+    : Math.max((safeData.slotTerisiSaatIni || 0) + (safeData.slotKosongSaatIni || 0), mobilTotal + motorTotal);
+  const totalSlotTerisiGedung = safeData.slotTerisiSaatIni ?? 0;
+  const pctOkupansiGedung = safeData.occupancyRateSaatIni != null
+    ? Math.min(100, Number(safeData.occupancyRateSaatIni))
+    : (totalSlotGedung > 0 ? Math.min(100, Math.round((totalSlotTerisiGedung / totalSlotGedung) * 1000) / 10) : 0);
+  const colorOkupansiGedung = pctOkupansiGedung > 80
+    ? 'text-alert-anomaly'
+    : (pctOkupansiGedung >= 50 ? 'text-warning-reserved' : 'text-eco-success');
+  const barBgOkupansiGedung = pctOkupansiGedung > 80
+    ? 'bg-alert-anomaly'
+    : (pctOkupansiGedung >= 50 ? 'bg-warning-reserved' : 'bg-eco-success');
+
   // Menentukan total transaksi lunas yang tercatat di database
   const totalTransaksiLunasVal = safeData.totalTransaksiLunas ?? 0;
   // Menghitung tarif rata-rata per transaksi lunas (Average Fee per Vehicle)
   const avgFeeVal = safeData.rataRataTarifTransaksi ?? (totalTransaksiLunasVal > 0 ? Math.round(pendapatanBulananVal / totalTransaksiLunasVal) : 0);
-  // Menghitung imbal hasil pendapatan per kapasitas slot fisik (Revenue per Available Slot - RevPAS)
-  const revenuePerSlotVal = safeData.revenuePerSlot ?? (mobilTotal > 0 ? Math.round(pendapatanBulananVal / mobilTotal) : 0);
+  // Menghitung imbal hasil pendapatan per kapasitas total slot gedung sesuai periode aktif (Revenue per Available Slot - RevPAS)
+  const revenuePerSlotVal = totalSlotGedung > 0
+    ? Math.round(Number(activeRevenueDisplayVal) / totalSlotGedung)
+    : (safeData.revenuePerSlot ?? 0);
 
   // Deklarasi array konfigurasi kartu informasi kepadatan zona parkir (Zona Mobil dan Zona Motor)
   const ZONES = [
@@ -1024,18 +1041,18 @@ export default function DashboardManagementPage() {
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mb-2.5">
-                <span className="text-2xl xl:text-[26px] text-amber-500 font-bold font-mono tabular-nums tracking-tight">
-                  {pctMobil}%
+                <span className={`text-2xl xl:text-[26px] ${colorOkupansiGedung} font-bold font-mono tabular-nums tracking-tight`}>
+                  {pctOkupansiGedung}%
                 </span>
                 <span className="text-text-muted text-xs tabular-nums">
-                  {t('mgmt.currentPhysOcc', 'Okupansi Fisik Saat Ini')} ({safeData.slotTerisiSaatIni || 0}/{mobilTotal} {lang === 'en' ? 'Slots' : 'Slot'})
+                  {t('mgmt.currentPhysOcc', 'Okupansi Fisik Saat Ini')} ({totalSlotTerisiGedung}/{totalSlotGedung} {lang === 'en' ? 'Slots' : 'Slot'})
                 </span>
               </div>
-              {/* Batang kemajuan (progress bar) persentase okupansi zona parkir */}
+              {/* Batang kemajuan (progress bar) persentase okupansi fisik seluruh gedung */}
               <div className="w-full bg-surface-container-highest rounded-full h-2 overflow-hidden">
                 <div 
-                  className={`h-full rounded-full transition-all duration-500 ${barBgMobil}`} 
-                  style={{ width: `${Math.max(pctMobil, 4)}%` }}
+                  className={`h-full rounded-full transition-all duration-500 ${barBgOkupansiGedung}`} 
+                  style={{ width: `${pctOkupansiGedung > 0 ? Math.max(pctOkupansiGedung, 3) : 0}%` }}
                 ></div>
               </div>
             </div>
