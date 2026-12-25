@@ -1,8 +1,8 @@
 @echo off
-TITLE SPCT IoT - Edge ALPR Camera Microservice (Miniconda Active)
+TITLE SPCT AIoT - Edge ALPR Camera Microservice (Miniconda Active)
 color 0A
 echo =====================================================================
-echo  SPCT IOT - EDGE ALPR CAMERA MICROSERVICE (PORT 5001)
+echo  SPCT AIOT - EDGE ALPR CAMERA MICROSERVICE (PORT 5001)
 echo  Pipeline Deteksi Plat Nomor: YOLOv11s + TrOCR + Regex TNKB
 echo =====================================================================
 echo.

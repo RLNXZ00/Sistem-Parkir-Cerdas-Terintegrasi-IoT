@@ -25,7 +25,7 @@ public class MobilePaymentPageController
             <head>
               <meta charset="UTF-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-              <title>Bayar Parkir QRIS — SPCT IoT</title>
+              <title>Bayar Parkir QRIS — SPCT AIoT</title>
               <style>
                 * { box-sizing: border-box; margin: 0; padding: 0; }
                 body {
@@ -158,7 +158,7 @@ public class MobilePaymentPageController
               <div class="phone-card">
                 <div class="top-bar">
                   <div>
-                    <h1 id="merchantName">SPCT IoT Smart Parking</h1>
+                    <h1 id="merchantName">SPCT AIoT</h1>
                     <p>Pembayaran Gerbang Keluar Otomatis</p>
                   </div>
                   <span class="qris-tag">QRIS</span>

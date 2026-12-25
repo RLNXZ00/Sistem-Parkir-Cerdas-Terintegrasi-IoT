@@ -614,8 +614,8 @@ public class LaporanExcelService
     {
         // Inisialisasi indeks baris awal r dengan nilai 0
         int r = 0;
-        // Menuliskan judul utama kop instansi SPCT
-        buatMergedCell(sheet, r++, 0, maxCol, "SISTEM PARKIR CERDAS TERINTEGRASI IoT (SPCT)", styles.titleFont);
+        // Menuliskan judul utama kop instansi SPCT AIoT
+        buatMergedCell(sheet, r++, 0, maxCol, "SISTEM PARKIR CERDAS TERINTEGRASI AIoT (SPCT AIoT)", styles.titleFont);
         // Menuliskan sub-judul manajemen fasilitas ramah lingkungan rumah sakit
         buatMergedCell(sheet, r++, 0, maxCol, "MANAJEMEN RUMAH SAKIT — FASILITAS BASEMENT RAMAH LINGKUNGAN", styles.subtitleGreenFont);
         // Menuliskan informasi alamat kontak dan nomor telepon instansi

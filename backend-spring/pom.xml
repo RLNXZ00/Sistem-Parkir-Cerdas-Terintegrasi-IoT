@@ -11,8 +11,8 @@
 	<groupId>com.spct</groupId>
 	<artifactId>backend-spring</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Sistem Parkir Cerdas Terintegrasi IoT</name>
-	<description>Backend untuk SPCT IoT menggunakan Spring Boot</description>
+	<name>Sistem Parkir Cerdas Terintegrasi AIoT</name>
+	<description>Backend untuk SPCT AIoT menggunakan Spring Boot</description>
 	<properties>
 		<java.version>17</java.version>
 	</properties>

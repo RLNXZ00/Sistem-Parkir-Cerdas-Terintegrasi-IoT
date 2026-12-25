@@ -225,8 +225,8 @@ public class LaporanPdfService
         cell.setBorder(Rectangle.NO_BORDER);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
 
-        // Menambahkan baris judul instansi utama SPCT
-        Paragraph p1 = new Paragraph("SISTEM PARKIR CERDAS TERINTEGRASI IoT (SPCT)", FONT_KOP_UTAMA);
+        // Menambahkan baris judul instansi utama SPCT AIoT
+        Paragraph p1 = new Paragraph("SISTEM PARKIR CERDAS TERINTEGRASI AIoT (SPCT AIoT)", FONT_KOP_UTAMA);
         p1.setAlignment(Element.ALIGN_CENTER);
         cell.addElement(p1);
 
@@ -933,7 +933,7 @@ public class LaporanPdfService
             {
                 BarisLingkunganDto r = rows.get(i);
                 String label = r.getPlatNomor() != null ? r.getPlatNomor() : ("Slot " + r.getIdSlot());
-                dataset.addValue(r.getDurasiTempuhDetik(), "Durasi Riil (SPCT IoT)", label);
+                dataset.addValue(r.getDurasiTempuhDetik(), "Durasi Riil (SPCT AIoT)", label);
                 dataset.addValue(r.getWaktuNormalDetik(), "Standar Normal (Tanpa Navigasi)", label);
             }
 

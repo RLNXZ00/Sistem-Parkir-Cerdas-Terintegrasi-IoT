@@ -52,7 +52,7 @@ public class SpctApplication
         SpringApplication.run(SpctApplication.class, args);
         // Menampilkan pesan banner konfirmasi keberhasilan server aktif di konsol
         System.out.println("==========================================================");
-        System.out.println("SERVER SPCT IoT BERHASIL DIJALANKAN DI PORT 8081");
+        System.out.println("SERVER SPCT AIoT BERHASIL DIJALANKAN DI PORT 8081");
         System.out.println("==========================================================");
     }
 

@@ -1,8 +1,8 @@
 /*
  * =========================================================================
- * FIRMWARE FIKS ESP32 DIORAMA 4 SLOT — ARSITEKTUR PUB/SUB MQTT (SPCT IOT)
+ * FIRMWARE FIKS ESP32 DIORAMA 4 SLOT — ARSITEKTUR PUB/SUB MQTT (SPCT AIOT)
  * =========================================================================
- * Integrasi Penuh Sistem Parkir Cerdas Terintegrasi IoT (SPCT IoT)
+ * Integrasi Penuh Sistem Parkir Cerdas Terintegrasi AIoT (SPCT AIoT)
  *
  * Arsitektur Publish / Subscribe (MQTT):
  *   1. PUBLISH  -> esp32/parkir/proyek4/event     (Instan, QoS 1)
@@ -287,9 +287,9 @@ void setQrOled(int idx, int qrSize, const String& qrHex, const String& l1, const
 void setOledTampilanAwal(int idx) {
   if (idx < 0 || idx > 3) return;
   if (idx == 2 || idx == 3) {
-    setPesanOled(idx, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+    setPesanOled(idx, "Sampai Jumpa", "Hati-hati dijalan", "SPCT AIoT");
   } else {
-    setPesanOled(idx, "Selamat Datang", "SPCT IoT", "SIAP DIGUNAKAN");
+    setPesanOled(idx, "Selamat Datang", "SPCT AIoT", "SIAP DIGUNAKAN");
   }
 }
 
@@ -412,7 +412,7 @@ void renderOledGerbang(int idx) {
 }
 
 // =========================================================================
-// FUNGSI 2x IC SN74HC595N (12 LED MKH) — SESUAI KONVENSI TIM SPCT IOT
+// FUNGSI 2x IC SN74HC595N (12 LED MKH) — SESUAI KONVENSI TIM SPCT AIOT
 // =========================================================================
 
 // Method kirimKe74HC595 untuk menggeser bitmask 16-bit ke 2 buah IC SN74HC595N seri
@@ -810,7 +810,7 @@ void kelolaKoneksiNonBlocking() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\n=== SPCT IOT DIORAMA 4 SLOT (ESP32 + MQTT INTEGRATED) ===");
+  Serial.println("\n=== SPCT AIOT DIORAMA 4 SLOT (ESP32 + MQTT INTEGRATED) ===");
 
   // Inisialisasi 4 pasang pin Trigger dan Echo HC-SR04
   for (int i = 0; i < 4; i++) {

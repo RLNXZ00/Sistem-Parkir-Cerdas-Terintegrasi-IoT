@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM PENGHENTI 1-KLIK SERVER PUSAT SPCT IOT (WINDOWS)
+REM PENGHENTI 1-KLIK SERVER PUSAT SPCT AIOT (WINDOWS)
 REM ============================================================================
 REM Menghentikan seluruh layanan yang berjalan pada Laptop Server Pusat:
 REM   - Backend Spring Boot (Port 8081)
@@ -10,11 +10,11 @@ REM   - Broker Mosquitto    (Port 1883)
 REM ============================================================================
 
 setlocal
-title SPCT IoT - Hentikan Server Pusat
+title SPCT AIoT - Hentikan Server Pusat
 chcp 65001 >nul
 
 echo ============================================================================
-echo   MENGHENTIKAN SELURUH LAYANAN SERVER PUSAT SPCT IOT...
+echo   MENGHENTIKAN SELURUH LAYANAN SERVER PUSAT SPCT AIOT...
 echo ============================================================================
 echo.
 

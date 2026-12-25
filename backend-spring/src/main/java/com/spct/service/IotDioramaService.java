@@ -2086,11 +2086,11 @@ public class IotDioramaService
 
         if (flagPenuh || sisa == 0)
         {
-            kirimPerintahOled(gate, "PARKIR PENUH", "SPCT IoT", "SLOT: 0/2 PENUH");
+            kirimPerintahOled(gate, "PARKIR PENUH", "SPCT AIoT", "SLOT: 0/2 PENUH");
         }
         else
         {
-            kirimPerintahOled(gate, "Selamat Datang", "SPCT IoT", "SLOT: " + sisa + "/2 TERSEDIA");
+            kirimPerintahOled(gate, "Selamat Datang", "SPCT AIoT", "SLOT: " + sisa + "/2 TERSEDIA");
         }
     }
 
@@ -2103,7 +2103,7 @@ public class IotDioramaService
         {
             return;
         }
-        kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+        kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT AIoT");
     }
 
     // Method kembalikanOledKeTampilanAwal untuk memulihkan layar OLED ke tampilan awal standar begitu palang tertutup
@@ -2125,7 +2125,7 @@ public class IotDioramaService
         }
         else
         {
-            kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT IoT");
+            kirimPerintahOled(gate, "Sampai Jumpa", "Hati-hati dijalan", "SPCT AIoT");
         }
     }
 
