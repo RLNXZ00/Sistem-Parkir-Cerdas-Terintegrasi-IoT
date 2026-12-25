@@ -5,6 +5,8 @@
 // =================================================================================================
 // Import hook useState, useEffect, dan useCallback dari pustaka react untuk penanganan state dan efek samping
 import { useState, useEffect, useCallback } from 'react';
+// Import hook useLocation dari react-router-dom untuk membaca filter awal saat dialihkan dari tombol Tangani modal slot
+import { useLocation } from 'react-router-dom';
 // Import ikon SVG standar modern (Lucide) untuk tampilan log dan investigasi anomali
 import {
   AlertTriangle,
@@ -53,12 +55,14 @@ function isAnomalyRecord(log) {
 
 // Deklarasi fungsi komponen publik AnomalyLogsPage untuk rekam jejak insiden dan validasi lapangan
 export default function AnomalyLogsPage() {
+  // Membaca state rute (misal filter='BELUM_DITANGANI' saat petugas menekan tombol Tangani dari modal slot anomali)
+  const location = useLocation();
   // Mengambil fungsi penerjemah t dan kode bahasa aktif lang dari context LanguageContext
   const { t, lang } = useLanguage();
   // Inisialisasi state anomalies bertipe array kosong untuk menampung seluruh daftar log operasional IoT dari server
   const [anomalies, setAnomalies] = useState([]);
-  // Inisialisasi state filter bertipe string dengan nilai awal 'ALL_ANOMALIES' agar halaman langsung fokus ke anomali saja
-  const [filter, setFilter] = useState('ALL_ANOMALIES');
+  // Inisialisasi state filter dengan preferensi state navigasi bila ada, atau default 'ALL_ANOMALIES'
+  const [filter, setFilter] = useState(() => location.state?.filter || 'ALL_ANOMALIES');
   // Inisialisasi state selectedAnomaly bertipe objek atau null untuk menampung data modal investigasi
   const [selectedAnomaly, setSelectedAnomaly] = useState(null);
   // Inisialisasi state isLoading bertipe boolean dengan nilai awal true
