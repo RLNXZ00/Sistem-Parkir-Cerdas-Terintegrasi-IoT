@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor User as Petugas / Manajer / Admin
+    participant Web as Login / Registrasi / ResetPage
+    participant Ctl as AuthController
+    participant Repo as UserRepository (PostgreSQL)
+
+    alt Registrasi Akun Baru
+        User->>Web: Isi Nama, NIP 8 digit, Username, Role, Sandi kuat
+        Web->>Ctl: POST /api/auth/register
+        Ctl->>Repo: Cek existsByNip & existsByUsername
+        Repo-->>Ctl: Unik -> save(User)
+        Ctl-->>Web: HTTP 200 SUKSES (arahkan ke Login)
+    else Login ke Sistem
+        User->>Web: Masukkan Username / NIP & Kata Sandi
+        Web->>Ctl: POST /api/auth/login
+        Ctl->>Repo: findByUsernameOrNip(identifier)
+        Repo-->>Ctl: Entitas User
+        alt Kredensial cocok & aktif=true
+            Ctl-->>Web: HTTP 200 {idUser, username, namaLengkap, role, nip}
+            Web-->>User: Arahkan ke Dashboard sesuai Role RBAC
+        else Salah / akun nonaktif
+            Ctl-->>Web: HTTP 401/403 pesan kesalahan
+        end
+    else Reset Kata Sandi
+        User->>Web: Masukkan NIP / Username & sandi baru kuat
+        Web->>Ctl: POST /api/auth/reset-password
+        Ctl->>Repo: Update password pada tabel users
+        Ctl-->>Web: HTTP 200 Kata sandi diperbarui
+    end

@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor Pengendara
+    participant Ctl as AlokasiRuteController
+    participant Svc as AlokasiRuteService
+    participant DB as PostgreSQL (Slot & Transaksi)
+    participant IoT as IotDioramaService
+    participant ESP as ESP32 Diorama (MQTT)
+
+    Ctl->>Svc: prosesAlokasiDanRute(platNomor, jenisKendaraan)
+    activate Svc
+    Svc->>DB: Cek transaksi aktif & kueri SlotParkir KOSONG
+    DB-->>Svc: Daftar slot kosong sesuai zona & mode
+    alt Kendaraan sudah di dalam / Parkir penuh
+        Svc-->>Ctl: HTTP 409 (KENDARAAN_SUDAH_DI_DALAM / BASEMENT_PENUH)
+        Ctl-->>ESP: OLED tampilkan "PARKIR PENUH" (servo tetap tertutup)
+    else Slot kosong tersedia
+        Svc->>Svc: Pilih slot terdekat berurutan & hitung lintasan Graf A*
+        Svc->>DB: Update SlotParkir=DIPESAN & insert TransaksiParkir
+        DB-->>Svc: Transaksi & slot terkunci
+        Svc->>IoT: Sinkronisasi LED slot & buka palang masuk
+        IoT->>ESP: MQTT cmd (LED slot=KUNING, Servo Gate 1/2=BUKA 5 dtk)
+        Svc-->>Ctl: HasilAlokasiRuteDto (idSlot, lantai, jalur A*)
+        Ctl-->>Pengendara: Teruskan ke PK-UC003 (Kiosk & OLED)
+    end
+    deactivate Svc

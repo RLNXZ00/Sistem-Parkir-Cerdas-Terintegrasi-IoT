@@ -1,0 +1,75 @@
+flowchart LR
+    classDef bnd fill:#dae8fc,stroke:#6c8ebf,stroke-width:1.6px,color:#0f172a
+    classDef ctl fill:#fff2cc,stroke:#d6b656,stroke-width:1.6px,color:#0f172a
+    classDef ent fill:#d5e8d4,stroke:#82b366,stroke-width:1.6px,color:#0f172a
+
+    subgraph VIEW["Boundary / View (Antarmuka & Hardware Gateway)"]
+        direction TB
+        B1["<b>Kiosk Terminal (React — Port 5174)</b><br/>ScanPage, AllocatingSlotPage, NavigationPage,<br/>ExitScanPage, ExitPaymentPage, ExitSuccess/Failed"]
+        B2["<b>Web Command Center (React — HTTPS 5173)</b><br/>LoginPage, RegistrasiPage, DashboardPage (Petugas),<br/>DashboardManagementPage (Manajer), GateLivePage,<br/>AnomalyLogsPage, ReportsPage, PhoneCameraPage"]
+        B3["<b>Edge AI ALPR Gateway (Python — Port 5001)</b><br/>alpr_microservice.py (YOLOv11s + TrOCR + MJPEG)"]
+        B4["<b>IoT Controller Gateway (ESP32 + MQTT 1883)</b><br/>spct_diorama_esp32.ino (4x HC-SR04, 12x LED MKH,<br/>4x Servo, 4x OLED SSD1306) & monitor_diorama.html"]
+        B5["<b>Payment & Mobile Gateway</b><br/>Midtrans Core API Sandbox & Mobile Web (/p/{code})"]
+    end
+
+    subgraph CTRL["Control (Spring Boot REST Controllers & Services — Port 8081)"]
+        direction TB
+        C1["<b>AuthController</b><br/>Login, Registrasi, Reset Sandi, RBAC"]
+        C2["<b>DeteksiPlatController & Service</b><br/>Orkestrasi Edge ALPR & Proxy MJPEG"]
+        C3["<b>AlokasiRuteController & Service</b><br/>Alokasi Slot Berurutan & Graf A*"]
+        C4["<b>MonitoringFisikController & Service</b><br/>Webhook Sensor, Anomali & WebSocket STOMP"]
+        C5["<b>IotDioramaController & Service</b><br/>MQTT Pub/Sub, Dual-Mode & Sesi QRIS/OLED"]
+        C6["<b>TransaksiPembayaranController & Service</b><br/>Tarif Progresif, Grace Period & Pelunasan"]
+        C7["<b>PaymentGatewayQris & MidtransQrisService</b><br/>QR ZXing ISO 18004 & Midtrans Polling"]
+        C8["<b>AnalitikLaporan & LaporanController/Services</b><br/>Eco-Metrics CO2, OpenPDF, Apache POI & Retensi"]
+        C9["<b>SlotCameraRelay & HardwareStatusController</b><br/>Relay Kamera HP LAN & Status Kamera/Sensor"]
+    end
+
+    subgraph MODEL["Entity / Model (11 JPA Entities — PostgreSQL db_spct_iot)"]
+        direction TB
+        E1["<b>User</b> (users)"]
+        E2["<b>DataKendaraan</b> (data_kendaraan)"]
+        E3["<b>SlotParkir</b> (slot_parkir)"]
+        E4["<b>TransaksiParkir</b> (transaksi_parkir)"]
+        E5["<b>Pembayaran</b> (pembayaran)"]
+        E6["<b>KameraAnpr</b> (kamera_anpr) &<br/><b>LogDeteksiPlat</b> (log_deteksi_plat)"]
+        E7["<b>SensorIoT</b> (sensor_iot) &<br/><b>LogOperasionalIoT</b> (log_operasional_iot)"]
+        E8["<b>LogAuditLaporan</b> (log_audit_laporan) &<br/><b>SlotCameraFrame</b> (slot_camera_frame)"]
+    end
+
+    B1 <--> C2
+    B1 <--> C3
+    B1 <--> C5
+    B1 <--> C6
+    B2 <--> C1
+    B2 <--> C4
+    B2 <--> C8
+    B2 <--> C9
+    B3 <--> C2
+    B4 <--> C5
+    B4 <--> C4
+    B5 <--> C7
+
+    C1 <--> E1
+    C2 <--> E2
+    C2 <--> E6
+    C3 <--> E3
+    C3 <--> E4
+    C4 <--> E3
+    C4 <--> E7
+    C5 <--> E3
+    C5 <--> E4
+    C6 <--> E4
+    C6 <--> E5
+    C7 <--> E5
+    C8 <--> E4
+    C8 <--> E8
+    C9 <--> E6
+    C9 <--> E8
+
+    class B1,B2,B3,B4,B5 bnd
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9 ctl
+    class E1,E2,E3,E4,E5,E6,E7,E8 ent
+    style VIEW fill:#f8fafc,stroke:#6c8ebf,stroke-width:1.8px
+    style CTRL fill:#fffdf5,stroke:#d6b656,stroke-width:1.8px
+    style MODEL fill:#f6fbf4,stroke:#82b366,stroke-width:1.8px

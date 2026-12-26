@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor Pengendara
+    participant Kiosk as Kiosk Masuk (React)
+    participant Ctl as IotDioramaController
+    participant IoT as IotDioramaService
+    participant ESP as OLED ESP32 (Ch 0/1)
+
+    IoT->>ESP: MQTT cmd OLED (Plat | Slot Tujuan | Kapasitas)
+    Kiosk->>Ctl: GET /api/iot/last-entry (atau respons REST langsung)
+    activate Ctl
+    Ctl->>IoT: getLastEntryEvent()
+    IoT-->>Ctl: JSON {platNomor, idSlot, lantai, ruteAStar}
+    Ctl-->>Kiosk: Payload alokasi & lintasan A*
+    deactivate Ctl
+    Kiosk->>Pengendara: Tampilkan AllocatingSlotPage (Plat & ID Slot)
+    Kiosk->>Pengendara: Transisi NavigationPage (Denah 2D & panah hijau A*)
+    ESP-->>Pengendara: Tampilkan teks slot pada OLED gerbang masuk
+    opt Durasi tampil selesai / kendaraan tiba di slot
+        Kiosk->>Kiosk: Kembali ke layar standby kamera ALPR fullscreen
+        IoT->>ESP: Pulihkan OLED ke tampilan sisa kapasitas
+    end

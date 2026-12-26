@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant Ctl as TransaksiPembayaranController
+    participant Svc as TransaksiPembayaranService
+    participant DB as PostgreSQL
+    participant Kiosk as Kiosk Keluar & OLED (Ch 2/3)
+
+    Ctl->>Svc: hitungTagihanKeluar(platNomor)
+    activate Svc
+    Svc->>DB: Ambil TransaksiParkir aktif & DataKendaraan
+    DB-->>Svc: waktuMasuk, jenisKendaraan, slotDipilih
+    Svc->>Svc: Hitung durasi = waktuKeluarServer - waktuMasuk
+    alt Durasi < 10 menit (Grace Period Drop-Off)
+        Svc->>DB: Set nominal=0, status=GRACE_PERIOD_FREE & kosongkan slot
+        Svc-->>Ctl: HasilTagihanDto (GRATIS / BUKA PALANG)
+        Ctl-->>Kiosk: Tampilkan "GRATIS / DROP-OFF" & buka Servo Keluar
+    else Durasi >= 10 menit (Berbayar)
+        Svc->>Svc: hitungTarif(durasi, jenisKendaraan)
+        Svc->>DB: Simpan durasiTotalMenit & nominalTagihan (BELUM_LUNAS)
+        Svc-->>Ctl: HasilTagihanDto (plat, durasi, nominalTagihan)
+        Ctl-->>Kiosk: Tampilkan rincian tagihan & lanjut PK-UC008
+    end
+    deactivate Svc

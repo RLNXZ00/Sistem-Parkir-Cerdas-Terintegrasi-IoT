@@ -1,0 +1,142 @@
+classDiagram
+    direction TB
+
+    class User {
+        -Long idUser
+        -String username
+        -String password
+        -String namaLengkap
+        -String role
+        -String nip
+        -Boolean aktif
+        +getIdUser() Long
+        +getRole() String
+        +getAktif() Boolean
+        +setPassword(String) void
+    }
+
+    class DataKendaraan {
+        -Long idKendaraan
+        -String platNomor
+        -JenisKendaraan jenisKendaraan
+        -LocalDateTime waktuRegistrasiPertama
+        +getPlatNomor() String
+        +getJenisKendaraan() JenisKendaraan
+    }
+
+    class SlotParkir {
+        -String idSlot
+        -Integer lantai
+        -String nodeId
+        -StatusSlot statusSlot
+        -Double koordinatX
+        -Double koordinatY
+        -LocalDateTime waktuDipesan
+        -JenisKendaraan jenisKendaraan
+        -DataKendaraan kendaraanAktif
+        +getIdSlot() String
+        +setStatusSlot(StatusSlot) void
+        +setKendaraanAktif(DataKendaraan) void
+    }
+
+    class TransaksiParkir {
+        -Long idTransaksi
+        -LocalDateTime waktuMasuk
+        -LocalDateTime waktuKeluar
+        -LocalDateTime waktuTibaSlot
+        -Double menitDihemat
+        -Integer durasiTotalMenit
+        -BigDecimal nominalTagihan
+        -StatusPembayaran statusPembayaran
+        -MetodePembayaran metodePembayaran
+        -DataKendaraan kendaraan
+        -SlotParkir slotDipilih
+        +getIdTransaksi() Long
+        +setNominalTagihan(BigDecimal) void
+        +setStatusPembayaran(StatusPembayaran) void
+    }
+
+    class Pembayaran {
+        -Long idPembayaran
+        -BigDecimal totalPembayaran
+        -MetodePembayaran metodePembayaran
+        -StatusPembayaran statusPembayaran
+        -LocalDateTime waktuPembayaran
+        -String referensiGateway
+        -TransaksiParkir transaksiParkir
+        +getReferensiGateway() String
+        +setStatusPembayaran(StatusPembayaran) void
+    }
+
+    class KameraAnpr {
+        -String idKamera
+        -String statusKamera
+        -String posisiGerbang
+        -JenisKendaraan tipeKendaraan
+        -String deskripsi
+        +getIdKamera() String
+        +setStatusKamera(String) void
+    }
+
+    class LogDeteksiPlat {
+        -Long idLogDeteksi
+        -LocalDateTime waktuDeteksi
+        -String arah
+        -String hasilDeteksi
+        -BigDecimal confidenceScore
+        -KameraAnpr kameraAsal
+        -DataKendaraan kendaraanTerdeteksi
+        +getHasilDeteksi() String
+    }
+
+    class SensorIoT {
+        -String idSensor
+        -String statusSensor
+        -SlotParkir slotDipantau
+        +getIdSensor() String
+        +setStatusSensor(String) void
+    }
+
+    class LogOperasionalIoT {
+        -Long idLog
+        -LocalDateTime waktuKejadian
+        -JenisKejadian jenisKejadian
+        -TingkatKeparahan tingkatKeparahan
+        -StatusResolusi statusResolusi
+        -String jenisAnomali
+        -String catatanDetail
+        -SlotParkir slotTerkait
+        +setStatusResolusi(StatusResolusi) void
+    }
+
+    class LogAuditLaporan {
+        -Long idAudit
+        -LocalDateTime waktuUnduh
+        -String pengguna
+        -String jenisLaporan
+        -String formatBerkas
+        -LocalDate periodeAwal
+        -LocalDate periodeAkhir
+        -String namaBerkas
+        -Long ukuranByte
+        -String statusKeberhasilan
+        -String ipAddress
+        +getNamaBerkas() String
+    }
+
+    class SlotCameraFrame {
+        -String idSlot
+        -byte[] jpegBytes
+        -Long updatedAtMs
+        +getJpegBytes() byte[]
+        +getUpdatedAtMs() Long
+    }
+
+    DataKendaraan "1" -- "0..*" TransaksiParkir : memiliki
+    SlotParkir "0..1" -- "0..*" TransaksiParkir : ditempati
+    DataKendaraan "0..1" -- "0..*" SlotParkir : kendaraanAktif
+    TransaksiParkir "1" -- "0..1" Pembayaran : dilunasi_oleh
+    KameraAnpr "1" -- "0..*" LogDeteksiPlat : mencatat
+    DataKendaraan "0..1" -- "0..*" LogDeteksiPlat : terdeteksi
+    SlotParkir "1" -- "1" SensorIoT : dipantau_oleh
+    SlotParkir "1" -- "0..*" LogOperasionalIoT : memicu_log

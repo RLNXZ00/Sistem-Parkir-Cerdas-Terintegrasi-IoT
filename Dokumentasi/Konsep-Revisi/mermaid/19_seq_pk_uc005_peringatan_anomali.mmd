@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor Petugas as Petugas Lapangan
+    participant Web as Dashboard & AnomalyLogsPage
+    participant Cam as SlotCameraRelayController
+    participant Mon as MonitoringFisikController
+    participant DB as PostgreSQL
+    participant ESP as ESP32 (LED MKH)
+
+    Note over Web,ESP: Dipicu oleh ekstensi PK-UC004 (LED MERAH_KEDIP aktif)
+    Petugas->>Web: Klik petak slot merah (ANOMALI) pada Peta Slot
+    Web->>Cam: GET /api/slot-camera/{idSlot}/stream
+    Cam->>DB: Ambil frame kamera HP (RAM cache / slot_camera_frame)
+    Cam-->>Web: Stream visual kondisi fisik slot
+    Petugas->>Web: Verifikasi visual & klik tombol "Tangani ->"
+    Web->>Mon: GET /api/monitoring/anomali/belum-ditangani
+    Mon->>DB: Kueri LogOperasionalIoT (BELUM_DITANGANI)
+    DB-->>Web: Daftar kejadian anomali aktif
+    Petugas->>Web: Pilih jenis anomali (Salah Parkir / False Alarm) & Selesai
+    Web->>Mon: PUT /api/monitoring/anomali/{idLog}/selesai
+    Mon->>DB: Update statusResolusi = SELESAI_DIVALIDASI
+    Mon-->>ESP: Sinkronisasi ulang status LED slot sesuai sensor terkini
+    Mon-->>Web: HTTP 200 OK (peringatan ditutup)
