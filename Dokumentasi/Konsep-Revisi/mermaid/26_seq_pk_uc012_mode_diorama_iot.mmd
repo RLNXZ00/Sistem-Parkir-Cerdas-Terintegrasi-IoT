@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor Operator as Petugas / Admin
+    participant Tool as monitor_diorama.html / switch_mode.bat
+    participant Ctl as IotDioramaController
+    participant Svc as IotDioramaService
+    participant DB as PostgreSQL
+    participant ESP as ESP32 Diorama (MQTT)
+
+    Operator->>Tool: Pilih aksi (Switch Mode / Reset / Kalibrasi / Uji)
+    alt Switch Mode (FULL_APP <-> IOT_DIORAMA)
+        Tool->>Ctl: POST /api/iot/mode {mode, ultrasonicThresholdCm}
+        Ctl->>Svc: switchMode(mode, thresholdCm)
+        Svc->>DB: Atur 4 slot fisik & auto-filler slot non-diorama
+    else Reset Bersih Diorama
+        Tool->>Ctl: POST /api/iot/reset-diorama
+        Ctl->>Svc: resetDiorama()
+        Svc->>DB: Kosongkan 4 slot fisik, filler & transaksi gantung
+    else Uji Manual Servo / LED
+        Tool->>Ctl: POST /api/iot/test/servo atau /test/led
+        Ctl->>Svc: Susun perintah uji komponen
+    end
+    Svc->>ESP: Publish MQTT esp32/parkir/proyek4/cmd
+    ESP-->>Svc: Eksekusi hardware & kirim telemetri terbaru
+    Svc-->>Tool: JSON konfirmasi status diorama terbaru

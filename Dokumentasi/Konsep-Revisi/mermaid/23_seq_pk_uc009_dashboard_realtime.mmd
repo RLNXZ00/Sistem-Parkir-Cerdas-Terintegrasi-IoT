@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor User as Petugas / Manajer
+    participant Web as Dashboard Web (React 5173)
+    participant Ana as AnalitikLaporanController
+    participant Mon as MonitoringFisikController
+    participant DB as PostgreSQL
+    participant WS as WebSocket STOMP
+
+    User->>Web: Buka Dashboard Web setelah login RBAC
+    Web->>Ana: GET /api/analitik/dashboard
+    activate Ana
+    Ana->>DB: Agregasi pendapatan, okupansi 96 slot, & Eco-Metrics CO2
+    DB-->>Ana: DataDashboardDto
+    Ana-->>Web: JSON metrik dashboard
+    deactivate Ana
+    Web->>Mon: GET /api/monitoring/slots & status hardware
+    Mon->>DB: Kueri 96 SlotParkir, KameraAnpr & SensorIoT
+    DB-->>Web: Status seluruh slot & perangkat
+    Web->>WS: Subscribe /topic/slot-updates & /topic/anomali
+    loop Pembaruan Real-Time
+        WS-->>Web: Push perubahan slot / anomali tanpa refresh
+        Web-->>User: Perbarui denah 2D & grafik Chart.js sesuai Role
+    end

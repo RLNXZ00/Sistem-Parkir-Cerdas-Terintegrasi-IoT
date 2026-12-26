@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor Pengendara
+    participant Kiosk as Kiosk Keluar (ExitPaymentPage)
+    participant IoT as IotDioramaService
+    participant Qris as PaymentGatewayQris & Midtrans
+    participant DB as PostgreSQL
+    participant ESP as ESP32 (OLED & Servo 3/4)
+
+    IoT->>Qris: buatPaketPembayaranQris(transaksi) + ZXing QR
+    Qris-->>IoT: Payload QRIS, URL /p/{code}, & bitmap hex OLED
+    IoT->>ESP: MQTT cmd render QR Code bitmap di OLED Ch 2/3
+    IoT-->>Kiosk: Tampilkan QRIS & opsi "Atau Tempelkan Kartu"
+    alt Pembayaran QRIS (Midtrans / Scan HP / Petugas)
+        Pengendara->>Qris: Pindai QR via HP (/p/{code}) atau Midtrans Sandbox
+        Qris-->>IoT: Status settlement LUNAS terkonfirmasi
+    else Pembayaran E-Money (Tap Kartu)
+        Pengendara->>Kiosk: Tap kartu E-Money (POST /api/iot/confirm-exit-payment)
+        Kiosk->>IoT: Validasi saldoEwallet >= nominalTagihan
+    end
+    alt Pembayaran Valid (LUNAS)
+        IoT->>DB: Simpan Pembayaran (LUNAS), update Transaksi & kosongkan Slot
+        IoT->>ESP: MQTT cmd Servo Gate 3/4=BUKA (5 dtk), LED=OFF, OLED="LUNAS"
+        IoT-->>Kiosk: ExitSuccessPage ("TRANSAKSI BERHASIL")
+    else Saldo Kurang / Gagal
+        IoT->>ESP: MQTT cmd OLED "SALDO KURANG" (servo tetap tertutup)
+        IoT-->>Kiosk: ExitFailedPage ("TRANSAKSI GAGAL · SALDO TIDAK MENCUKUPI")
+    end

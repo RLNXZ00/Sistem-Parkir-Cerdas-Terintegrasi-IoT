@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor Manajer
+    participant Web as ReportsPage (React)
+    participant Ctl as LaporanController
+    participant Svc as LaporanService / Pdf / Excel
+    participant DB as PostgreSQL
+    participant Cron as DataRetentionService
+
+    Manajer->>Web: Pilih periode (dari–sampai) & jenis laporan
+    Web->>Ctl: GET /api/laporan/preview?jenis&dari&sampai
+    activate Ctl
+    Ctl->>Svc: ambilPratinjauLaporan(jenis, dari, sampai)
+    Svc->>DB: Kueri TransaksiParkir LUNAS & LogOperasionalIoT
+    DB-->>Svc: Data historis & perhitungan Eco-Metrics
+    Svc-->>Web: LaporanResponseDto (tampilkan pratinjau)
+    Manajer->>Web: Klik Unduh PDF atau Excel (.xlsx)
+    Web->>Ctl: GET /api/laporan/unduh?format&jenis&dari&sampai
+    alt Format PDF
+        Ctl->>Svc: LaporanPdfService.generatePdf(dto) [OpenPDF + JFreeChart]
+    else Format Excel (.xlsx)
+        Ctl->>Svc: LaporanExcelService.generateExcel(dto) [Apache POI]
+    end
+    Ctl->>DB: Simpan rekam jejak ke LogAuditLaporan
+    Ctl-->>Web: Stream berkas dokumen (attachment)
+    deactivate Ctl
+    Note over Cron,DB: Cron 02:00 harian: hapus log IoT rutin > 90 hari
+    Cron->>DB: Delete log rutin kedaluwarsa

@@ -1,0 +1,125 @@
+classDiagram
+    direction LR
+
+    class AuthController {
+        -UserRepository userRepository
+        +login(Map) ResponseEntity
+        +register(Map) ResponseEntity
+        +resetPassword(Map) ResponseEntity
+        +getAllUsers() ResponseEntity
+    }
+
+    class DeteksiPlatController {
+        -DeteksiPlatService deteksiPlatService
+        -IotDioramaService iotDioramaService
+        +triggerAlprScan(...) ResponseEntity
+        +prosesKendaraanMasuk(...) ResponseEntity
+        +prosesKendaraanKeluar(...) ResponseEntity
+        +proxyAlprVideoFeed(...) ResponseEntity
+    }
+
+    class DeteksiPlatService {
+        +formatPlatNomorBaku(String) String
+        +triggerAlprScan(...) Map
+        +prosesKendaraanMasuk(...) HasilDeteksiMasukDto
+        +prosesKendaraanKeluar(...) HasilDeteksiKeluarDto
+        +ambilFrameAlprJpeg(String) byte[]
+    }
+
+    class AlokasiRuteController {
+        -AlokasiRuteService alokasiRuteService
+        +prosesAlokasiMasuk(String, JenisKendaraan) ResponseEntity
+        +cekStatusAlokasi(String) ResponseEntity
+    }
+
+    class AlokasiRuteService {
+        +prosesAlokasiDanRute(String, JenisKendaraan) HasilAlokasiRuteDto
+    }
+
+    class MonitoringFisikController {
+        -MonitoringFisikService monitoringFisikService
+        +terimaTelemetriSensor(String, String) ResponseEntity
+        +getDaftarAnomaliAktif() ResponseEntity
+        +tandaiAnomalySelesai(Long, ResolusiAnomaliRequestDto) ResponseEntity
+        +getAllSlots() ResponseEntity
+    }
+
+    class MonitoringFisikService {
+        +prosesTelemetriSensor(String, String) void
+    }
+
+    class IotDioramaController {
+        -IotDioramaService iotDioramaService
+        +getStatus() ResponseEntity
+        +switchMode(Map) ResponseEntity
+        +resetDiorama() ResponseEntity
+        +getLastEntry() ResponseEntity
+        +getPendingExit() ResponseEntity
+        +confirmExitPayment(Map) ResponseEntity
+        +payMobileQris(String, Map) ResponseEntity
+    }
+
+    class IotDioramaService {
+        +switchMode(String, Double) Map
+        +resetDiorama() Map
+        +messageArrived(String, MqttMessage) void
+        +inisiasiPembayaranQrisKeluar(...) Map
+        +pantauStatusPembayaranMidtransOtomatis() void
+    }
+
+    class TransaksiPembayaranController {
+        -TransaksiPembayaranService transaksiPembayaranService
+        +cekTagihan(String) ResponseEntity
+        +konfirmasiPembayaran(Long, MetodePembayaran) ResponseEntity
+    }
+
+    class TransaksiPembayaranService {
+        +hitungTagihanKeluar(String) HasilTagihanDto
+        +prosesPembayaran(Long, MetodePembayaran) HasilTagihanDto
+        +hitungTarif(long, JenisKendaraan) BigDecimal
+        +bebaskanSlotParkir(SlotParkir) void
+    }
+
+    class PaymentGatewayQrisService {
+        +buatPaketPembayaranQris(...) Map
+        +deteksiHostLanUtama() String
+        +encodeMatriksQrKeHex(String) QrBitmapResult
+    }
+
+    class MidtransQrisService {
+        +buatTransaksiQrisMidtrans(...) Map
+        +cekStatusTransaksiMidtrans(String) Map
+        +verifikasiSignatureWebhook(...) boolean
+    }
+
+    class LaporanController {
+        -LaporanService laporanService
+        -LaporanPdfService laporanPdfService
+        -LaporanExcelService laporanExcelService
+        -DataRetentionService dataRetentionService
+        +getPratinjauLaporan(...) ResponseEntity
+        +unduhDokumenLaporan(...) ResponseEntity
+        +getRiwayatAudit() ResponseEntity
+    }
+
+    class AnalitikLaporanService {
+        +ambilDataDashboard(LocalDate, LocalDate) DataDashboardDto
+    }
+
+    class SlotCameraRelayController {
+        -SlotCameraFrameRepository slotCameraFrameRepository
+        +uploadRawFrame(String, byte[]) ResponseEntity
+        +streamSlotCamera(String) ResponseEntity
+    }
+
+    DeteksiPlatController --> DeteksiPlatService
+    DeteksiPlatService --> AlokasiRuteService
+    DeteksiPlatService --> TransaksiPembayaranService
+    AlokasiRuteController --> AlokasiRuteService
+    MonitoringFisikController --> MonitoringFisikService
+    IotDioramaController --> IotDioramaService
+    IotDioramaService --> MonitoringFisikService
+    IotDioramaService --> PaymentGatewayQrisService
+    IotDioramaService --> MidtransQrisService
+    TransaksiPembayaranController --> TransaksiPembayaranService
+    LaporanController --> AnalitikLaporanService

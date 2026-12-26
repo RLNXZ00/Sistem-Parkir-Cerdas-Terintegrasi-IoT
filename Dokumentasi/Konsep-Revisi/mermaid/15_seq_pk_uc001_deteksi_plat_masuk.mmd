@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor Pengendara
+    participant Gate as ESP32 / Kiosk Masuk
+    participant Ctl as DeteksiPlatController
+    participant Svc as DeteksiPlatService
+    participant Edge as Edge AI ALPR (5001)
+    participant DB as PostgreSQL
+
+    Pengendara->>Gate: Hentikan kendaraan & tekan tombol Gate 1/2
+    Gate->>Ctl: POST /api/gate/trigger-scan (MASUK, jenis)
+    activate Ctl
+    Ctl->>Svc: triggerAlprScan(MASUK, jenis)
+    activate Svc
+    Svc->>Edge: POST /api/alpr/scan
+    activate Edge
+    Edge->>Edge: YOLOv11s detect + TrOCR extract + Regex TNKB
+    Edge-->>Svc: JSON {platNomor, confidence}
+    deactivate Edge
+    alt Confidence >= ambang batas
+        Svc->>DB: Simpan DataKendaraan & LogDeteksiPlat
+        DB-->>Svc: Data tersimpan
+        Svc-->>Ctl: HasilDeteksiMasukDto (lanjut PK-UC002)
+        Ctl-->>Gate: HTTP 200 OK (plat tervalidasi)
+    else Plat tidak terbaca / confidence rendah
+        Svc-->>Ctl: Status GAGAL_BACA
+        Ctl-->>Gate: Tampilkan "Plat Tidak Terbaca, Silakan Ulangi"
+    end
+    deactivate Svc
+    deactivate Ctl

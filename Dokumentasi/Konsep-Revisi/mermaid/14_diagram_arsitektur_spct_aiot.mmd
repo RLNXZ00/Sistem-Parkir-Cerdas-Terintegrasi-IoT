@@ -1,0 +1,44 @@
+flowchart TB
+    classDef edgeNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.6px,color:#0f172a
+    classDef iotNode fill:#e1d5e7,stroke:#9673a6,stroke-width:1.6px,color:#0f172a
+    classDef srvNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.6px,color:#0f172a
+    classDef cliNode fill:#dae8fc,stroke:#6c8ebf,stroke-width:1.6px,color:#0f172a
+    classDef extNode fill:#f8cecc,stroke:#b85450,stroke-width:1.6px,color:#0f172a
+
+    subgraph EDGE["Node Edge AI — Perangkat Kamera Gerbang (GPU / CPU — Port 5001)"]
+        CAM["Kamera Gerbang<br/>(High-FPS Video)"] --> ALPR["Python Edge ALPR Microservice<br/>YOLOv11s + TrOCR + Regex TNKB<br/>(REST /api/alpr/* & MJPEG Stream)"]
+    end
+
+    subgraph IOT["Node Hardware Diorama — IoT Controller ESP32"]
+        SENS["4x Push Button Gate &<br/>4x HC-SR04 Ultrasonik"] --> ESP["ESP32 DevKit Firmware<br/>(spct_diorama_esp32.ino)"]
+        ESP --> ACT["2x SN74HC595N (12 LED MKH)<br/>4x Servo SG90 & 4x OLED SSD1306"]
+    end
+
+    subgraph SERVER["Node Server Pusat — LAN Intranet (mulai_server_pusat.bat)"]
+        MQTT["Broker MQTT Mosquitto<br/>(0.0.0.0:1883)"]
+        SB["Java Spring Boot 3.2 (Port 8081)<br/>REST API · WebSocket STOMP · Graf A*<br/>Payment Engine · OpenPDF · Apache POI"]
+        PG[("PostgreSQL 14+<br/>db_spct_iot (11 Tabel)")]
+        MQTT <-->|"Pub/Sub esp32/parkir/proyek4/*"| SB
+        SB <-->|"Spring Data JPA / JDBC"| PG
+    end
+
+    subgraph CLIENT["Node Klien Antarmuka — Jaringan LAN / Wi-Fi"]
+        KIOSK["Terminal Kiosk (React + Vite)<br/>HTTP Port 5174 (/ & /exit)"]
+        WEB["Web Command Center (React + Vite)<br/>HTTPS Port 5173 (Petugas & Manajer)"]
+        HP["Smartphone Pengendara & Petugas<br/>Scan Bayar (/p/{code}) & Kamera Slot"]
+    end
+
+    MIDTRANS["Midtrans Core API Sandbox<br/>(HTTPS — QRIS Auto-Settlement)"]
+
+    ALPR <-->|"HTTP REST & Proxy MJPEG"| SB
+    ESP <-->|"Wi-Fi MQTT TCP 1883"| MQTT
+    SB <-->|"HTTPS Core API & Polling"| MIDTRANS
+    SB <-->|"REST & Polling"| KIOSK
+    SB <-->|"REST & WebSocket STOMP"| WEB
+    SB <-->|"HTTP/HTTPS LAN"| HP
+
+    class CAM,ALPR edgeNode
+    class SENS,ESP,ACT iotNode
+    class MQTT,SB,PG srvNode
+    class KIOSK,WEB,HP cliNode
+    class MIDTRANS extNode

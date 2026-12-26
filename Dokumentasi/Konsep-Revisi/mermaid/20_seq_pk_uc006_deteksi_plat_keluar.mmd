@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor Pengendara
+    participant Gate as ESP32 Gate 3/4 / ExitScanPage
+    participant Ctl as DeteksiPlatController
+    participant Svc as DeteksiPlatService
+    participant Edge as Edge AI ALPR (5001)
+    participant DB as PostgreSQL (TransaksiParkir)
+
+    Pengendara->>Gate: Hentikan kendaraan & tekan tombol Gerbang Keluar
+    Gate->>Ctl: POST /api/gate/trigger-scan (KELUAR, jenis)
+    activate Ctl
+    Ctl->>Svc: triggerAlprScan(KELUAR, jenis)
+    activate Svc
+    Svc->>Edge: POST /api/alpr/scan
+    Edge-->>Svc: JSON {platNomor, confidence}
+    Svc->>DB: Cari TransaksiParkir aktif (BELUM_LUNAS) sesuai platNomor
+    alt Transaksi aktif ditemukan
+        DB-->>Svc: Data transaksi (idTransaksi, waktuMasuk, idSlot)
+        Svc-->>Ctl: Teruskan ke PK-UC007 (Hitung Biaya Parkir)
+        Ctl-->>Gate: HTTP 200 OK (sesi keluar aktif)
+    else Tidak ditemukan / gagal baca
+        DB-->>Svc: Kosong
+        Svc-->>Ctl: Status TRANSAKSI_TIDAK_DITEMUKAN
+        Ctl-->>Gate: Tahan palang tertutup & tampilkan peringatan Petugas
+    end
+    deactivate Svc
+    deactivate Ctl

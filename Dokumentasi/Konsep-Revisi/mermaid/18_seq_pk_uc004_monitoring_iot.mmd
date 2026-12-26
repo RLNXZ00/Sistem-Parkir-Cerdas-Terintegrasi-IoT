@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    participant ESP as ESP32 (4x HC-SR04)
+    participant MQTT as Broker Mosquitto
+    participant IoT as IotDioramaService
+    participant Mon as MonitoringFisikService
+    participant DB as PostgreSQL
+    participant Web as Dashboard Web (WS)
+
+    loop Setiap 500 ms
+        ESP->>MQTT: Publish telemetry (jarak us1..us4)
+        MQTT->>IoT: messageArrived(telemetry JSON)
+        activate IoT
+        IoT->>IoT: Evaluasi debounce jarak < threshold (6.0 cm)
+        IoT->>Mon: prosesTelemetriSensor(idSlot, statusSensor)
+        activate Mon
+        Mon->>DB: Ambil status SlotParkir saat ini
+        DB-->>Mon: Status slot (KOSONG / DIPESAN / TERISI)
+        alt TERISI pada slot DIPESAN (Valid)
+            Mon->>DB: Update SlotParkir = TERISI
+            IoT->>MQTT: Publish cmd LED MKH slot = HIJAU
+        else TERISI pada slot KOSONG (Anomali)
+            Mon->>DB: Insert LogOperasionalIoT (BELUM_DITANGANI)
+            IoT->>MQTT: Publish cmd LED MKH slot = MERAH_KEDIP
+        else KOSONG (Kendaraan keluar slot)
+            Mon->>DB: Update SlotParkir = KOSONG
+            IoT->>MQTT: Publish cmd LED MKH slot = OFF
+        end
+        Mon->>Web: Broadcast WebSocket STOMP (/topic/slot-updates)
+        deactivate Mon
+        deactivate IoT
+    end

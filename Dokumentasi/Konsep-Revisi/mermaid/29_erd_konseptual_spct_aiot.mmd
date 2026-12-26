@@ -1,0 +1,117 @@
+erDiagram
+    users {
+        BIGSERIAL id_user PK
+        VARCHAR_50 username UK
+        VARCHAR_255 password
+        VARCHAR_100 nama_lengkap
+        VARCHAR_30 role
+        VARCHAR_8 nip UK
+        BOOLEAN aktif
+    }
+
+    data_kendaraan {
+        BIGSERIAL id_kendaraan PK
+        VARCHAR_15 plat_nomor UK
+        VARCHAR_20 jenis_kendaraan
+        TIMESTAMP waktu_registrasi_pertama
+    }
+
+    slot_parkir {
+        VARCHAR_20 id_slot PK
+        INTEGER lantai
+        VARCHAR_30 node_id
+        VARCHAR_20 status_slot
+        DOUBLE koordinat_x
+        DOUBLE koordinat_y
+        TIMESTAMP waktu_dipesan
+        VARCHAR_20 jenis_kendaraan
+        BIGINT kendaraan_aktif_id FK
+    }
+
+    sensor_iot {
+        VARCHAR_20 id_sensor PK
+        VARCHAR_3 status_sensor
+        VARCHAR_20 id_slot FK
+    }
+
+    kamera_anpr {
+        VARCHAR_20 id_kamera PK
+        VARCHAR_3 status_kamera
+        VARCHAR_10 posisi_gerbang
+        VARCHAR_10 tipe_kendaraan
+        VARCHAR_200 deskripsi
+    }
+
+    transaksi_parkir {
+        BIGSERIAL id_transaksi PK
+        TIMESTAMP waktu_masuk
+        TIMESTAMP waktu_keluar
+        TIMESTAMP waktu_tiba_slot
+        DOUBLE menit_dihemat
+        INTEGER durasi_total_menit
+        NUMERIC_10_2 nominal_tagihan
+        VARCHAR_30 status_pembayaran
+        VARCHAR_30 metode_pembayaran
+        BIGINT id_kendaraan FK
+        VARCHAR_20 id_slot_dipilih FK
+    }
+
+    pembayaran {
+        BIGSERIAL id_pembayaran PK
+        NUMERIC_10_2 total_pembayaran
+        VARCHAR_30 metode_pembayaran
+        VARCHAR_30 status_pembayaran
+        TIMESTAMP waktu_pembayaran
+        VARCHAR_100 referensi_gateway
+        BIGINT id_transaksi FK
+    }
+
+    log_deteksi_plat {
+        BIGSERIAL id_log_deteksi PK
+        TIMESTAMP waktu_deteksi
+        VARCHAR_6 arah
+        VARCHAR_20 hasil_deteksi
+        NUMERIC_5_4 confidence_score
+        VARCHAR_20 id_kamera FK
+        BIGINT id_kendaraan FK
+    }
+
+    log_operasional_iot {
+        BIGSERIAL id_log PK
+        TIMESTAMP waktu_kejadian
+        VARCHAR_50 jenis_kejadian
+        VARCHAR_20 tingkat_keparahan
+        VARCHAR_30 status_resolusi
+        VARCHAR_100 jenis_anomali
+        VARCHAR_500 catatan_detail
+        VARCHAR_20 id_slot FK
+    }
+
+    log_audit_laporan {
+        BIGSERIAL id_audit PK
+        TIMESTAMP waktu_unduh
+        VARCHAR_100 pengguna
+        VARCHAR_50 jenis_laporan
+        VARCHAR_10 format_berkas
+        DATE periode_awal
+        DATE periode_akhir
+        VARCHAR_200 nama_berkas
+        BIGINT ukuran_byte
+        VARCHAR_20 status_keberhasilan
+        VARCHAR_50 ip_address
+    }
+
+    slot_camera_frame {
+        VARCHAR_20 id_slot PK
+        BYTEA jpeg_bytes
+        BIGINT updated_at_ms
+    }
+
+    data_kendaraan ||--o{ transaksi_parkir : "memiliki"
+    slot_parkir |o--o{ transaksi_parkir : "dialokasikan_ke"
+    data_kendaraan |o--o{ slot_parkir : "menempati_aktif"
+    transaksi_parkir ||--o| pembayaran : "dilunasi_oleh"
+    slot_parkir ||--|| sensor_iot : "dipantau_oleh"
+    slot_parkir ||--o{ log_operasional_iot : "mencatat_kejadian"
+    kamera_anpr ||--o{ log_deteksi_plat : "merekam"
+    data_kendaraan |o--o{ log_deteksi_plat : "teridentifikasi"
