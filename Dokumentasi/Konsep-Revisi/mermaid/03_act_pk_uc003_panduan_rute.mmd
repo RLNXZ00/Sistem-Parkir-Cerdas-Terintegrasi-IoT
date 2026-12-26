@@ -1,0 +1,29 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Central Server Spring Boot"]
+        S((" ")) --> B1("Kirim payload alokasi (plat, idSlot, lantai, jalur node A*) & teks OLED via MQTT")
+    end
+
+    subgraph L2["Terminal Kiosk Masuk & OLED Gerbang ESP32"]
+        B1 --> K1("AllocatingSlotPage tampilkan Nomor Slot & Plat Nomor")
+        B1 --> O1("OLED SSD1306 (Ch 0/1) tampilkan<br/>slot tujuan & sisa kapasitas")
+        K1 --> K2("NavigationPage render denah 2D & animasi garis panah hijau A*")
+        K2 --> P1("Pengendara membaca panduan & melaju menuju slot tujuan")
+        O1 --> P1
+        P1 --> D1{"Kendaraan terparkir /<br/>durasi tampil selesai?"}
+        D1 -- "Belum" --> K2
+        D1 -- "Ya" --> K3("Kiosk kembali ke standby kamera ALPR; OLED pulih ke tampilan kapasitas")
+        K3 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class B1,K1,K2,O1,P1 actNode
+    class K3 okNode
+    class D1 decNode

@@ -1,0 +1,32 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Pengendara & Perangkat Gerbang Masuk"]
+        S((" ")) --> P1("Kendaraan berhenti di Gerbang Masuk (Mobil/Motor) & tekan Push Button Gate 1/2")
+    end
+
+    subgraph L2["Edge AI ALPR Microservice (Port 5001)"]
+        P1 --> A1("Tangkap frame kamera High-FPS -> Deteksi plat YOLOv11s & OCR TrOCR + Regex TNKB")
+        A1 --> D1{"Plat terbaca valid?"}
+        D1 -- "Tidak" --> E1("Tampilkan peringatan 'Plat Tidak Terbaca'<br/>di Kiosk & OLED -> minta ulangi")
+        E1 --> P1
+    end
+
+    subgraph L3["Central Server Spring Boot (Port 8081)"]
+        D1 -- "Ya" --> B1("Identifikasi jenis kendaraan (MOBIL/MOTOR) dari ID Gerbang")
+        B1 --> B2("Simpan DataKendaraan & catat LogDeteksiPlat ke PostgreSQL")
+        B2 --> B3("Lanjut PK-UC002: Cari & Alokasikan Slot Parkir (Graf A*)")
+        B3 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class P1,A1,B1,B2 actNode
+    class B3 okNode
+    class D1 decNode
+    class E1 errNode

@@ -1,0 +1,31 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["ESP32 Diorama IoT (Sensor HC-SR04)"]
+        S((" ")) --> H1("Baca jarak 4x HC-SR04 tiap 500 ms & publish MQTT esp32/parkir/proyek4/telemetry")
+    end
+
+    subgraph L2["Central Server Spring Boot (IotDioramaService & MonitoringFisikService)"]
+        H1 --> B1("Evaluasi jarak stabil (debounce) terhadap threshold (default 6.0 cm)")
+        B1 --> D1{"Objek terdeteksi<br/>(jarak < threshold)?"}
+        D1 -- "Tidak (Kosong)" --> B2("Jika sebelumnya TERISI/ANOMALI:<br/>SlotParkir -> KOSONG & LED -> OFF")
+        D1 -- "Ya (Terisi)" --> D2{"Status slot di DB<br/>saat ini DIPESAN?"}
+        D2 -- "Ya (Valid)" --> B3("Ubah SlotParkir -> TERISI &<br/>publish MQTT LED slot -> HIJAU")
+        D2 -- "Tidak (Tanpa Alokasi)" --> B4("Deteksi Anomali Salah Parkir!<br/>LED -> MERAH KEDIP & panggil PK-UC005")
+        B2 --> B5("Broadcast pembaruan status real-time via WebSocket STOMP ke Dashboard Web")
+        B3 --> B5
+        B4 --> B5
+        B5 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class H1,B1,B2,B5 actNode
+    class B3 okNode
+    class D1,D2 decNode
+    class B4 errNode

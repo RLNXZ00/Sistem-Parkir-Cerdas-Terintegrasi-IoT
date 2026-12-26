@@ -1,0 +1,30 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Central Server & ESP32 Diorama"]
+        S((" ")) --> B1("Terima pemicu anomali PK-UC004 -> simpan LogOperasionalIoT (BELUM_DITANGANI)")
+        B1 --> B2("Nyalakan LED MKH MERAH KEDIP & kirim peringatan real-time ke Dashboard Petugas")
+    end
+
+    subgraph L2["Petugas Lapangan (DashboardPage & AnomalyLogsPage)"]
+        B2 --> P1("Klik petak merah Anomali di Peta Slot -> buka Modal Kamera Pemantau (HP/Webcam)")
+        P1 --> P2("Verifikasi visual kondisi slot & klik tombol 'Tangani ->' menuju AnomalyLogsPage")
+        P2 --> D1{"Hasil verifikasi:<br/>Pelanggaran nyata?"}
+        D1 -- "False Positive" --> P3("Tandai selesai kategori<br/>'False Alarm / Benda Asing'")
+        D1 -- "Ya (Salah Parkir)" --> P4("Arahkan pengendara memindahkan kendaraan<br/>& simpan resolusi (PUT /anomali/id/selesai)")
+        P3 --> B3("Status log -> SELESAI_DIVALIDASI; LED slot pulih sesuai sensor terkini")
+        P4 --> B3
+        B3 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class B1,P1,P2,P3,P4 actNode
+    class B3 okNode
+    class D1 decNode
+    class B2 errNode

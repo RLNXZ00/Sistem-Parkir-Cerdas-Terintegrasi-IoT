@@ -1,0 +1,37 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Pengguna (Petugas / Manajer / Admin)"]
+        S((" ")) --> U1("Buka halaman Autentikasi Web (frontend-web)")
+        U1 --> D1{"Aksi autentikasi?"}
+        D1 -- "Registrasi" --> R1("Isi Nama, NIP 8 digit,<br/>Username, Role, & Sandi kuat")
+        D1 -- "Reset Sandi" --> RS1("Masukkan NIP / Username &<br/>Sandi baru (>=8 kar, angka, simbol)")
+        D1 -- "Login" --> L1_IN("Masukkan Username / NIP<br/>& Kata Sandi")
+    end
+
+    subgraph L2["Central Server Spring Boot (AuthController)"]
+        R1 --> VR("Validasi NIP, keunikan akun &<br/>kekuatan sandi -> simpan ke users")
+        RS1 --> VRS("Verifikasi akun terdaftar &<br/>perbarui sandi pada tabel users")
+        L1_IN --> VL("Cari akun di tabel users &<br/>verifikasi sandi + status aktif")
+        VL --> D2{"Kredensial valid<br/>& akun aktif?"}
+        D2 -- "Tidak" --> E1("Kembalikan HTTP 401/403 &<br/>tampilkan pesan error di LoginPage")
+        E1 --> L1_IN
+        D2 -- "Ya" --> OK1("Kembalikan profil & Role RBAC;<br/>arahkan ke Dashboard sesuai peran")
+        VR --> OK2("Notifikasi sukses -> arahkan ke Login")
+        VRS --> OK2
+        OK2 --> L1_IN
+        OK1 --> U2("Kelola preferensi (SettingsPage) atau klik Logout untuk akhiri sesi")
+        U2 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class U1,R1,RS1,L1_IN,VR,VRS,VL,U2 actNode
+    class OK1,OK2 okNode
+    class D1,D2 decNode
+    class E1 errNode

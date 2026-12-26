@@ -1,0 +1,67 @@
+flowchart LR
+    classDef actorPrimary fill:transparent,stroke:none,color:#0f172a,font-weight:700
+    classDef actorSystem fill:transparent,stroke:none,color:#0f172a,font-weight:700
+    classDef ucNode fill:#dae8fc,stroke:#6c8ebf,stroke-width:1.6px,color:#0f172a,font-weight:600
+    classDef ucNew fill:#d5e8d4,stroke:#82b366,stroke-width:1.6px,color:#0f172a,font-weight:600
+
+    A_PENGENDARA["Pengendara"]
+    A_PETUGAS["Petugas Lapangan"]
+    A_MANAJER["Manajer / Admin"]
+
+    subgraph SPCT["Sistem Parkir Cerdas Terintegrasi AIoT (SPCT AIoT)"]
+        direction TB
+        UC01(["<b>PK-UC001</b><br/>Mendeteksi Plat &<br/>Jenis Kendaraan Masuk"])
+        UC02(["<b>PK-UC002</b><br/>Mencari & Mengalokasikan<br/>Slot Parkir"])
+        UC03(["<b>PK-UC003</b><br/>Menampilkan Panduan Rute<br/>(Kiosk & OLED)"])
+        UC04(["<b>PK-UC004</b><br/>Memantau Okupansi<br/>Slot Parkir (IoT)"])
+        UC05(["<b>PK-UC005</b><br/>Menangani Peringatan<br/>Anomali Salah Parkir"])
+        UC06(["<b>PK-UC006</b><br/>Mendeteksi Plat<br/>Kendaraan Keluar"])
+        UC07(["<b>PK-UC007</b><br/>Menghitung Biaya Parkir<br/>& Grace Period"])
+        UC08(["<b>PK-UC008</b><br/>Memproses Pembayaran<br/>Digital (QRIS & E-Money)"])
+        UC09(["<b>PK-UC009</b><br/>Memantau Dashboard<br/>Real-Time (Web)"])
+        UC10(["<b>PK-UC010</b><br/>Mengelola Laporan<br/>Operasional & Retensi"])
+        UC11(["<b>PK-UC011</b><br/>Autentikasi & Manajemen<br/>Akun Pengguna (RBAC)"])
+        UC12(["<b>PK-UC012</b><br/>Mengelola Mode Simulasi<br/>& Diagnostik Diorama IoT"])
+
+        UC01 -. "«include»" .-> UC02
+        UC02 -. "«include»" .-> UC03
+        UC05 -. "«extend»" .-> UC04
+        UC06 -. "«include»" .-> UC07
+        UC07 -. "«include»" .-> UC08
+    end
+
+    A_ALPR["Edge AI ALPR<br/>(YOLOv11s + TrOCR)"]
+    A_ESP32["IoT Controller<br/>ESP32 (MQTT)"]
+    A_PAY["Payment Gateway<br/>(Midtrans QRIS / E-Money)"]
+
+    A_PENGENDARA --- UC01
+    A_PENGENDARA --- UC03
+    A_PENGENDARA --- UC06
+    A_PENGENDARA --- UC08
+
+    A_PETUGAS --- UC05
+    A_PETUGAS --- UC08
+    A_PETUGAS --- UC09
+    A_PETUGAS --- UC11
+    A_PETUGAS --- UC12
+
+    A_MANAJER --- UC09
+    A_MANAJER --- UC10
+    A_MANAJER --- UC11
+    A_MANAJER --- UC12
+
+    UC01 --- A_ALPR
+    UC06 --- A_ALPR
+    UC02 --- A_ESP32
+    UC03 --- A_ESP32
+    UC04 --- A_ESP32
+    UC05 --- A_ESP32
+    UC08 --- A_ESP32
+    UC12 --- A_ESP32
+    UC08 --- A_PAY
+
+    class A_PENGENDARA,A_PETUGAS,A_MANAJER actorPrimary
+    class A_ALPR,A_ESP32,A_PAY actorSystem
+    class UC01,UC02,UC03,UC04,UC05,UC06,UC07,UC08,UC09,UC10 ucNode
+    class UC11,UC12 ucNew
+    style SPCT fill:#f8fafc,stroke:#1e293b,stroke-width:2px

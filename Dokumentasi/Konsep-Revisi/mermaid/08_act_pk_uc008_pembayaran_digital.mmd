@@ -1,0 +1,37 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Pengendara & Kiosk Keluar (ExitPaymentPage)"]
+        S((" ")) --> K1("Tampilkan QR Code QRIS (Kiosk, OLED & Web) serta opsi 'Atau Tempelkan Kartu'")
+        K1 --> D1{"Metode pembayaran<br/>yang dipilih?"}
+        D1 -- "QRIS (Midtrans / Scan HP)" --> Q1("Pindai QR via HP (/p/kode),<br/>Midtrans Sandbox, atau<br/>Konfirmasi Petugas")
+        D1 -- "E-Money (Tap Kartu)" --> M1("Tempelkan kartu E-Money pada<br/>reader / simulasi tap Kiosk")
+    end
+
+    subgraph L2["Central Server & Payment Gateway"]
+        Q1 --> P1("Validasi status via Midtrans API /<br/>MobilePaymentPageController")
+        M1 --> P2("Periksa kecukupan saldo E-Money<br/>terhadap nominal tagihan")
+        P1 --> D2{"Pembayaran valid<br/>& berhasil?"}
+        P2 --> D2
+        D2 -- "Tidak (Saldo Kurang)" --> E1("Tahan palang; tampilkan 'TRANSAKSI GAGAL ·<br/>SALDO TIDAK MENCUKUPI' (ExitFailedPage)")
+        E1 --> K1
+        D2 -- "Ya (Lunas)" --> B1("Simpan Pembayaran (LUNAS), perbarui TransaksiParkir & kosongkan SlotParkir")
+    end
+
+    subgraph L3["ESP32 Diorama & Kiosk Keluar"]
+        B1 --> I1("Publish MQTT ke ESP32: Buka Servo Gate 3/4 (5 dtk) & matikan LED slot (OFF)")
+        I1 --> I2("Tampilkan 'TRANSAKSI BERHASIL' di ExitSuccessPage & OLED 'LUNAS'")
+        I2 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class K1,Q1,M1,P1,P2,B1,I1 actNode
+    class I2 okNode
+    class D1,D2 decNode
+    class E1 errNode

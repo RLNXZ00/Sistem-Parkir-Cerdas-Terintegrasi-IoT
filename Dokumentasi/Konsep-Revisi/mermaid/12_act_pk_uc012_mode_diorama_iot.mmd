@@ -1,0 +1,32 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Petugas / Admin (CLI switch_mode.bat / monitor_diorama.html)"]
+        S((" ")) --> U1("Buka monitor_diorama.html atau jalankan CLI switch_mode.bat")
+        U1 --> D1{"Aksi manajemen<br/>diorama?"}
+        D1 -- "Switch Mode" --> A1("Pilih FULL_APP (96 slot) atau<br/>IOT_DIORAMA (4 slot fisik)")
+        D1 -- "Reset Bersih" --> A2("Eksekusi Reset Bersih Diorama<br/>(POST /api/iot/reset-diorama)")
+        D1 -- "Kalibrasi / Uji" --> A3("Ubah threshold HC-SR04 (cm) atau<br/>uji manual LED / Servo / OLED")
+    end
+
+    subgraph L2["Central Server (IotDioramaService) & ESP32 Diorama"]
+        A1 --> B1("Perbarui mode aktif & atur<br/>auto-filler slot non-diorama")
+        A2 --> B2("Kosongkan 4 slot fisik, filler,<br/>& transaksi gantung")
+        A3 --> B3("Simpan threshold baru / susun<br/>payload uji komponen")
+        B1 --> M1("Publish perintah sinkronisasi via MQTT esp32/parkir/proyek4/cmd")
+        B2 --> M1
+        B3 --> M1
+        M1 --> E1("ESP32 eksekusi LED 74HC595N, Servo, atau OLED & kirim balik telemetri terbaru")
+        E1 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class U1,A1,A2,A3,B1,B2,B3,M1 actNode
+    class E1 okNode
+    class D1 decNode

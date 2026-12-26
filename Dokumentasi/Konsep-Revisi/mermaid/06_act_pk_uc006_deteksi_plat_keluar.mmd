@@ -1,0 +1,34 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Pengendara & Gerbang Keluar"]
+        S((" ")) --> P1("Kendaraan berhenti di Gerbang Keluar (Gate 3/4) & tekan Push Button / tombol Kiosk")
+    end
+
+    subgraph L2["Edge AI ALPR Microservice (Port 5001)"]
+        P1 --> A1("Tangkap frame kamera keluar -> jalankan YOLOv11s + TrOCR + Regex TNKB")
+        A1 --> D1{"Plat terbaca valid?"}
+        D1 -- "Tidak" --> E1("Tampilkan peringatan ulangi posisi<br/>di Kiosk Keluar & OLED")
+        E1 --> P1
+    end
+
+    subgraph L3["Central Server Spring Boot"]
+        D1 -- "Ya" --> B1("Cari record TransaksiParkir aktif (BELUM_LUNAS) sesuai platNomor")
+        B1 --> D2{"Transaksi aktif ditemukan?"}
+        D2 -- "Tidak" --> E2("Tahan palang tertutup; tampilkan<br/>'Data Tidak Ditemukan' & alert Petugas")
+        E2 --> F1(((" ")))
+        D2 -- "Ya" --> B2("Tarik waktuMasuk, idSlot, & jenis -> lanjut PK-UC007 (Hitung Biaya Parkir)")
+        B2 --> F2(((" ")))
+    end
+
+    class S startNode
+    class F1,F2 endNode
+    class P1,A1,B1 actNode
+    class B2 okNode
+    class D1,D2 decNode
+    class E1,E2 errNode
