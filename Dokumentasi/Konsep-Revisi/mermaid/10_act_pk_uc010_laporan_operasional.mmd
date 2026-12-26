@@ -1,0 +1,33 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Manajer / Admin (ReportsPage)"]
+        S((" ")) --> U1("Pilih rentang tanggal, jenis laporan (Finansial/Operasional/Lingkungan/Komprehensif) & klik Pratinjau")
+    end
+
+    subgraph L2["Central Server Spring Boot (LaporanService & Export)"]
+        U1 --> B1("Validasi rentang tanggal & kueri data historis PostgreSQL")
+        B1 --> D1{"Data tersedia?"}
+        D1 -- "Tidak" --> E1("Tampilkan pesan validasi /<br/>'Data periode kosong'")
+        E1 --> U1
+        D1 -- "Ya" --> B2("Agregasi pendapatan, log anomali, & kalkulasi Eco-Metrics -> tampilkan pratinjau")
+        B2 --> D2{"Format unduhan?"}
+        D2 -- "PDF" --> B3("Generate dokumen resmi PDF + grafik<br/>JFreeChart (OpenPDF)")
+        D2 -- "Excel (.xlsx)" --> B4("Generate workbook multi-sheet<br/>(Apache POI)")
+        B3 --> B5("Catat audit ke LogAuditLaporan & unduh berkas ke browser")
+        B4 --> B5
+        B5 --> B6("Cron Harian 02:00: DataRetentionService bersihkan log rutin > 90 hari")
+        B6 --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class U1,B1,B2,B3,B4,B6 actNode
+    class B5 okNode
+    class D1,D2 decNode
+    class E1 errNode

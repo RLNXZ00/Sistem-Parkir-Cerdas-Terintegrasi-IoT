@@ -1,0 +1,33 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Central Server Spring Boot (AlokasiRuteService)"]
+        S((" ")) --> A1("Terima platNomor & jenisKendaraan dari PK-UC001")
+        A1 --> D0{"Sudah ada transaksi<br/>aktif di dalam?"}
+        D0 -- "Ya" --> E0("Kembalikan HTTP 409:<br/>'KENDARAAN_SUDAH_DI_DALAM'")
+        E0 --> F1(((" ")))
+        D0 -- "Tidak" --> A2("Kueri slot KOSONG (FULL_APP 96 slot / IOT_DIORAMA 4 slot fisik)")
+        A2 --> D1{"Slot kosong tersedia?"}
+        D1 -- "Tidak" --> E1("Kirim 'PARKIR PENUH' ke Kiosk & OLED;<br/>palang servo tetap tertutup")
+        E1 --> F1
+        D1 -- "Ya" --> A3("Pilih slot prioritas terdekat berurutan (B1-01, B1-02, ...) & hitung jalur Graf A*")
+        A3 --> A4("Ubah SlotParkir -> DIPESAN & buat TransaksiParkir baru")
+    end
+
+    subgraph L2["ESP32 Diorama IoT & Terminal Kiosk Masuk"]
+        A4 --> I1("Publish MQTT ke ESP32: LED slot -> KUNING & buka Servo Gate 1/2 (auto-close 5 dtk)")
+        I1 --> I2("Lanjut PK-UC003: Tampilkan Panduan Rute di Kiosk & info OLED")
+        I2 --> F2(((" ")))
+    end
+
+    class S startNode
+    class F1,F2 endNode
+    class A1,A2,A3,A4,I1 actNode
+    class I2 okNode
+    class D0,D1 decNode
+    class E0,E1 errNode

@@ -1,0 +1,35 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Pengguna Web (Petugas / Manajer)"]
+        S((" ")) --> U1("Akses Dashboard Web (HTTPS Port 5173) pasca-autentikasi (PK-UC011)")
+    end
+
+    subgraph L2["Central Server Spring Boot (Analitik & WebSocket STOMP)"]
+        U1 --> B1("Verifikasi Role RBAC pengguna & muat snapshot data terkini")
+        B1 --> D1{"Role pengguna?"}
+        D1 -- "Petugas Lapangan" --> B2("Kirim Live 96 Slot (3 lantai),<br/>4 Monitor Gerbang ANPR (GateLivePage),<br/>Kamera HP & Kartu Konfirmasi QRIS")
+        D1 -- "Manajer / Admin" --> B3("Kirim Revenue Tracker, Okupansi Riil<br/>Gedung (96 slot), & Reduksi CO2<br/>(DashboardManagementPage)")
+        B2 --> B4("Buka langganan WebSocket STOMP & polling telemetri IoT real-time")
+        B3 --> B4
+    end
+
+    subgraph L3["Antarmuka Web React (frontend-web)"]
+        B4 --> W1("Render denah interaktif, grafik Chart.js, & status live tanpa refresh halaman")
+        W1 --> D2{"Koneksi stabil?"}
+        D2 -- "Terputus" --> E1("Tampilkan indikator offline &<br/>lakukan reconnect otomatis")
+        E1 --> W1
+        D2 -- "Stabil" --> F(((" ")))
+    end
+
+    class S startNode
+    class F endNode
+    class U1,B1,B2,B3,B4 actNode
+    class W1 okNode
+    class D1,D2 decNode
+    class E1 errNode

@@ -1,0 +1,28 @@
+flowchart TD
+    classDef startNode fill:#1e293b,stroke:#1e293b,color:#1e293b
+    classDef endNode fill:#ffffff,stroke:#1e293b,color:#1e293b,stroke-width:2.2px
+    classDef actNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#0f172a
+    classDef decNode fill:#fff2cc,stroke:#d6b656,stroke-width:1.5px,color:#0f172a
+    classDef okNode fill:#d5e8d4,stroke:#82b366,stroke-width:1.5px,color:#0f172a
+    classDef errNode fill:#f8cecc,stroke:#b85450,stroke-width:1.5px,color:#0f172a
+
+    subgraph L1["Central Server Spring Boot (TransaksiPembayaranService)"]
+        S((" ")) --> B1("Catat waktuKeluar server & hitung selisih durasi (waktuKeluar - waktuMasuk)")
+        B1 --> D1{"Durasi < 10 menit<br/>(Grace Period)?"}
+        D1 -- "Ya (Gratis / Drop-Off)" --> B2("Set totalBiaya = Rp 0 & LUNAS;<br/>kosongkan slot & buka Servo Keluar")
+        B2 --> K0("Tampilkan 'GRATIS / DROP-OFF — TRANSAKSI BERHASIL' di Kiosk & OLED")
+        K0 --> F1(((" ")))
+        D1 -- "Tidak (Berbayar)" --> B3("Terapkan tarif progresif Mobil/Motor & simpan totalTagihan (BELUM_LUNAS)")
+    end
+
+    subgraph L2["Kiosk Keluar & OLED Gerbang Keluar"]
+        B3 --> K1("Tampilkan rincian plat, durasi, & nominal di ExitPaymentPage serta OLED Ch 2/3")
+        K1 --> K2("Lanjut PK-UC008: Memproses Pembayaran Digital (QRIS & E-Money)")
+        K2 --> F2(((" ")))
+    end
+
+    class S startNode
+    class F1,F2 endNode
+    class B1,B3,K1 actNode
+    class B2,K0,K2 okNode
+    class D1 decNode

@@ -1,0 +1,127 @@
+===========================================================================
+SCRIPT & ALUR VIDEO PRESENTASI — SPCT AIoT
+(Sistem Parkir Cerdas Terintegrasi Berbasis AIoT)
+Estimasi Durasi Total: ± 7 - 8 Menit
+===========================================================================
+
+1. HOOK PEMBUKA & PENGENALAN TIM (0:00 - 0:45)
+   - Cold-Open Hook (±10-15 detik):
+     Cuplikan cepat realita masalah parkir basement (antrean gerbang / cari slot lama)
+     ATAU cuplikan highlight singkat diorama SPCT AIoT (mobil masuk -> plat terdeteksi ->
+     palang terbuka -> LED slot menyala hijau -> bayar QRIS keluar).
+   - Pengenalan diri (Nama & NIM seluruh anggota tim):
+     * Antonius Rimba Adiprihartanto  - 245314036
+     * Ignatius Farrel Aditya Pratama - 245314037
+     * Yohanes Paskalis Rafllyno      - 245314038
+     * Bintang Adistya Saputra        - 245314039
+   - Kalimat pembuka awal memperkenalkan topik dan tujuan video presentasi SPCT AIoT.
+
+2. LATAR BELAKANG & URGENSI PERMASALAHAN (0:45 - 1:45)
+   - Apa latar belakang dibangunnya sistem SPCT AIoT (studi kasus area parkir basement
+     berkepadatan tinggi seperti Rumah Sakit & Pusat Perbelanjaan).
+   - Apa permasalahan dan urgensi dari sistem parkir konvensional (berdasarkan analisis PIECES):
+     * Pemborosan waktu & BBM pengendara saat berputar mencari slot kosong.
+     * Akumulasi emisi gas buang (CO2) di ruang tertutup (basement).
+     * Limbah karcis kertas/termal serta risiko kehilangan tiket fisik.
+     * Tidak adanya monitoring okupansi real-time dan rawan salah parkir (efek domino).
+     * Antrean/bottleneck di gerbang keluar akibat transaksi manual/tunai.
+   - Mengapa dibutuhkan sistem monitoring yang terkontrol, terintegrasi, dan berkelanjutan
+     -> kalimat jembatan masuk ke solusi SPCT AIoT.
+
+3. PENJELASAN APLIKASI SPCT AIoT — [SEGMEN VIDEO ANIMASI] (1:45 - 3:30)
+   * Seluruh poin pada tahap ini dibarengi video animasi (rekomendasi palet warna resmi
+     SPCT AIoT: Dark Slate #0b1220, Emerald Green #10b981, Amber #f59e0b, Cyan #0ea5e9,
+     Rose #f43f5e).
+   - Penjelasan 3 Elemen Teknologi AIoT yang Diaplikasikan:
+     1) Edge AI Computer Vision ("Mata"): Deteksi & pembacaan plat nomor otomatis
+        (YOLOv11s + TrOCR + Regex TNKB) yang dijalankan langsung di Edge Node (Laptop GPU)
+        agar respons cepat (<1 detik) tanpa membebani Server Pusat.
+     2) Central Server & Aplikasi Monitoring/Kiosk ("Otak"): Server pusat Java Spring Boot,
+        Database PostgreSQL, Algoritma Navigasi Graf A*, Payment Gateway, Kiosk Terminal,
+        serta Dashboard Web Petugas & Manajer.
+     3) Perangkat IoT Controller ("Saraf & Otot"): Mikrokontroler ESP32 terhubung via
+        Broker MQTT Mosquitto untuk membaca 4x Sensor Ultrasonik HC-SR04, 4x Push Button,
+        serta mengendalikan 12x LED MKH (2x SN74HC595N), 4x Servo Palang, dan 4x OLED SSD1306.
+   - Arsitektur & Alur Data Aplikasi SPCT AIoT (Animasi Flow):
+     Kamera Gerbang -> Edge AI ALPR (Port 5001) -> Central Server Spring Boot (Port 8081)
+     <-> PostgreSQL & Payment Gateway (Midtrans QRIS / E-Money)
+     <-> Broker MQTT Mosquitto (1883) <-> ESP32 Diorama Fisik
+     <-> Aplikasi Kiosk (Port 5174) & Dashboard Web Petugas/Manajer (Port 5173).
+   - Teknologi (Tech Stack) yang Digunakan (tampilkan ringkas via Overlay Card animasi):
+     * Edge AI       : Python, PyTorch, Ultralytics YOLOv11s, Hugging Face TrOCR, OpenCV
+     * Backend & DB  : Java Spring Boot 3.2, Spring Data JPA, WebSocket, PostgreSQL, Eclipse Paho MQTT
+     * Payment & Doc : Midtrans Sandbox QRIS, Google ZXing, OpenPDF + JFreeChart, Apache POI
+     * Frontend      : React 19, Vite 8, Tailwind CSS (Dark/Light Mode, WCAG 2.1 AA)
+     * Hardware IoT  : ESP32, Mosquitto MQTT, HC-SR04, SN74HC595N (LED MKH), Servo SG90, OLED SSD1306
+   - Transisi Animasi:
+     Zoom-in animasi denah 4 slot diorama -> morph/fade langsung ke rekaman diorama fisik nyata.
+
+4. SIMULASI & DEMONSTRASI END-TO-END (DIORAMA IoT & APLIKASI) (3:30 - 6:15)
+   * Rekomendasi tampilan: Split-Screen (60% kamera menyorot diorama fisik + 40% rekaman layar
+     Kiosk / Dashboard Web secara sinkron agar interaksi real-time terlihat jelas).
+   - Skenario A — Gerbang Masuk & Edge ALPR (User Side):
+     * Kendaraan mendekati gerbang masuk & push button ditekan -> Kamera Edge ALPR mendeteksi
+       plat nomor secara otomatis.
+     * Layar Kiosk Masuk menampilkan alokasi slot terdekat & rute navigasi Graf A*.
+     * Palang servo terbuka otomatis, layar OLED menampilkan info slot, dan LED slot tujuan
+       pada diorama menyala KUNING (Reserved/Dipesan).
+   - Skenario B — Parkir Valid pada Slot Tujuan (User + IoT + Petugas):
+     * Kendaraan masuk ke slot tujuan -> Sensor HC-SR04 mendeteksi kendaraan (< 6 cm).
+     * LED slot berubah menjadi HIJAU (Terisi Valid) dan denah Live Dashboard Petugas
+       otomatis diperbarui real-time tanpa refresh.
+   - Skenario C — Deteksi Anomali Salah Parkir (Petugas Side — Highlight Unggulan):
+     * Simulasi kendaraan masuk ke slot tanpa alokasi / salah petak -> LED langsung
+       MERAH KEDIP dan peringatan anomali muncul pada Live Dashboard Petugas.
+     * Petugas membuka modal kamera pemantau pada slot terkait dan menekan tombol "Tangani"
+       untuk menindaklanjuti pada halaman Log Anomali.
+   - Skenario D — Gerbang Keluar & Pembayaran Nirkontak (User + OLED + Petugas):
+     * Kendaraan menuju gerbang keluar & tombol ditekan -> Edge ALPR membaca plat dan sistem
+       menghitung durasi serta tarif otomatis (mendukung Grace Period < 10 menit).
+     * Layar Kiosk Keluar beralih menampilkan QR Code QRIS (juga tampil serentak di OLED
+       fisik gerbang keluar & Dashboard Petugas) serta opsi "Atau Tempelkan Kartu" (E-Money).
+     * Demonstrasi pelunasan via Scan QRIS HP (/p/{code} / Midtrans Sandbox) atau Tap E-Money
+       (tampilkan layar umpan balik "TRANSAKSI BERHASIL" / validasi saldo kurang).
+     * Setelah lunas, palang servo keluar terbuka otomatis dan status slot kembali KOSONG (LED OFF).
+   - Skenario E — Pemantauan Eksekutif & Eco-Metrics (Manager Side — Cuplikan Singkat):
+     * Tampilkan Dashboard Manajer: total pendapatan (Revenue), okupansi gedung riil (96 slot),
+       metrik estimasi Reduksi Emisi CO2 (Eco-Metrics), serta hasil ekspor laporan resmi
+       PDF (dilengkapi grafik) dan Excel (.xlsx).
+
+5. KEUNGGULAN, PEMBEDA, & EFISIENSI SISTEM (6:15 - 7:15)
+   * Diposisikan setelah demo agar penonton sudah melihat bukti nyata mekanisme sistem.
+   - Fitur keunggulan utama SPCT AIoT yang baru saja dibuktikan pada simulasi.
+   - Perbandingan & pembeda SPCT AIoT terhadap sistem parkir konvensional maupun parkir modern
+     yang sudah ada (tampilkan tabel perbandingan ringkas):
+     * Paperless penuh & Edge AI lokal (latensi rendah, hemat bandwidth, server tanpa GPU).
+     * Pemanduan hingga tingkat petak parkir (Graf A*) + pencegahan efek domino lewat
+       deteksi anomali aktif + verifikasi kamera slot.
+     * Terintegrasi metrik keberlanjutan Green-IoT (kalkulasi reduksi CO2 terukur).
+     * Mendukung dual-mode operasi: FULL_APP (96 slot, 3 lantai) & IOT_DIORAMA (4 slot fisik).
+     * Pembayaran hybrid nirkontak (Midtrans QRIS, Scan HP, OLED QR, dan E-Money).
+   - Analisis efisiensi operasional, waktu, dan dampak lingkungan jika diterapkan serta
+     dikembangkan pada skala dunia Sistem Parkir Modern nyata.
+
+6. KESIMPULAN & REKOMENDASI PENGEMBANGAN (7:15 - 8:00)
+   - Kesimpulan menyeluruh atas hasil implementasi & integrasi sistem SPCT AIoT.
+   - Rekomendasi penerapan & pengembangan ke depan untuk skala komersial/industri:
+     * Migrasi sensor ke perangkat industri (sensor ultrasonik/radar industri atau LoRaWAN)
+       dan kamera IP RTSP multi-jalur tahan cuaca/minim cahaya.
+     * Integrasi reader NFC/RFID E-Money fisik (Mandiri e-Money, Flazz, BRIZZI) dan
+       aktivasi Midtrans Production.
+     * Pengembangan aplikasi mobile pengunjung (booking slot & riwayat parkir) serta
+       klasifikasi jenis/warna kendaraan berbasis AI.
+   - Kalimat penutup & terima kasih.
+
+===========================================================================
+CATATAN RINGKAS PRODUKSI TIM (OPSIONAL UNTUK PEMBAGIAN TUGAS)
+- Pembagian Narator (4 Anggota):
+  * Anggota 1 : Babak 1 (Hook & Pembukaan) + Babak 2 (Latar Belakang & Urgensi)
+  * Anggota 2 : Babak 3 (Penjelasan Aplikasi SPCT AIoT + Animasi Arsitektur & Stack)
+  * Anggota 3 : Babak 4 Skenario A, B, C (Demo Masuk, Parkir Valid, & Deteksi Anomali)
+  * Anggota 4 : Babak 4 Skenario D, E (Demo Keluar/QRIS & Manajer) + Babak 5 & 6
+- Tips Rekaman:
+  * Gunakan Dark Mode di Kiosk & Web (resolusi 1920x1080) agar kontras tajam saat digabung
+    dengan rekaman diorama fisik.
+  * Beri close-up singkat pada layar OLED QRIS dan LED MKH (Kuning -> Hijau -> Merah Kedip)
+    saat momen transisi terjadi.
+===========================================================================
